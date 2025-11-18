@@ -1,0 +1,187 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Users, Car, Calendar, IndianRupee, TrendingUp, Clock } from "lucide-react";
+import DashboardLayout from "@/components/DashboardLayout";
+
+interface Stats {
+  totalCustomers: number;
+  totalVehicles: number;
+  todayBookings: number;
+  monthlyRevenue: number;
+}
+
+const Dashboard = () => {
+  const [stats, setStats] = useState<Stats>({
+    totalCustomers: 0,
+    totalVehicles: 0,
+    todayBookings: 0,
+    monthlyRevenue: 0,
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
+
+  const fetchStats = async () => {
+    try {
+      const today = new Date().toISOString().split("T")[0];
+      const firstDayOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+        .toISOString()
+        .split("T")[0];
+
+      const { data: customers } = await supabase
+        .from("customers")
+        .select("id", { count: "exact" });
+
+      const { data: vehicles } = await supabase
+        .from("vehicles")
+        .select("id", { count: "exact" });
+
+      const { data: todayBookings } = await supabase
+        .from("bookings")
+        .select("id", { count: "exact" })
+        .eq("booking_date", today);
+
+      const { data: invoices } = await supabase
+        .from("invoices")
+        .select("total_amount")
+        .gte("created_at", firstDayOfMonth)
+        .eq("payment_status", "paid");
+
+      const monthlyRevenue = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount), 0) || 0;
+
+      setStats({
+        totalCustomers: customers?.length || 0,
+        totalVehicles: vehicles?.length || 0,
+        todayBookings: todayBookings?.length || 0,
+        monthlyRevenue,
+      });
+    } catch (error) {
+      console.error("Error fetching stats:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const statCards = [
+    {
+      title: "Total Customers",
+      value: stats.totalCustomers,
+      icon: Users,
+      color: "text-blue-600",
+      bgColor: "bg-blue-50",
+    },
+    {
+      title: "Total Vehicles",
+      value: stats.totalVehicles,
+      icon: Car,
+      color: "text-green-600",
+      bgColor: "bg-green-50",
+    },
+    {
+      title: "Today's Bookings",
+      value: stats.todayBookings,
+      icon: Calendar,
+      color: "text-purple-600",
+      bgColor: "bg-purple-50",
+    },
+    {
+      title: "Monthly Revenue",
+      value: `₹${stats.monthlyRevenue.toLocaleString()}`,
+      icon: IndianRupee,
+      color: "text-primary",
+      bgColor: "bg-primary/10",
+    },
+  ];
+
+  return (
+    <DashboardLayout>
+      <div className="p-6 space-y-6">
+        {/* Welcome Section */}
+        <div className="bg-gradient-to-r from-primary via-accent to-primary p-6 rounded-lg text-primary-foreground">
+          <h1 className="text-3xl font-bold mb-2">Welcome to AutoWash Pro</h1>
+          <p className="text-primary-foreground/90">
+            Manage your car wash business efficiently with our comprehensive platform
+          </p>
+        </div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {statCards.map((stat, index) => {
+            const Icon = stat.icon;
+            return (
+              <Card key={index} className="hover:shadow-lg transition-shadow">
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {stat.title}
+                  </CardTitle>
+                  <div className={`p-2 rounded-lg ${stat.bgColor}`}>
+                    <Icon className={`h-4 w-4 ${stat.color}`} />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {loading ? (
+                      <div className="h-8 w-24 bg-muted animate-pulse rounded"></div>
+                    ) : (
+                      stat.value
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 text-success" />
+                Recent Activity
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                View your latest bookings and transactions
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="h-5 w-5 text-warning" />
+                Pending Jobs
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Track ongoing job cards and services
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-info" />
+                Schedule
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Manage upcoming bookings and appointments
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+};
+
+export default Dashboard;
