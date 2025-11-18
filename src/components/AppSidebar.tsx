@@ -34,14 +34,8 @@ const menuItems = [
   { title: "Bookings", url: "/bookings", icon: Calendar },
   { title: "Job Cards", url: "/job-cards", icon: FileText },
   { title: "Invoices", url: "/invoices", icon: CreditCard },
-  { title: "Subscriptions", url: "/subscriptions", icon: Package },
   { title: "Staff", url: "/staff", icon: UserCog },
-  { title: "Inventory", url: "/inventory", icon: Package },
-  { title: "WhatsApp", url: "/whatsapp", icon: MessageSquare },
-  { title: "Marketing", url: "/marketing", icon: Gift },
-  { title: "Branches", url: "/branches", icon: Building2 },
   { title: "Reports", url: "/reports", icon: BarChart3 },
-  { title: "Settings", url: "/settings", icon: Settings },
 ];
 
 export function AppSidebar() {
