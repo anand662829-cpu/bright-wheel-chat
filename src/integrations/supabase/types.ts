@@ -98,6 +98,10 @@ export type Database = {
           phone: string | null
           updated_at: string
           user_id: string
+          whatsapp_access_token: string | null
+          whatsapp_business_account_id: string | null
+          whatsapp_phone_number_id: string | null
+          whatsapp_verified: boolean | null
           working_hours: Json | null
         }
         Insert: {
@@ -110,6 +114,10 @@ export type Database = {
           phone?: string | null
           updated_at?: string
           user_id: string
+          whatsapp_access_token?: string | null
+          whatsapp_business_account_id?: string | null
+          whatsapp_phone_number_id?: string | null
+          whatsapp_verified?: boolean | null
           working_hours?: Json | null
         }
         Update: {
@@ -122,6 +130,10 @@ export type Database = {
           phone?: string | null
           updated_at?: string
           user_id?: string
+          whatsapp_access_token?: string | null
+          whatsapp_business_account_id?: string | null
+          whatsapp_phone_number_id?: string | null
+          whatsapp_verified?: boolean | null
           working_hours?: Json | null
         }
         Relationships: []
@@ -170,6 +182,116 @@ export type Database = {
           whatsapp_number?: string | null
         }
         Relationships: []
+      }
+      inventory_items: {
+        Row: {
+          branch_id: string | null
+          category: string | null
+          cost_per_unit: number | null
+          created_at: string | null
+          current_stock: number | null
+          id: string
+          min_stock: number | null
+          name: string
+          notes: string | null
+          supplier: string | null
+          unit: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          branch_id?: string | null
+          category?: string | null
+          cost_per_unit?: number | null
+          created_at?: string | null
+          current_stock?: number | null
+          id?: string
+          min_stock?: number | null
+          name: string
+          notes?: string | null
+          supplier?: string | null
+          unit: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          branch_id?: string | null
+          category?: string | null
+          cost_per_unit?: number | null
+          created_at?: string | null
+          current_stock?: number | null
+          id?: string
+          min_stock?: number | null
+          name?: string
+          notes?: string | null
+          supplier?: string | null
+          unit?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_items_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_transactions: {
+        Row: {
+          branch_id: string | null
+          created_at: string | null
+          id: string
+          item_id: string | null
+          notes: string | null
+          quantity: number
+          reference_id: string | null
+          reference_type: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Insert: {
+          branch_id?: string | null
+          created_at?: string | null
+          id?: string
+          item_id?: string | null
+          notes?: string | null
+          quantity: number
+          reference_id?: string | null
+          reference_type?: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          branch_id?: string | null
+          created_at?: string | null
+          id?: string
+          item_id?: string | null
+          notes?: string | null
+          quantity?: number
+          reference_id?: string | null
+          reference_type?: string | null
+          transaction_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_transactions_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_transactions_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       invoices: {
         Row: {
@@ -264,6 +386,7 @@ export type Database = {
           damage_notes: string | null
           id: string
           internal_notes: string | null
+          materials_used: Json | null
           photos: Json | null
           services: Json
           status: Database["public"]["Enums"]["job_status"]
@@ -281,6 +404,7 @@ export type Database = {
           damage_notes?: string | null
           id?: string
           internal_notes?: string | null
+          materials_used?: Json | null
           photos?: Json | null
           services: Json
           status?: Database["public"]["Enums"]["job_status"]
@@ -298,6 +422,7 @@ export type Database = {
           damage_notes?: string | null
           id?: string
           internal_notes?: string | null
+          materials_used?: Json | null
           photos?: Json | null
           services?: Json
           status?: Database["public"]["Enums"]["job_status"]
@@ -378,6 +503,7 @@ export type Database = {
           duration_minutes: number
           id: string
           is_active: boolean | null
+          materials_required: Json | null
           name: string
           updated_at: string
           user_id: string
@@ -390,6 +516,7 @@ export type Database = {
           duration_minutes?: number
           id?: string
           is_active?: boolean | null
+          materials_required?: Json | null
           name: string
           updated_at?: string
           user_id: string
@@ -402,6 +529,7 @@ export type Database = {
           duration_minutes?: number
           id?: string
           is_active?: boolean | null
+          materials_required?: Json | null
           name?: string
           updated_at?: string
           user_id?: string
@@ -534,6 +662,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      vendors: {
+        Row: {
+          address: string | null
+          contact_person: string | null
+          created_at: string | null
+          email: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          notes: string | null
+          phone: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          contact_person?: string | null
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          contact_person?: string | null
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
     }
     Views: {
