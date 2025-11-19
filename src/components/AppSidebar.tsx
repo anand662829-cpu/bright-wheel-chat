@@ -35,7 +35,11 @@ const menuItems = [
   { title: "Job Cards", url: "/job-cards", icon: FileText },
   { title: "Invoices", url: "/invoices", icon: CreditCard },
   { title: "Staff", url: "/staff", icon: UserCog },
+  { title: "Inventory", url: "/inventory", icon: Package },
+  { title: "Branches", url: "/branches", icon: Building2 },
+  { title: "Subscriptions", url: "/subscriptions", icon: Gift },
   { title: "Reports", url: "/reports", icon: BarChart3 },
+  { title: "Settings", url: "/settings", icon: Settings },
 ];
 
 export function AppSidebar() {
