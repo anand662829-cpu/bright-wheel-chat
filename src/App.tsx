@@ -16,6 +16,8 @@ import Settings from "./pages/Settings";
 import Inventory from "./pages/Inventory";
 import Branches from "./pages/Branches";
 import Subscriptions from "./pages/Subscriptions";
+import Services from "./pages/Services";
+import Expenses from "./pages/Expenses";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -40,6 +42,8 @@ const App = () => (
           <Route path="/settings" element={<Settings />} />
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/branches" element={<Branches />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/expenses" element={<Expenses />} />
           <Route path="/subscriptions" element={<Subscriptions />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

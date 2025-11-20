@@ -9,6 +9,11 @@ interface Stats {
   totalVehicles: number;
   todayBookings: number;
   monthlyRevenue: number;
+  todayRevenue: number;
+  pendingJobs: number;
+  todayDueCars: number;
+  timeSlotsAvailable: number;
+  timeSlotsFilled: number;
 }
 
 const Dashboard = () => {
@@ -17,6 +22,11 @@ const Dashboard = () => {
     totalVehicles: 0,
     todayBookings: 0,
     monthlyRevenue: 0,
+    todayRevenue: 0,
+    pendingJobs: 0,
+    todayDueCars: 0,
+    timeSlotsAvailable: 0,
+    timeSlotsFilled: 0,
   });
   const [loading, setLoading] = useState(true);
 
@@ -50,13 +60,42 @@ const Dashboard = () => {
         .gte("created_at", firstDayOfMonth)
         .eq("payment_status", "paid");
 
+      const { data: todayInvoices } = await supabase
+        .from("invoices")
+        .select("total_amount")
+        .gte("created_at", today)
+        .eq("payment_status", "paid");
+
+      const { data: pendingJobs } = await supabase
+        .from("job_cards")
+        .select("id", { count: "exact" })
+        .neq("status", "completed")
+        .neq("status", "delivered");
+
+      const { data: todayDueBookings } = await supabase
+        .from("bookings")
+        .select("id", { count: "exact" })
+        .eq("booking_date", today)
+        .in("status", ["confirmed", "pending"]);
+
+      // Calculate time slots (assuming 9 AM to 6 PM, 30 min slots = 18 slots per day)
+      const totalSlots = 18;
+      const filledSlots = todayBookings?.length || 0;
+      const availableSlots = Math.max(0, totalSlots - filledSlots);
+
       const monthlyRevenue = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount), 0) || 0;
+      const todayRevenue = todayInvoices?.reduce((sum, inv) => sum + Number(inv.total_amount), 0) || 0;
 
       setStats({
         totalCustomers: customers?.length || 0,
         totalVehicles: vehicles?.length || 0,
         todayBookings: todayBookings?.length || 0,
         monthlyRevenue,
+        todayRevenue,
+        pendingJobs: pendingJobs?.length || 0,
+        todayDueCars: todayDueBookings?.length || 0,
+        timeSlotsAvailable: availableSlots,
+        timeSlotsFilled: filledSlots,
       });
     } catch (error) {
       console.error("Error fetching stats:", error);
@@ -94,6 +133,34 @@ const Dashboard = () => {
       color: "text-primary",
       bgColor: "bg-primary/10",
     },
+    {
+      title: "Today's Revenue",
+      value: `₹${stats.todayRevenue.toLocaleString()}`,
+      icon: IndianRupee,
+      color: "text-success",
+      bgColor: "bg-success/10",
+    },
+    {
+      title: "Pending Jobs",
+      value: stats.pendingJobs,
+      icon: Clock,
+      color: "text-warning",
+      bgColor: "bg-warning/10",
+    },
+    {
+      title: "Today's Due Cars",
+      value: stats.todayDueCars,
+      icon: Car,
+      color: "text-info",
+      bgColor: "bg-info/10",
+    },
+    {
+      title: "Available Slots",
+      value: `${stats.timeSlotsAvailable}/${stats.timeSlotsFilled + stats.timeSlotsAvailable}`,
+      icon: Clock,
+      color: "text-accent",
+      bgColor: "bg-accent/10",
+    },
   ];
 
   return (
@@ -108,7 +175,7 @@ const Dashboard = () => {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {statCards.map((stat, index) => {
             const Icon = stat.icon;
             return (
@@ -151,7 +218,10 @@ const Dashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+          <Card 
+            className="hover:shadow-lg transition-shadow cursor-pointer"
+            onClick={() => window.location.href = '/job-cards'}
+          >
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="h-5 w-5 text-warning" />
@@ -159,13 +229,19 @@ const Dashboard = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">
+              <div className="text-3xl font-bold text-warning">
+                {stats.pendingJobs}
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">
                 Track ongoing job cards and services
               </p>
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+          <Card 
+            className="hover:shadow-lg transition-shadow cursor-pointer"
+            onClick={() => window.location.href = '/bookings'}
+          >
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5 text-info" />
@@ -173,8 +249,11 @@ const Dashboard = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">
-                Manage upcoming bookings and appointments
+              <div className="text-3xl font-bold text-info">
+                {stats.todayDueCars}
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">
+                Due today - manage bookings
               </p>
             </CardContent>
           </Card>

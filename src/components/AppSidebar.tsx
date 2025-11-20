@@ -11,7 +11,8 @@ import {
   BarChart3,
   MessageSquare,
   Gift,
-  Building2,
+  Wrench,
+  DollarSign,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import {
@@ -31,12 +32,13 @@ const menuItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Customers", url: "/customers", icon: Users },
   { title: "Vehicles", url: "/vehicles", icon: Car },
+  { title: "Services", url: "/services", icon: Wrench },
   { title: "Bookings", url: "/bookings", icon: Calendar },
   { title: "Job Cards", url: "/job-cards", icon: FileText },
   { title: "Invoices", url: "/invoices", icon: CreditCard },
   { title: "Staff", url: "/staff", icon: UserCog },
   { title: "Inventory", url: "/inventory", icon: Package },
-  { title: "Branches", url: "/branches", icon: Building2 },
+  { title: "Expenses", url: "/expenses", icon: DollarSign },
   { title: "Subscriptions", url: "/subscriptions", icon: Gift },
   { title: "Reports", url: "/reports", icon: BarChart3 },
   { title: "Settings", url: "/settings", icon: Settings },
