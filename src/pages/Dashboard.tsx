@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, Car, Calendar, IndianRupee, TrendingUp, Clock } from "lucide-react";
@@ -29,6 +30,7 @@ const Dashboard = () => {
     timeSlotsFilled: 0,
   });
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchStats();
@@ -220,7 +222,7 @@ const Dashboard = () => {
 
           <Card 
             className="hover:shadow-lg transition-shadow cursor-pointer"
-            onClick={() => window.location.href = '/job-cards'}
+            onClick={() => navigate('/job-cards')}
           >
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -240,7 +242,7 @@ const Dashboard = () => {
 
           <Card 
             className="hover:shadow-lg transition-shadow cursor-pointer"
-            onClick={() => window.location.href = '/bookings'}
+            onClick={() => navigate('/bookings')}
           >
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
