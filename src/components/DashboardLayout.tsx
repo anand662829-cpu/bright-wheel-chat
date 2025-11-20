@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { LogOut, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Session } from "@supabase/supabase-js";
+import { format } from "date-fns";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -15,28 +16,29 @@ interface DashboardLayoutProps {
 const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [currentDate] = useState(new Date());
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
+    // Check for existing session first
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setLoading(false);
+      if (!session) {
+        navigate("/auth", { replace: true });
+      }
+    });
+
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         setSession(session);
         if (!session) {
-          navigate("/auth");
+          navigate("/auth", { replace: true });
         }
       }
     );
-
-    // Check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (!session) {
-        navigate("/auth");
-      }
-      setLoading(false);
-    });
 
     return () => subscription.unsubscribe();
   }, [navigate]);
@@ -61,7 +63,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-muted-foreground">Loading...</div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -82,12 +84,20 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
                 <SidebarTrigger />
                 <h1 className="text-lg font-semibold">Welcome back!</h1>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-4">
+                <div className="text-sm font-medium text-foreground hidden md:block">
+                  {format(currentDate, "EEEE, MMMM dd, yyyy")}
+                </div>
                 <div className="text-right">
                   <p className="text-sm font-medium">{session.user.email}</p>
                   <p className="text-xs text-muted-foreground">Administrator</p>
                 </div>
-                <Button variant="ghost" size="icon" title="Profile">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  title="Profile"
+                  onClick={() => navigate("/settings")}
+                >
                   <User className="h-4 w-4" />
                 </Button>
                 <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign out">
