@@ -139,12 +139,16 @@ const Bookings = () => {
         if (!user) throw new Error("Not authenticated");
 
         // Check if job card already exists for this booking
-        const { data: existingJobCard } = await supabase
+        const { data: existingJobCard, error: existingJobCardError } = await supabase
           .from("job_cards")
           .select("id")
           .eq("booking_id", id)
-          .single();
+          .maybeSingle();
 
+        if (existingJobCardError) {
+          console.error("Error checking existing job card:", existingJobCardError);
+          throw existingJobCardError;
+        }
         if (!existingJobCard) {
           const { error: jobCardError } = await supabase.from("job_cards").insert({
             user_id: user.id,
@@ -166,7 +170,7 @@ const Bookings = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bookings"] });
       queryClient.invalidateQueries({ queryKey: ["jobCards"] });
-      toast({ title: "Status updated", description: "Job card created automatically" });
+      toast({ title: "Status updated" });
     }
   });
 

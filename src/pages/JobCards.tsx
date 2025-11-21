@@ -106,12 +106,22 @@ const JobCards = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      const { error } = await supabase.from("job_cards").insert({
-        ...data,
+      const payload: any = {
+        customer_id: data.customer_id,
+        vehicle_id: data.vehicle_id,
+        services: data.services,
+        damage_notes: data.damage_notes || null,
+        internal_notes: data.internal_notes || null,
         user_id: user.id,
         status: "check_in",
         check_in_time: new Date().toISOString()
-      });
+      };
+
+      if (data.booking_id) {
+        payload.booking_id = data.booking_id;
+      }
+
+      const { error } = await supabase.from("job_cards").insert(payload);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -166,6 +176,55 @@ const JobCards = () => {
       queryClient.invalidateQueries({ queryKey: ["jobCards"] });
       queryClient.invalidateQueries({ queryKey: ["bookings"] });
       toast({ title: "Status updated" });
+    }
+  });
+
+  const createInvoice = useMutation({
+    mutationFn: async (job: any) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: existingInvoice, error: existingError } = await supabase
+        .from("invoices")
+        .select("id")
+        .eq("job_card_id", job.id)
+        .maybeSingle();
+
+      if (existingError) throw existingError;
+      if (existingInvoice) {
+        throw new Error("Invoice already exists for this job card");
+      }
+
+      const services = Array.isArray(job.services) ? job.services : [];
+      const subtotal = services.reduce((sum: number, s: any) => sum + Number(s.price || 0), 0);
+      const taxAmount = 0;
+      const discount = 0;
+      const total = subtotal - discount + taxAmount;
+
+      const invoiceNumber = `INV-${new Date().getFullYear()}${String(Date.now()).slice(-6)}`;
+
+      const { error } = await supabase.from("invoices").insert({
+        user_id: user.id,
+        customer_id: job.customer_id,
+        booking_id: job.booking_id,
+        job_card_id: job.id,
+        invoice_number: invoiceNumber,
+        items: services,
+        subtotal,
+        tax_amount: taxAmount,
+        discount,
+        total_amount: total,
+        payment_status: "unpaid"
+      });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      toast({ title: "Invoice created", description: "You can manage it from the Invoices page." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error creating invoice", description: error.message, variant: "destructive" });
     }
   });
 
@@ -283,9 +342,9 @@ const JobCards = () => {
 
                 <Button
                   onClick={() => addJobCard.mutate(formData)}
-                  disabled={!formData.customer_id || !formData.vehicle_id || formData.services.length === 0}
+                  disabled={!formData.customer_id || !formData.vehicle_id || formData.services.length === 0 || addJobCard.isPending}
                 >
-                  Create Job Card
+                  {addJobCard.isPending ? "Creating..." : "Create Job Card"}
                 </Button>
               </div>
             </DialogContent>
@@ -386,12 +445,13 @@ const JobCards = () => {
                                 Photos
                               </Button>
                               {job.status === "completed" && (
-                                <Button 
-                                  size="sm"
-                                  onClick={() => navigate('/invoices')}
-                                >
-                                  Generate Invoice
-                                </Button>
+                              <Button 
+                                size="sm"
+                                onClick={() => createInvoice.mutate(job)}
+                                disabled={createInvoice.isPending}
+                              >
+                                {createInvoice.isPending ? "Generating..." : "Generate Invoice"}
+                              </Button>
                               )}
                             </div>
                           </div>

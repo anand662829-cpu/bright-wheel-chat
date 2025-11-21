@@ -16,6 +16,14 @@ import { useNavigate } from "react-router-dom";
 const Staff = () => {
   const [search, setSearch] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [activeView, setActiveView] = useState<"staff" | "departments">("staff");
+  const [departmentDialogOpen, setDepartmentDialogOpen] = useState(false);
+  const [departmentForm, setDepartmentForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    address: ""
+  });
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -62,6 +70,61 @@ const Staff = () => {
         }
       });
       return perfMap;
+    }
+  });
+
+  const { data: departments } = useQuery({
+    queryKey: ["departments"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("branches")
+        .select("id, name, phone, email, address, is_active")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  const addDepartment = useMutation({
+    mutationFn: async (data: any) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { error } = await supabase.from("branches").insert({
+        user_id: user.id,
+        name: data.name,
+        phone: data.phone || null,
+        email: data.email || null,
+        address: data.address || null,
+        is_active: true
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["departments"] });
+      toast({ title: "Department created" });
+      setDepartmentDialogOpen(false);
+      setDepartmentForm({ name: "", phone: "", email: "", address: "" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const updateStaffDepartment = useMutation({
+    mutationFn: async ({ profileId, departmentId }: { profileId: string; departmentId: string | null }) => {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ branch_id: departmentId })
+        .eq("id", profileId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["staff"] });
+      toast({ title: "Department updated" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     }
   });
 
@@ -168,10 +231,28 @@ const Staff = () => {
                 </Button>
               </div>
             </DialogContent>
-          </Dialog>
-        </div>
+           </Dialog>
+         </div>
 
-        <Card>
+         <div className="flex gap-2 mt-4">
+           <Button
+             size="sm"
+             variant={activeView === "staff" ? "default" : "outline"}
+             onClick={() => setActiveView("staff")}
+           >
+             Staff
+           </Button>
+           <Button
+             size="sm"
+             variant={activeView === "departments" ? "default" : "outline"}
+             onClick={() => setActiveView("departments")}
+           >
+             Departments
+           </Button>
+         </div>
+
+         {activeView === "staff" && (
+         <Card>
           <CardHeader>
             <div className="flex items-center gap-4">
               <div className="relative flex-1">
@@ -207,6 +288,32 @@ const Staff = () => {
                             <div>
                               <p className="font-bold">{member.full_name || "No Name"}</p>
                               <p className="text-xs text-muted-foreground">{member.phone}</p>
+                              {departments && (
+                                <div className="mt-2">
+                                  <Label className="text-[10px] text-muted-foreground">Department</Label>
+                                  <Select
+                                    value={(member as any).branch_id || ""}
+                                    onValueChange={(value) =>
+                                      updateStaffDepartment.mutate({
+                                        profileId: member.id,
+                                        departmentId: value || null,
+                                      })
+                                    }
+                                  >
+                                    <SelectTrigger className="h-8 mt-1 w-40">
+                                      <SelectValue placeholder="Assign" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="">Unassigned</SelectItem>
+                                      {departments?.map((dept: any) => (
+                                        <SelectItem key={dept.id} value={dept.id}>
+                                          {dept.name}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              )}
                             </div>
                           </div>
                           <Badge className={`${roleColors[(member.user_roles as any)?.[0]?.role || "staff"]} text-white capitalize`}>
@@ -252,10 +359,107 @@ const Staff = () => {
                   );
                 })}
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+             )}
+           </CardContent>
+         </Card>
+         )}
+
+         {activeView === "departments" && (
+           <Card>
+             <CardHeader className="flex flex-row items-center justify-between">
+               <div>
+                 <h2 className="text-xl font-semibold">Departments</h2>
+                 <p className="text-sm text-muted-foreground">
+                   Create departments and group your staff
+                 </p>
+               </div>
+               <Dialog open={departmentDialogOpen} onOpenChange={setDepartmentDialogOpen}>
+                 <DialogTrigger asChild>
+                   <Button size="sm" className="gap-2">
+                     <Plus className="h-4 w-4" />
+                     Add Department
+                   </Button>
+                 </DialogTrigger>
+                 <DialogContent>
+                   <DialogHeader>
+                     <DialogTitle>Create Department</DialogTitle>
+                   </DialogHeader>
+                   <div className="grid gap-3">
+                     <div className="space-y-1">
+                       <Label>Name *</Label>
+                       <Input
+                         value={departmentForm.name}
+                         onChange={(e) =>
+                           setDepartmentForm({ ...departmentForm, name: e.target.value })
+                         }
+                       />
+                     </div>
+                     <div className="space-y-1">
+                       <Label>Phone</Label>
+                       <Input
+                         value={departmentForm.phone}
+                         onChange={(e) =>
+                           setDepartmentForm({ ...departmentForm, phone: e.target.value })
+                         }
+                       />
+                     </div>
+                     <div className="space-y-1">
+                       <Label>Email</Label>
+                       <Input
+                         type="email"
+                         value={departmentForm.email}
+                         onChange={(e) =>
+                           setDepartmentForm({ ...departmentForm, email: e.target.value })
+                         }
+                       />
+                     </div>
+                     <div className="space-y-1">
+                       <Label>Address</Label>
+                       <Input
+                         value={departmentForm.address}
+                         onChange={(e) =>
+                           setDepartmentForm({ ...departmentForm, address: e.target.value })
+                         }
+                       />
+                     </div>
+                     <Button
+                       onClick={() => addDepartment.mutate(departmentForm)}
+                       disabled={!departmentForm.name || addDepartment.isPending}
+                     >
+                       {addDepartment.isPending ? "Creating..." : "Create Department"}
+                     </Button>
+                   </div>
+                 </DialogContent>
+               </Dialog>
+             </CardHeader>
+             <CardContent>
+               {departments && departments.length > 0 ? (
+                 <div className="space-y-3">
+                   {departments.map((dept: any) => (
+                     <Card key={dept.id}>
+                       <CardContent className="p-3 flex items-center justify-between">
+                         <div>
+                           <p className="font-medium">{dept.name}</p>
+                           {dept.address && (
+                             <p className="text-xs text-muted-foreground">{dept.address}</p>
+                           )}
+                         </div>
+                         <Badge variant={dept.is_active ? "default" : "secondary"}>
+                           {dept.is_active ? "Active" : "Inactive"}
+                         </Badge>
+                       </CardContent>
+                     </Card>
+                   ))}
+                 </div>
+               ) : (
+                 <p className="text-sm text-muted-foreground">
+                   No departments created yet.
+                 </p>
+               )}
+             </CardContent>
+           </Card>
+         )}
+       </div>
     </DashboardLayout>
   );
 };
