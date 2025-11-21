@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,12 +21,14 @@ const Bookings = () => {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     customer_id: "",
     vehicle_id: "",
     booking_date: "",
     booking_time: "",
+    expected_end_time: "",
     services: [] as any[],
     notes: ""
   });
@@ -112,6 +115,7 @@ const Bookings = () => {
         vehicle_id: "",
         booking_date: "",
         booking_time: "",
+        expected_end_time: "",
         services: [],
         notes: ""
       });
@@ -122,16 +126,47 @@ const Bookings = () => {
   });
 
   const updateStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: any }) => {
+    mutationFn: async ({ id, status, booking }: { id: string; status: any; booking?: any }) => {
       const { error } = await supabase
         .from("bookings")
         .update({ status })
         .eq("id", id);
       if (error) throw error;
+
+      // Auto-create job card when status becomes "confirmed"
+      if (status === "confirmed" && booking) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error("Not authenticated");
+
+        // Check if job card already exists for this booking
+        const { data: existingJobCard } = await supabase
+          .from("job_cards")
+          .select("id")
+          .eq("booking_id", id)
+          .single();
+
+        if (!existingJobCard) {
+          const { error: jobCardError } = await supabase.from("job_cards").insert({
+            user_id: user.id,
+            booking_id: id,
+            customer_id: booking.customer_id,
+            vehicle_id: booking.vehicle_id,
+            services: booking.services,
+            status: "check_in",
+            check_in_time: new Date().toISOString()
+          });
+
+          if (jobCardError) {
+            console.error("Error creating job card:", jobCardError);
+            throw jobCardError;
+          }
+        }
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bookings"] });
-      toast({ title: "Status updated" });
+      queryClient.invalidateQueries({ queryKey: ["jobCards"] });
+      toast({ title: "Status updated", description: "Job card created automatically" });
     }
   });
 
@@ -217,20 +252,37 @@ const Bookings = () => {
                       className="rounded-md border"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label>Time Slot *</Label>
-                    <Select value={formData.booking_time} onValueChange={(value) => setFormData({ ...formData, booking_time: value })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select time" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {timeSlots.map((time) => (
-                          <SelectItem key={time} value={time}>
-                            {time}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>Start Time Slot *</Label>
+                      <Select value={formData.booking_time} onValueChange={(value) => setFormData({ ...formData, booking_time: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select start time" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {timeSlots.map((time) => (
+                            <SelectItem key={time} value={time}>
+                              {time}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Expected End Time</Label>
+                      <Select value={formData.expected_end_time} onValueChange={(value) => setFormData({ ...formData, expected_end_time: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select end time" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {timeSlots.map((time) => (
+                            <SelectItem key={time} value={time}>
+                              {time}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 </div>
 
@@ -274,9 +326,9 @@ const Bookings = () => {
 
                 <Button
                   onClick={() => addBooking.mutate(formData)}
-                  disabled={!formData.customer_id || !formData.vehicle_id || !formData.booking_date || !formData.booking_time || formData.services.length === 0}
+                  disabled={!formData.customer_id || !formData.vehicle_id || !formData.booking_date || !formData.booking_time || formData.services.length === 0 || addBooking.isPending}
                 >
-                  Create Booking
+                  {addBooking.isPending ? "Creating..." : "Create Booking"}
                 </Button>
               </div>
             </DialogContent>
@@ -323,6 +375,9 @@ const Bookings = () => {
                               {format(new Date(booking.booking_date), "MMM dd, yyyy")}
                               <Clock className="h-4 w-4 ml-2" />
                               {booking.booking_time}
+                              {booking.expected_end_time && (
+                                <span className="text-xs">→ {booking.expected_end_time}</span>
+                              )}
                             </div>
                           </div>
                           <div className="grid grid-cols-2 gap-4">
@@ -355,7 +410,7 @@ const Bookings = () => {
                         <div className="flex flex-col gap-2 ml-4">
                           <Select
                             value={booking.status}
-                            onValueChange={(value) => updateStatus.mutate({ id: booking.id, status: value as any })}
+                            onValueChange={(value) => updateStatus.mutate({ id: booking.id, status: value as any, booking })}
                           >
                             <SelectTrigger className="w-36">
                               <SelectValue />
@@ -368,9 +423,13 @@ const Bookings = () => {
                               <SelectItem value="cancelled">Cancelled</SelectItem>
                             </SelectContent>
                           </Select>
-                          {booking.status === "confirmed" && (
-                            <Button size="sm" variant="outline">Create Job Card</Button>
-                          )}
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => navigate(`/job-cards?booking=${booking.id}`)}
+                          >
+                            View Job Card
+                          </Button>
                         </div>
                       </div>
                     </CardContent>

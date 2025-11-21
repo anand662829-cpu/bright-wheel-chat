@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ const Vehicles = () => {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     vehicle_number: "",
@@ -258,11 +260,21 @@ const Vehicles = () => {
                         <p className="text-xs text-muted-foreground border-t pt-2">{vehicle.notes}</p>
                       )}
                       <div className="flex gap-2 pt-2">
-                        <Button size="sm" variant="outline" className="flex-1 gap-1">
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="flex-1 gap-1"
+                          onClick={() => navigate(`/bookings?vehicle=${vehicle.id}&customer=${vehicle.customer_id}`)}
+                        >
                           <Calendar className="h-3 w-3" />
                           Book
                         </Button>
-                        <Button size="sm" variant="outline" className="flex-1 gap-1">
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="flex-1 gap-1"
+                          onClick={() => navigate(`/job-cards?vehicle=${vehicle.id}`)}
+                        >
                           <FileText className="h-3 w-3" />
                           History
                         </Button>
