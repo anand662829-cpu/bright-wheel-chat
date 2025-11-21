@@ -32,6 +32,8 @@ const Customers = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [open, setOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -221,7 +223,14 @@ const Customers = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredCustomers.map((customer) => (
-              <Card key={customer.id} className="hover:shadow-lg transition-shadow cursor-pointer">
+              <Card
+                key={customer.id}
+                className="hover:shadow-lg transition-shadow cursor-pointer"
+                onClick={() => {
+                  setSelectedCustomer(customer);
+                  setDetailOpen(true);
+                }}
+              >
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between">
                     <span>{customer.name}</span>
@@ -260,6 +269,59 @@ const Customers = () => {
               </Card>
             ))}
           </div>
+
+          <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Customer Details</DialogTitle>
+              </DialogHeader>
+              {selectedCustomer && (
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Name</p>
+                    <p className="font-medium">{selectedCustomer.name}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Phone</p>
+                    <p className="font-medium">{selectedCustomer.phone}</p>
+                  </div>
+                  {selectedCustomer.email && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">Email</p>
+                      <p className="font-medium">{selectedCustomer.email}</p>
+                    </div>
+                  )}
+                  {selectedCustomer.whatsapp_number && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">WhatsApp</p>
+                      <p className="font-medium">{selectedCustomer.whatsapp_number}</p>
+                    </div>
+                  )}
+                  {selectedCustomer.address && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">Address</p>
+                      <p className="font-medium">{selectedCustomer.address}</p>
+                    </div>
+                  )}
+                  {selectedCustomer.tags && selectedCustomer.tags.length > 0 && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">Tags</p>
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {selectedCustomer.tags.map((tag, index) => (
+                          <span
+                            key={index}
+                            className="px-2 py-1 text-xs bg-secondary text-secondary-foreground rounded-full"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
         )}
       </div>
     </DashboardLayout>
