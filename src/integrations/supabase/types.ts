@@ -21,6 +21,7 @@ export type Database = {
           branch_id: string | null
           created_at: string
           customer_id: string
+          expected_end_time: string | null
           id: string
           notes: string | null
           services: Json
@@ -37,6 +38,7 @@ export type Database = {
           branch_id?: string | null
           created_at?: string
           customer_id: string
+          expected_end_time?: string | null
           id?: string
           notes?: string | null
           services: Json
@@ -53,6 +55,7 @@ export type Database = {
           branch_id?: string | null
           created_at?: string
           customer_id?: string
+          expected_end_time?: string | null
           id?: string
           notes?: string | null
           services?: Json

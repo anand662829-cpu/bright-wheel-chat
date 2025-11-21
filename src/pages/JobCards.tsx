@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ const JobCards = () => {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     customer_id: "",
@@ -131,7 +133,7 @@ const JobCards = () => {
   });
 
   const updateStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+    mutationFn: async ({ id, status, jobCard }: { id: string; status: string; jobCard?: any }) => {
       const updates: any = { status };
       if (status === "delivered") {
         updates.check_out_time = new Date().toISOString();
@@ -141,9 +143,28 @@ const JobCards = () => {
         .update(updates)
         .eq("id", id);
       if (error) throw error;
+
+      // Sync status back to booking if exists
+      if (jobCard?.booking_id) {
+        let bookingStatus = "pending";
+        if (status === "check_in" || status === "pre_wash") bookingStatus = "confirmed";
+        else if (status === "foam_wash" || status === "interior" || status === "polishing" || status === "qc") bookingStatus = "in_progress";
+        else if (status === "completed") bookingStatus = "completed";
+        else if (status === "delivered") bookingStatus = "completed";
+
+        const { error: bookingError } = await supabase
+          .from("bookings")
+          .update({ status: bookingStatus as any })
+          .eq("id", jobCard.booking_id);
+
+        if (bookingError) {
+          console.error("Error syncing booking status:", bookingError);
+        }
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["jobCards"] });
+      queryClient.invalidateQueries({ queryKey: ["bookings"] });
       toast({ title: "Status updated" });
     }
   });
@@ -347,7 +368,7 @@ const JobCards = () => {
                             <div className="flex flex-col gap-2 ml-4">
                               <Select
                                 value={job.status}
-                                onValueChange={(value) => updateStatus.mutate({ id: job.id, status: value })}
+                                onValueChange={(value) => updateStatus.mutate({ id: job.id, status: value, jobCard: job })}
                               >
                                 <SelectTrigger className="w-44">
                                   <SelectValue />
@@ -365,7 +386,12 @@ const JobCards = () => {
                                 Photos
                               </Button>
                               {job.status === "completed" && (
-                                <Button size="sm">Generate Invoice</Button>
+                                <Button 
+                                  size="sm"
+                                  onClick={() => navigate('/invoices')}
+                                >
+                                  Generate Invoice
+                                </Button>
                               )}
                             </div>
                           </div>

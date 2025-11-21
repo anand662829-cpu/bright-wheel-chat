@@ -11,15 +11,18 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, User, Award, Clock, TrendingUp } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const Staff = () => {
   const [search, setSearch] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     full_name: "",
+    email: "",
     phone: "",
     role: "staff" as any
   });
@@ -59,6 +62,29 @@ const Staff = () => {
         }
       });
       return perfMap;
+    }
+  });
+
+  const addStaff = useMutation({
+    mutationFn: async (data: any) => {
+      const { error } = await supabase.functions.invoke('create-staff', {
+        body: data
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["staff"] });
+      toast({ title: "Staff member created successfully", description: "Password reset email has been sent." });
+      setIsAddOpen(false);
+      setFormData({
+        full_name: "",
+        email: "",
+        phone: "",
+        role: "staff"
+      });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     }
   });
 
@@ -102,6 +128,15 @@ const Staff = () => {
                   />
                 </div>
                 <div className="space-y-2">
+                  <Label>Email *</Label>
+                  <Input
+                    type="email"
+                    placeholder="john@example.com"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
                   <Label>Phone *</Label>
                   <Input
                     placeholder="+91 98765 43210"
@@ -123,10 +158,13 @@ const Staff = () => {
                   </Select>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Note: Invite link will be sent to their email to create account
+                  Password reset link will be sent to their email
                 </p>
-                <Button disabled>
-                  Send Invite (Coming Soon)
+                <Button 
+                  onClick={() => addStaff.mutate(formData)}
+                  disabled={!formData.full_name || !formData.email || !formData.phone || addStaff.isPending}
+                >
+                  {addStaff.isPending ? "Creating..." : "Create Staff Account"}
                 </Button>
               </div>
             </DialogContent>
@@ -196,7 +234,14 @@ const Staff = () => {
                         )}
 
                         <div className="flex gap-2 pt-2">
-                          <Button size="sm" variant="outline" className="flex-1">View Details</Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="flex-1"
+                            onClick={() => navigate(`/job-cards?staff=${member.id}`)}
+                          >
+                            View Jobs
+                          </Button>
                           <Button size="sm" variant="outline" className="flex-1">
                             <Clock className="h-3 w-3 mr-1" />
                             Attendance
