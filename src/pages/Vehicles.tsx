@@ -13,13 +13,36 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Car, Calendar, FileText } from "lucide-react";
+import { format } from "date-fns";
 
 const Vehicles = () => {
   const [search, setSearch] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [selectedVehicle, setSelectedVehicle] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  const { data: vehicleHistory } = useQuery({
+    queryKey: ["vehicle-history", selectedVehicle?.id],
+    queryFn: async () => {
+      if (!selectedVehicle) return [];
+      const { data, error } = await supabase
+        .from("bookings")
+        .select(`
+          *,
+          customers (name),
+          job_cards (status, check_in_time, check_out_time)
+        `)
+        .eq("vehicle_id", selectedVehicle.id)
+        .order("booking_date", { ascending: false });
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!selectedVehicle
+  });
 
   const [formData, setFormData] = useState({
     vehicle_number: "",
@@ -273,7 +296,10 @@ const Vehicles = () => {
                           size="sm" 
                           variant="outline" 
                           className="flex-1 gap-1"
-                          onClick={() => navigate(`/job-cards?vehicle=${vehicle.id}`)}
+                          onClick={() => {
+                            setSelectedVehicle(vehicle);
+                            setHistoryOpen(true);
+                          }}
                         >
                           <FileText className="h-3 w-3" />
                           History
@@ -286,6 +312,50 @@ const Vehicles = () => {
             )}
           </CardContent>
         </Card>
+
+        <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+          <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>
+                Service History - {selectedVehicle?.vehicle_number}
+              </DialogTitle>
+            </DialogHeader>
+            {!vehicleHistory || vehicleHistory.length === 0 ? (
+              <p className="text-muted-foreground text-center py-8">No service history found</p>
+            ) : (
+              <div className="space-y-3">
+                {vehicleHistory.map((record: any) => (
+                  <Card key={record.id}>
+                    <CardContent className="p-4">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <p className="font-medium">{format(new Date(record.booking_date), "MMM dd, yyyy")} - {record.booking_time}</p>
+                          <Badge className="capitalize">{record.status}</Badge>
+                        </div>
+                        {record.job_cards && (
+                          <div className="text-sm text-muted-foreground">
+                            <p>Job Status: <span className="capitalize">{record.job_cards.status}</span></p>
+                            {record.job_cards.check_in_time && (
+                              <p>Check-in: {format(new Date(record.job_cards.check_in_time), "MMM dd, HH:mm")}</p>
+                            )}
+                            {record.job_cards.check_out_time && (
+                              <p>Check-out: {format(new Date(record.job_cards.check_out_time), "MMM dd, HH:mm")}</p>
+                            )}
+                          </div>
+                        )}
+                        <div className="flex flex-wrap gap-1">
+                          {Array.isArray(record.services) && record.services.map((service: any, idx: number) => (
+                            <Badge key={idx} variant="secondary" className="text-xs">{service.name}</Badge>
+                          ))}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );
