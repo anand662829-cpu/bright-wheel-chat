@@ -221,56 +221,57 @@ const Customers = () => {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredCustomers.map((customer) => (
-              <Card
-                key={customer.id}
-                className="hover:shadow-lg transition-shadow cursor-pointer"
-                onClick={() => {
-                  setSelectedCustomer(customer);
-                  setDetailOpen(true);
-                }}
-              >
-                <CardHeader>
-                  <CardTitle className="flex items-center justify-between">
-                    <span>{customer.name}</span>
-                    {customer.is_vip && (
-                      <span className="px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
-                        VIP
-                      </span>
-                    )}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Phone className="h-4 w-4" />
-                    <span>{customer.phone}</span>
-                  </div>
-                  {customer.email && (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Mail className="h-4 w-4" />
-                      <span>{customer.email}</span>
-                    </div>
-                  )}
-                  {customer.tags && customer.tags.length > 0 && (
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Tag className="h-4 w-4 text-muted-foreground" />
-                      {customer.tags.map((tag, index) => (
-                        <span
-                          key={index}
-                          className="px-2 py-1 text-xs bg-secondary text-secondary-foreground rounded-full"
-                        >
-                          {tag}
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredCustomers.map((customer) => (
+                <Card
+                  key={customer.id}
+                  className="hover:shadow-lg transition-shadow cursor-pointer"
+                  onClick={() => {
+                    setSelectedCustomer(customer);
+                    setDetailOpen(true);
+                  }}
+                >
+                  <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                      <span>{customer.name}</span>
+                      {customer.is_vip && (
+                        <span className="px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
+                          VIP
                         </span>
-                      ))}
+                      )}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Phone className="h-4 w-4" />
+                      <span>{customer.phone}</span>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                    {customer.email && (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Mail className="h-4 w-4" />
+                        <span>{customer.email}</span>
+                      </div>
+                    )}
+                    {customer.tags && customer.tags.length > 0 && (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Tag className="h-4 w-4 text-muted-foreground" />
+                        {customer.tags.map((tag, index) => (
+                          <span
+                            key={index}
+                            className="px-2 py-1 text-xs bg-secondary text-secondary-foreground rounded-full"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
 
-          <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+            <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>Customer Details</DialogTitle>
@@ -322,6 +323,7 @@ const Customers = () => {
               )}
             </DialogContent>
           </Dialog>
+          </>
         )}
       </div>
     </DashboardLayout>
