@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Users, Car, Calendar, IndianRupee, TrendingUp, Clock } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
 
@@ -165,6 +166,79 @@ const Dashboard = () => {
     },
   ];
 
+  const [todayBookings, setTodayBookings] = useState<any[]>([]);
+
+  useEffect(() => {
+    const today = new Date().toISOString().split("T")[0];
+    
+    const subscription = supabase
+      .channel('today-bookings')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'bookings',
+          filter: `booking_date=eq.${today}`
+        },
+        () => {
+          fetchTodayBookings();
+        }
+      )
+      .subscribe();
+
+    fetchTodayBookings();
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const fetchTodayBookings = async () => {
+    const today = new Date().toISOString().split("T")[0];
+    const { data } = await supabase
+      .from("bookings")
+      .select(`
+        *,
+        customers (name, phone),
+        vehicles (vehicle_number, brand, model)
+      `)
+      .eq("booking_date", today)
+      .order("booking_time", { ascending: true });
+    
+    if (data) setTodayBookings(data);
+  };
+
+  const startJobCard = async (booking: any) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    // Check if job card exists
+    const { data: existing } = await supabase
+      .from("job_cards")
+      .select("id")
+      .eq("booking_id", booking.id)
+      .maybeSingle();
+
+    if (existing) {
+      navigate('/job-cards');
+      return;
+    }
+
+    // Create job card
+    await supabase.from("job_cards").insert({
+      user_id: user.id,
+      booking_id: booking.id,
+      customer_id: booking.customer_id,
+      vehicle_id: booking.vehicle_id,
+      services: booking.services,
+      status: "check_in",
+      check_in_time: new Date().toISOString()
+    });
+
+    navigate('/job-cards');
+  };
+
   return (
     <DashboardLayout>
       <div className="p-6 space-y-6">
@@ -203,6 +277,45 @@ const Dashboard = () => {
             );
           })}
         </div>
+
+        {/* Today's Bookings Timeline */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Today's Schedule
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {todayBookings.length === 0 ? (
+              <p className="text-muted-foreground text-center py-4">No bookings scheduled for today</p>
+            ) : (
+              <div className="space-y-3">
+                {todayBookings.map((booking) => (
+                  <div key={booking.id} className="flex items-center gap-4 p-3 rounded-lg border hover:bg-accent/5 transition-colors">
+                    <div className="flex items-center gap-2 min-w-20">
+                      <Clock className="h-4 w-4 text-muted-foreground" />
+                      <span className="font-medium">{booking.booking_time}</span>
+                    </div>
+                    <div className="flex-1 grid grid-cols-2 gap-4">
+                      <div>
+                        <p className="font-medium">{booking.customers?.name}</p>
+                        <p className="text-xs text-muted-foreground">{booking.customers?.phone}</p>
+                      </div>
+                      <div>
+                        <p className="font-medium">{booking.vehicles?.vehicle_number}</p>
+                        <p className="text-xs text-muted-foreground">{booking.vehicles?.brand} {booking.vehicles?.model}</p>
+                      </div>
+                    </div>
+                    <Button size="sm" onClick={() => startJobCard(booking)}>
+                      Start Job
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Quick Actions */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

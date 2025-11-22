@@ -252,7 +252,11 @@ const Bookings = () => {
                         setSelectedDate(date);
                         setFormData({ ...formData, booking_date: date ? format(date, "yyyy-MM-dd") : "" });
                       }}
-                      disabled={(date) => date < new Date()}
+                      disabled={(date) => {
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        return date < today;
+                      }}
                       className="rounded-md border"
                     />
                   </div>
@@ -264,11 +268,23 @@ const Bookings = () => {
                           <SelectValue placeholder="Select start time" />
                         </SelectTrigger>
                         <SelectContent>
-                          {timeSlots.map((time) => (
-                            <SelectItem key={time} value={time}>
-                              {time}
-                            </SelectItem>
-                          ))}
+                          {timeSlots
+                            .filter((time) => {
+                              const today = new Date().toISOString().split("T")[0];
+                              if (formData.booking_date !== today) return true;
+                              
+                              const now = new Date();
+                              const [hours, minutes] = time.split(":").map(Number);
+                              const slotTime = new Date();
+                              slotTime.setHours(hours, minutes, 0, 0);
+                              
+                              return slotTime > now;
+                            })
+                            .map((time) => (
+                              <SelectItem key={time} value={time}>
+                                {time}
+                              </SelectItem>
+                            ))}
                         </SelectContent>
                       </Select>
                     </div>

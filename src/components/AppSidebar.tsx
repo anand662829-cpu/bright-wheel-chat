@@ -30,6 +30,7 @@ import {
 
 const menuItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { title: "Today's Work", url: "/todays-work", icon: Calendar },
   { title: "Customers", url: "/customers", icon: Users },
   { title: "Vehicles", url: "/vehicles", icon: Car },
   { title: "Services", url: "/services", icon: Wrench },

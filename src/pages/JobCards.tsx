@@ -16,6 +16,7 @@ import { Plus, CheckCircle2, Clock, User, Car, Camera } from "lucide-react";
 const JobCards = () => {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [serviceFilter, setServiceFilter] = useState<string>("all");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -157,8 +158,8 @@ const JobCards = () => {
       // Sync status back to booking if exists
       if (jobCard?.booking_id) {
         let bookingStatus = "pending";
-        if (status === "check_in" || status === "pre_wash") bookingStatus = "confirmed";
-        else if (status === "foam_wash" || status === "interior" || status === "polishing" || status === "qc") bookingStatus = "in_progress";
+        if (status === "check_in") bookingStatus = "confirmed";
+        else if (status === "pre_wash" || status === "foam_wash" || status === "interior" || status === "polishing" || status === "qc") bookingStatus = "in_progress";
         else if (status === "completed") bookingStatus = "completed";
         else if (status === "delivered") bookingStatus = "completed";
 
@@ -353,21 +354,39 @@ const JobCards = () => {
 
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-4">
-              <Label>Filter by Stage:</Label>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-48">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Stages</SelectItem>
-                  {jobStages.map((stage) => (
-                    <SelectItem key={stage.value} value={stage.value}>
-                      {stage.icon} {stage.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="flex items-center gap-4 flex-wrap">
+              <div className="flex items-center gap-2">
+                <Label>Filter by Stage:</Label>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="w-48">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Stages</SelectItem>
+                    {jobStages.map((stage) => (
+                      <SelectItem key={stage.value} value={stage.value}>
+                        {stage.icon} {stage.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label>Filter by Service:</Label>
+                <Select value={serviceFilter} onValueChange={setServiceFilter}>
+                  <SelectTrigger className="w-48">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Services</SelectItem>
+                    {services?.map((service) => (
+                      <SelectItem key={service.id} value={service.id}>
+                        {service.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </CardHeader>
           <CardContent>
@@ -377,7 +396,12 @@ const JobCards = () => {
               <div className="text-center py-8 text-muted-foreground">No job cards found</div>
             ) : (
               <div className="space-y-4">
-                {jobCards?.map((job) => {
+                {jobCards
+                  ?.filter((job) => {
+                    if (serviceFilter === "all") return true;
+                    return Array.isArray(job.services) && job.services.some((s: any) => s.id === serviceFilter);
+                  })
+                  .map((job) => {
                   const currentStageIndex = jobStages.findIndex(s => s.value === job.status);
                   return (
                     <Card key={job.id} className="hover:shadow-md transition-shadow">
