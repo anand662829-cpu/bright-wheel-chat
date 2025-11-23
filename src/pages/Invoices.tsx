@@ -12,6 +12,7 @@ import { format } from "date-fns";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import jsPDF from "jspdf";
 
 const Invoices = () => {
   const [search, setSearch] = useState("");
@@ -19,6 +20,24 @@ const Invoices = () => {
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>("cash");
   const { toast } = useToast();
+
+  const { data: companyInfo } = useQuery({
+    queryKey: ["company-info"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return null;
+
+      const { data, error } = await supabase
+        .from("branches")
+        .select("name, email, phone, address")
+        .eq("user_id", user.id)
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    }
+  });
 
   const { data: invoices, isLoading } = useQuery({
     queryKey: ["invoices"],
@@ -69,38 +88,102 @@ const Invoices = () => {
   });
 
   const downloadPDF = (invoice: any) => {
-    const content = `
-INVOICE: ${invoice.invoice_number}
-Date: ${format(new Date(invoice.created_at), "MMM dd, yyyy HH:mm")}
-Status: ${invoice.payment_status || "unpaid"}
+    if (!companyInfo) {
+      toast({
+        title: "Company info missing",
+        description: "Please configure company details in Settings.",
+        variant: "destructive",
+      });
+      return;
+    }
 
-Customer: ${invoice.customers?.name}
-Phone: ${invoice.customers?.phone}
-Vehicle: ${invoice.job_cards?.vehicles?.vehicle_number}
+    const doc = new jsPDF();
+    let y = 20;
 
-Subtotal: ₹${Number(invoice.subtotal).toFixed(2)}
-${invoice.discount ? `Discount: -₹${Number(invoice.discount).toFixed(2)}\n` : ''}${invoice.tax_amount ? `Tax: ₹${Number(invoice.tax_amount).toFixed(2)}\n` : ''}
-Total: ₹${Number(invoice.total_amount).toFixed(2)}
+    // Company info (left)
+    doc.setFontSize(14);
+    doc.text(companyInfo.name || "", 20, y);
+    doc.setFontSize(10);
+    if (companyInfo.address) {
+      doc.text(companyInfo.address, 20, (y += 6));
+    }
+    if (companyInfo.phone) {
+      doc.text(`Phone: ${companyInfo.phone}`, 20, (y += 6));
+    }
+    if (companyInfo.email) {
+      doc.text(`Email: ${companyInfo.email}`, 20, (y += 6));
+    }
 
-${invoice.payment_method ? `Payment Method: ${invoice.payment_method}` : ''}
-    `.trim();
+    // Invoice header (right)
+    const invoiceTop = 20;
+    doc.setFontSize(16);
+    doc.text("INVOICE", 190, invoiceTop, { align: "right" });
+    doc.setFontSize(10);
+    doc.text(`Invoice No: ${invoice.invoice_number}`, 190, invoiceTop + 8, { align: "right" });
+    doc.text(`Date: ${format(new Date(invoice.created_at), "MMM dd, yyyy")}`, 190, invoiceTop + 14, { align: "right" });
 
-    const blob = new Blob([content], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${invoice.invoice_number}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    
+    // Customer details
+    y += 14;
+    doc.setFontSize(12);
+    doc.text("Bill To:", 20, y);
+    doc.setFontSize(10);
+    doc.text(invoice.customers?.name || "", 20, (y += 6));
+    if (invoice.customers?.phone) {
+      doc.text(invoice.customers.phone, 20, (y += 6));
+    }
+
+    // Services table
+    y += 10;
+    doc.setFontSize(12);
+    doc.text("Services", 20, y);
+    y += 6;
+    doc.setFontSize(10);
+    doc.text("Description", 20, y);
+    doc.text("Amount", 190, y, { align: "right" });
+    y += 4;
+    doc.line(20, y, 190, y);
+
+    const items = Array.isArray(invoice.items) ? invoice.items : [];
+    items.forEach((item: any) => {
+      y += 6;
+      doc.text(item.name || "Service", 20, y);
+      doc.text(`₹${Number(item.price || 0).toFixed(2)}`, 190, y, { align: "right" });
+    });
+
+    // Totals
+    y += 10;
+    doc.line(120, y, 190, y);
+    y += 6;
+    doc.text("Subtotal", 120, y);
+    doc.text(`₹${Number(invoice.subtotal).toFixed(2)}`, 190, y, { align: "right" });
+    if (invoice.discount && Number(invoice.discount) > 0) {
+      y += 6;
+      doc.text("Discount", 120, y);
+      doc.text(`-₹${Number(invoice.discount).toFixed(2)}`, 190, y, { align: "right" });
+    }
+    if (invoice.tax_amount && Number(invoice.tax_amount) > 0) {
+      y += 6;
+      doc.text("Tax", 120, y);
+      doc.text(`₹${Number(invoice.tax_amount).toFixed(2)}`, 190, y, { align: "right" });
+    }
+    y += 6;
+    doc.setFontSize(12);
+    doc.text("Total", 120, y);
+    doc.text(`₹${Number(invoice.total_amount).toFixed(2)}`, 190, y, { align: "right" });
+
+    doc.save(`${invoice.invoice_number}.pdf`);
     toast({ title: "Invoice downloaded" });
   };
 
   const sendWhatsApp = (invoice: any) => {
-    const phone = invoice.customers?.phone?.replace(/[^0-9]/g, '');
+    const phone = invoice.customers?.phone?.replace(/[^0-9]/g, "");
+    if (!phone) {
+      toast({ title: "No customer phone number", variant: "destructive" });
+      return;
+    }
     const message = `Invoice ${invoice.invoice_number}\nTotal: ₹${Number(invoice.total_amount).toFixed(2)}\nStatus: ${invoice.payment_status || "unpaid"}`;
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
+    window.open(url, "_blank");
   };
 
   const statusColors: Record<string, string> = {

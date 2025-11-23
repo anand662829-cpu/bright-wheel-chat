@@ -13,6 +13,12 @@ export default function Settings() {
   const [loading, setLoading] = useState(false);
   const [branches, setBranches] = useState<any[]>([]);
   const [selectedBranch, setSelectedBranch] = useState<string>("");
+  const [companyForm, setCompanyForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    address: "",
+  });
 
   useEffect(() => {
     fetchBranches();
@@ -35,6 +41,13 @@ export default function Settings() {
     setBranches(data || []);
     if (data && data.length > 0) {
       setSelectedBranch(data[0].id);
+      const first = data[0];
+      setCompanyForm({
+        name: first.name || "",
+        email: first.email || "",
+        phone: first.phone || "",
+        address: first.address || "",
+      });
     }
   };
 
@@ -74,8 +87,30 @@ export default function Settings() {
     fetchBranches();
   };
 
-  const currentBranch = branches.find((b) => b.id === selectedBranch);
-  const isConnected = currentBranch?.whatsapp_verified;
+  const handleSaveCompanyInfo = async () => {
+    if (!selectedBranch) return;
+
+    setLoading(true);
+    const { error } = await supabase
+      .from("branches")
+      .update({
+        name: companyForm.name,
+        email: companyForm.email,
+        phone: companyForm.phone,
+        address: companyForm.address,
+      })
+      .eq("id", selectedBranch);
+
+    setLoading(false);
+
+    if (error) {
+      toast({ title: "Error saving company info", variant: "destructive" });
+      return;
+    }
+
+    toast({ title: "Company info updated" });
+    fetchBranches();
+  };
 
   return (
     <DashboardLayout>
@@ -97,7 +132,18 @@ export default function Settings() {
               <Label>Select Branch</Label>
               <select
                 value={selectedBranch}
-                onChange={(e) => setSelectedBranch(e.target.value)}
+                onChange={(e) => {
+                  setSelectedBranch(e.target.value);
+                  const branch = branches.find((b) => b.id === e.target.value);
+                  if (branch) {
+                    setCompanyForm({
+                      name: branch.name || "",
+                      email: branch.email || "",
+                      phone: branch.phone || "",
+                      address: branch.address || "",
+                    });
+                  }
+                }}
                 className="w-full rounded-lg border border-input bg-background px-3 py-2"
               >
                 {branches.map((branch) => (
