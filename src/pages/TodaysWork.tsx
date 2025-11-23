@@ -5,12 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, User, Car } from "lucide-react";
+import { Clock, User, Car, Calendar as CalendarIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format } from "date-fns";
 
 const TodaysWork = () => {
   const navigate = useNavigate();
-  const today = new Date().toISOString().split("T")[0];
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const todayString = new Date().toISOString().split("T")[0];
+  const selectedDateString = selectedDate.toISOString().split("T")[0];
 
   const timeSlots = [
     "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
@@ -19,7 +24,7 @@ const TodaysWork = () => {
   ];
 
   const { data: bookings, refetch } = useQuery({
-    queryKey: ["today-bookings"],
+    queryKey: ["today-bookings", selectedDateString],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings")
@@ -28,7 +33,7 @@ const TodaysWork = () => {
           customers (name, phone),
           vehicles (vehicle_number, vehicle_type, brand, model)
         `)
-        .eq("booking_date", today)
+        .eq("booking_date", selectedDateString)
         .order("booking_time", { ascending: true });
       
       if (error) throw error;
@@ -45,7 +50,7 @@ const TodaysWork = () => {
           event: '*',
           schema: 'public',
           table: 'bookings',
-          filter: `booking_date=eq.${today}`
+          filter: `booking_date=eq.${selectedDateString}`
         },
         () => {
           refetch();
@@ -56,7 +61,7 @@ const TodaysWork = () => {
     return () => {
       subscription.unsubscribe();
     };
-  }, [today, refetch]);
+  }, [selectedDateString, refetch]);
 
   const getBookingsForSlot = (slot: string) => {
     return bookings?.filter(b => b.booking_time === slot) || [];
@@ -73,13 +78,42 @@ const TodaysWork = () => {
   return (
     <DashboardLayout>
       <div className="p-6 space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Today's Work</h1>
-          <p className="text-muted-foreground">Time slot-based view of today's scheduled bookings</p>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold">Today's Work</h1>
+            <p className="text-muted-foreground">Time slot-based view of today's scheduled bookings</p>
+          </div>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <CalendarIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">{format(selectedDate, "MMM dd, yyyy")}</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="p-0" align="end">
+              <Calendar
+                mode="single"
+                selected={selectedDate}
+                onSelect={(date) => date && setSelectedDate(date)}
+                className="rounded-md border"
+              />
+            </PopoverContent>
+          </Popover>
         </div>
 
         <div className="grid gap-3">
           {timeSlots.map((slot) => {
+            // For the current day, hide past time slots
+            if (selectedDateString === todayString) {
+              const now = new Date();
+              const [hours, minutes] = slot.split(":").map(Number);
+              const slotTime = new Date();
+              slotTime.setHours(hours, minutes, 0, 0);
+              if (slotTime < now) {
+                return null;
+              }
+            }
+
             const slotBookings = getBookingsForSlot(slot);
             const isEmpty = slotBookings.length === 0;
             

@@ -15,16 +15,14 @@ interface DashboardLayoutProps {
 
 const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
   const [currentDate] = useState(new Date());
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
-    // Check for existing session first
+    // Check for existing session but don't block rendering
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      setLoading(false);
       if (!session) {
         navigate("/auth", { replace: true });
       }
@@ -60,18 +58,6 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  if (!session) {
-    return null;
-  }
-
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full">
@@ -89,7 +75,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
                   {format(currentDate, "EEEE, MMMM dd, yyyy")}
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-medium">{session.user.email}</p>
+                  <p className="text-sm font-medium">{session?.user?.email}</p>
                   <p className="text-xs text-muted-foreground">Administrator</p>
                 </div>
                 <Button 
