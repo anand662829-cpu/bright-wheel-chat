@@ -14,515 +14,410 @@ export type Database = {
   }
   public: {
     Tables: {
-      bookings: {
+      activity_log: {
         Row: {
-          booking_date: string
-          booking_time: string
-          branch_id: string | null
-          created_at: string
-          customer_id: string
-          expected_end_time: string | null
+          action: string
+          created_at: string | null
+          entity_id: string | null
+          entity_type: string | null
           id: string
-          notes: string | null
-          services: Json
-          source: string | null
-          status: Database["public"]["Enums"]["booking_status"]
-          total_amount: number | null
-          updated_at: string
-          user_id: string
-          vehicle_id: string
+          ip_address: string | null
+          metadata: Json | null
+          user_agent: string | null
+          user_id: string | null
         }
         Insert: {
-          booking_date: string
-          booking_time: string
-          branch_id?: string | null
-          created_at?: string
-          customer_id: string
-          expected_end_time?: string | null
+          action: string
+          created_at?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
           id?: string
-          notes?: string | null
-          services: Json
-          source?: string | null
-          status?: Database["public"]["Enums"]["booking_status"]
-          total_amount?: number | null
-          updated_at?: string
-          user_id: string
-          vehicle_id: string
+          ip_address?: string | null
+          metadata?: Json | null
+          user_agent?: string | null
+          user_id?: string | null
         }
         Update: {
-          booking_date?: string
-          booking_time?: string
-          branch_id?: string | null
-          created_at?: string
-          customer_id?: string
-          expected_end_time?: string | null
+          action?: string
+          created_at?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
           id?: string
-          notes?: string | null
-          services?: Json
-          source?: string | null
-          status?: Database["public"]["Enums"]["booking_status"]
-          total_amount?: number | null
-          updated_at?: string
-          user_id?: string
-          vehicle_id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          user_agent?: string | null
+          user_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "bookings_branch_id_fkey"
-            columns: ["branch_id"]
+            foreignKeyName: "activity_log_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bookings_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bookings_vehicle_id_fkey"
-            columns: ["vehicle_id"]
-            isOneToOne: false
-            referencedRelation: "vehicles"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
-      branches: {
+      agent_assignments: {
         Row: {
-          address: string | null
-          created_at: string
-          email: string | null
-          id: string
-          is_active: boolean | null
-          name: string
-          phone: string | null
-          updated_at: string
-          user_id: string
-          whatsapp_access_token: string | null
-          whatsapp_business_account_id: string | null
-          whatsapp_phone_number_id: string | null
-          whatsapp_verified: boolean | null
-          working_hours: Json | null
-        }
-        Insert: {
-          address?: string | null
-          created_at?: string
-          email?: string | null
-          id?: string
-          is_active?: boolean | null
-          name: string
-          phone?: string | null
-          updated_at?: string
-          user_id: string
-          whatsapp_access_token?: string | null
-          whatsapp_business_account_id?: string | null
-          whatsapp_phone_number_id?: string | null
-          whatsapp_verified?: boolean | null
-          working_hours?: Json | null
-        }
-        Update: {
-          address?: string | null
-          created_at?: string
-          email?: string | null
-          id?: string
-          is_active?: boolean | null
-          name?: string
-          phone?: string | null
-          updated_at?: string
-          user_id?: string
-          whatsapp_access_token?: string | null
-          whatsapp_business_account_id?: string | null
-          whatsapp_phone_number_id?: string | null
-          whatsapp_verified?: boolean | null
-          working_hours?: Json | null
-        }
-        Relationships: []
-      }
-      customers: {
-        Row: {
-          address: string | null
-          created_at: string
-          email: string | null
-          id: string
-          is_vip: boolean | null
-          name: string
-          notes: string | null
-          phone: string
-          tags: string[] | null
-          updated_at: string
-          user_id: string
-          whatsapp_number: string | null
-        }
-        Insert: {
-          address?: string | null
-          created_at?: string
-          email?: string | null
-          id?: string
-          is_vip?: boolean | null
-          name: string
-          notes?: string | null
-          phone: string
-          tags?: string[] | null
-          updated_at?: string
-          user_id: string
-          whatsapp_number?: string | null
-        }
-        Update: {
-          address?: string | null
-          created_at?: string
-          email?: string | null
-          id?: string
-          is_vip?: boolean | null
-          name?: string
-          notes?: string | null
-          phone?: string
-          tags?: string[] | null
-          updated_at?: string
-          user_id?: string
-          whatsapp_number?: string | null
-        }
-        Relationships: []
-      }
-      expenses: {
-        Row: {
-          amount: number
-          branch_id: string | null
-          category: string
+          agent_id: string
           created_at: string | null
-          description: string | null
-          expense_date: string
           id: string
+          last_contacted_at: string | null
+          next_followup_at: string | null
           notes: string | null
-          payment_method: string | null
-          receipt_url: string | null
+          seller_id: string
+          status: string | null
           updated_at: string | null
-          user_id: string
-          vendor_id: string | null
         }
         Insert: {
-          amount: number
-          branch_id?: string | null
-          category: string
+          agent_id: string
           created_at?: string | null
-          description?: string | null
-          expense_date?: string
           id?: string
+          last_contacted_at?: string | null
+          next_followup_at?: string | null
           notes?: string | null
-          payment_method?: string | null
-          receipt_url?: string | null
+          seller_id: string
+          status?: string | null
           updated_at?: string | null
-          user_id: string
-          vendor_id?: string | null
         }
         Update: {
-          amount?: number
-          branch_id?: string | null
-          category?: string
+          agent_id?: string
           created_at?: string | null
-          description?: string | null
-          expense_date?: string
           id?: string
+          last_contacted_at?: string | null
+          next_followup_at?: string | null
           notes?: string | null
-          payment_method?: string | null
-          receipt_url?: string | null
+          seller_id?: string
+          status?: string | null
           updated_at?: string | null
-          user_id?: string
-          vendor_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "expenses_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "expenses_vendor_id_fkey"
-            columns: ["vendor_id"]
-            isOneToOne: false
-            referencedRelation: "vendors"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      inventory_items: {
-        Row: {
-          branch_id: string | null
-          category: string | null
-          cost_per_unit: number | null
-          created_at: string | null
-          current_stock: number | null
-          id: string
-          min_stock: number | null
-          name: string
-          notes: string | null
-          supplier: string | null
-          unit: string
-          updated_at: string | null
-          user_id: string
-        }
-        Insert: {
-          branch_id?: string | null
-          category?: string | null
-          cost_per_unit?: number | null
-          created_at?: string | null
-          current_stock?: number | null
-          id?: string
-          min_stock?: number | null
-          name: string
-          notes?: string | null
-          supplier?: string | null
-          unit: string
-          updated_at?: string | null
-          user_id: string
-        }
-        Update: {
-          branch_id?: string | null
-          category?: string | null
-          cost_per_unit?: number | null
-          created_at?: string | null
-          current_stock?: number | null
-          id?: string
-          min_stock?: number | null
-          name?: string
-          notes?: string | null
-          supplier?: string | null
-          unit?: string
-          updated_at?: string | null
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "inventory_items_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      inventory_transactions: {
-        Row: {
-          branch_id: string | null
-          created_at: string | null
-          id: string
-          item_id: string | null
-          notes: string | null
-          quantity: number
-          reference_id: string | null
-          reference_type: string | null
-          transaction_type: string
-          user_id: string
-        }
-        Insert: {
-          branch_id?: string | null
-          created_at?: string | null
-          id?: string
-          item_id?: string | null
-          notes?: string | null
-          quantity: number
-          reference_id?: string | null
-          reference_type?: string | null
-          transaction_type: string
-          user_id: string
-        }
-        Update: {
-          branch_id?: string | null
-          created_at?: string | null
-          id?: string
-          item_id?: string | null
-          notes?: string | null
-          quantity?: number
-          reference_id?: string | null
-          reference_type?: string | null
-          transaction_type?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "inventory_transactions_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "inventory_transactions_item_id_fkey"
-            columns: ["item_id"]
-            isOneToOne: false
-            referencedRelation: "inventory_items"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      invoices: {
-        Row: {
-          booking_id: string | null
-          created_at: string
-          customer_id: string
-          discount: number | null
-          id: string
-          invoice_number: string
-          items: Json
-          job_card_id: string | null
-          notes: string | null
-          paid_at: string | null
-          payment_method: Database["public"]["Enums"]["payment_method"] | null
-          payment_status: string | null
-          subtotal: number
-          tax_amount: number | null
-          total_amount: number
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          booking_id?: string | null
-          created_at?: string
-          customer_id: string
-          discount?: number | null
-          id?: string
-          invoice_number: string
-          items: Json
-          job_card_id?: string | null
-          notes?: string | null
-          paid_at?: string | null
-          payment_method?: Database["public"]["Enums"]["payment_method"] | null
-          payment_status?: string | null
-          subtotal: number
-          tax_amount?: number | null
-          total_amount: number
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          booking_id?: string | null
-          created_at?: string
-          customer_id?: string
-          discount?: number | null
-          id?: string
-          invoice_number?: string
-          items?: Json
-          job_card_id?: string | null
-          notes?: string | null
-          paid_at?: string | null
-          payment_method?: Database["public"]["Enums"]["payment_method"] | null
-          payment_status?: string | null
-          subtotal?: number
-          tax_amount?: number | null
-          total_amount?: number
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "invoices_booking_id_fkey"
-            columns: ["booking_id"]
-            isOneToOne: false
-            referencedRelation: "bookings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "invoices_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "invoices_job_card_id_fkey"
-            columns: ["job_card_id"]
-            isOneToOne: false
-            referencedRelation: "job_cards"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      job_cards: {
-        Row: {
-          assigned_staff_id: string | null
-          booking_id: string | null
-          check_in_time: string | null
-          check_out_time: string | null
-          created_at: string
-          customer_id: string
-          damage_notes: string | null
-          id: string
-          internal_notes: string | null
-          materials_used: Json | null
-          photos: Json | null
-          services: Json
-          status: Database["public"]["Enums"]["job_status"]
-          updated_at: string
-          user_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          assigned_staff_id?: string | null
-          booking_id?: string | null
-          check_in_time?: string | null
-          check_out_time?: string | null
-          created_at?: string
-          customer_id: string
-          damage_notes?: string | null
-          id?: string
-          internal_notes?: string | null
-          materials_used?: Json | null
-          photos?: Json | null
-          services: Json
-          status?: Database["public"]["Enums"]["job_status"]
-          updated_at?: string
-          user_id: string
-          vehicle_id: string
-        }
-        Update: {
-          assigned_staff_id?: string | null
-          booking_id?: string | null
-          check_in_time?: string | null
-          check_out_time?: string | null
-          created_at?: string
-          customer_id?: string
-          damage_notes?: string | null
-          id?: string
-          internal_notes?: string | null
-          materials_used?: Json | null
-          photos?: Json | null
-          services?: Json
-          status?: Database["public"]["Enums"]["job_status"]
-          updated_at?: string
-          user_id?: string
-          vehicle_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "job_cards_assigned_staff_id_fkey"
-            columns: ["assigned_staff_id"]
+            foreignKeyName: "agent_assignments_agent_id_fkey"
+            columns: ["agent_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "job_cards_booking_id_fkey"
-            columns: ["booking_id"]
+            foreignKeyName: "agent_assignments_seller_id_fkey"
+            columns: ["seller_id"]
             isOneToOne: false
-            referencedRelation: "bookings"
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      categories: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          display_order: number | null
+          icon: string | null
+          id: string
+          is_active: boolean | null
+          level: number | null
+          name: string
+          parent_id: string | null
+          slug: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          level?: number | null
+          name: string
+          parent_id?: string | null
+          slug: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          level?: number | null
+          name?: string
+          parent_id?: string | null
+          slug?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_purchases: {
+        Row: {
+          amount: number
+          created_at: string | null
+          id: string
+          lead_id: string
+          payment_status: string | null
+          seller_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          id?: string
+          lead_id: string
+          payment_status?: string | null
+          seller_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          id?: string
+          lead_id?: string
+          payment_status?: string | null
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_purchases_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "job_cards_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "lead_purchases_seller_id_fkey"
+            columns: ["seller_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads: {
+        Row: {
+          assigned_agent_id: string | null
+          buyer_id: string
+          contacted_at: string | null
+          converted_at: string | null
+          created_at: string | null
+          expires_at: string | null
+          id: string
+          is_paid: boolean | null
+          lead_score: number | null
+          message: string | null
+          notes: string | null
+          product_id: string | null
+          quantity: number | null
+          quantity_unit: string | null
+          requirement_id: string | null
+          seller_id: string
+          status: Database["public"]["Enums"]["lead_status"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_agent_id?: string | null
+          buyer_id: string
+          contacted_at?: string | null
+          converted_at?: string | null
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          is_paid?: boolean | null
+          lead_score?: number | null
+          message?: string | null
+          notes?: string | null
+          product_id?: string | null
+          quantity?: number | null
+          quantity_unit?: string | null
+          requirement_id?: string | null
+          seller_id: string
+          status?: Database["public"]["Enums"]["lead_status"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_agent_id?: string | null
+          buyer_id?: string
+          contacted_at?: string | null
+          converted_at?: string | null
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          is_paid?: boolean | null
+          lead_score?: number | null
+          message?: string | null
+          notes?: string | null
+          product_id?: string | null
+          quantity?: number | null
+          quantity_unit?: string | null
+          requirement_id?: string | null
+          seller_id?: string
+          status?: Database["public"]["Enums"]["lead_status"] | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leads_assigned_agent_id_fkey"
+            columns: ["assigned_agent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "job_cards_vehicle_id_fkey"
-            columns: ["vehicle_id"]
+            foreignKeyName: "leads_buyer_id_fkey"
+            columns: ["buyer_id"]
             isOneToOne: false
-            referencedRelation: "vehicles"
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "requirements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_settings: {
+        Row: {
+          description: string | null
+          id: string
+          key: string
+          updated_at: string | null
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          description?: string | null
+          id?: string
+          key: string
+          updated_at?: string | null
+          updated_by?: string | null
+          value: Json
+        }
+        Update: {
+          description?: string | null
+          id?: string
+          key?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          category_id: string | null
+          created_at: string | null
+          description: string | null
+          enquiry_count: number | null
+          id: string
+          images: Json | null
+          is_active: boolean | null
+          is_featured: boolean | null
+          min_order_quantity: number | null
+          moq_unit: string | null
+          name: string
+          price_max: number | null
+          price_min: number | null
+          price_unit: string | null
+          seller_id: string
+          slug: string
+          specifications: Json | null
+          tags: string[] | null
+          updated_at: string | null
+          video_url: string | null
+          view_count: number | null
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          enquiry_count?: number | null
+          id?: string
+          images?: Json | null
+          is_active?: boolean | null
+          is_featured?: boolean | null
+          min_order_quantity?: number | null
+          moq_unit?: string | null
+          name: string
+          price_max?: number | null
+          price_min?: number | null
+          price_unit?: string | null
+          seller_id: string
+          slug: string
+          specifications?: Json | null
+          tags?: string[] | null
+          updated_at?: string | null
+          video_url?: string | null
+          view_count?: number | null
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          enquiry_count?: number | null
+          id?: string
+          images?: Json | null
+          is_active?: boolean | null
+          is_featured?: boolean | null
+          min_order_quantity?: number | null
+          moq_unit?: string | null
+          name?: string
+          price_max?: number | null
+          price_min?: number | null
+          price_unit?: string | null
+          seller_id?: string
+          slug?: string
+          specifications?: Json | null
+          tags?: string[] | null
+          updated_at?: string | null
+          video_url?: string | null
+          view_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -530,246 +425,580 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
-          branch_id: string | null
-          created_at: string
-          full_name: string | null
-          id: string
-          phone: string | null
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          avatar_url?: string | null
-          branch_id?: string | null
-          created_at?: string
-          full_name?: string | null
-          id: string
-          phone?: string | null
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          avatar_url?: string | null
-          branch_id?: string | null
-          created_at?: string
-          full_name?: string | null
-          id?: string
-          phone?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      services: {
-        Row: {
-          base_price: number
-          category: string | null
-          created_at: string
-          description: string | null
-          duration_minutes: number
-          id: string
-          is_active: boolean | null
-          materials_required: Json | null
-          name: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          base_price: number
-          category?: string | null
-          created_at?: string
-          description?: string | null
-          duration_minutes?: number
-          id?: string
-          is_active?: boolean | null
-          materials_required?: Json | null
-          name: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          base_price?: number
-          category?: string | null
-          created_at?: string
-          description?: string | null
-          duration_minutes?: number
-          id?: string
-          is_active?: boolean | null
-          materials_required?: Json | null
-          name?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      subscriptions: {
-        Row: {
-          amount: number
-          auto_renew: boolean | null
-          created_at: string
-          customer_id: string
-          end_date: string
-          id: string
-          is_active: boolean | null
-          plan_name: string
-          start_date: string
-          total_washes: number
-          updated_at: string
-          used_washes: number | null
-          user_id: string
-        }
-        Insert: {
-          amount: number
-          auto_renew?: boolean | null
-          created_at?: string
-          customer_id: string
-          end_date: string
-          id?: string
-          is_active?: boolean | null
-          plan_name: string
-          start_date: string
-          total_washes: number
-          updated_at?: string
-          used_washes?: number | null
-          user_id: string
-        }
-        Update: {
-          amount?: number
-          auto_renew?: boolean | null
-          created_at?: string
-          customer_id?: string
-          end_date?: string
-          id?: string
-          is_active?: boolean | null
-          plan_name?: string
-          start_date?: string
-          total_washes?: number
-          updated_at?: string
-          used_washes?: number | null
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "subscriptions_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      user_roles: {
-        Row: {
-          created_at: string
-          id: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id?: string
-        }
-        Relationships: []
-      }
-      vehicles: {
-        Row: {
-          brand: string | null
-          color: string | null
-          created_at: string
-          customer_id: string
-          id: string
-          model: string | null
-          notes: string | null
-          updated_at: string
-          user_id: string
-          vehicle_number: string
-          vehicle_type: Database["public"]["Enums"]["vehicle_type"]
-        }
-        Insert: {
-          brand?: string | null
-          color?: string | null
-          created_at?: string
-          customer_id: string
-          id?: string
-          model?: string | null
-          notes?: string | null
-          updated_at?: string
-          user_id: string
-          vehicle_number: string
-          vehicle_type: Database["public"]["Enums"]["vehicle_type"]
-        }
-        Update: {
-          brand?: string | null
-          color?: string | null
-          created_at?: string
-          customer_id?: string
-          id?: string
-          model?: string | null
-          notes?: string | null
-          updated_at?: string
-          user_id?: string
-          vehicle_number?: string
-          vehicle_type?: Database["public"]["Enums"]["vehicle_type"]
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vehicles_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      vendors: {
-        Row: {
-          address: string | null
-          contact_person: string | null
           created_at: string | null
           email: string | null
+          full_name: string | null
           id: string
           is_active: boolean | null
-          name: string
-          notes: string | null
           phone: string | null
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          id: string
+          is_active?: boolean | null
+          phone?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          is_active?: boolean | null
+          phone?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      requirement_responses: {
+        Row: {
+          attachments: Json | null
+          created_at: string | null
+          delivery_time: string | null
+          id: string
+          is_shortlisted: boolean | null
+          message: string
+          quoted_price: number | null
+          requirement_id: string
+          seller_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          attachments?: Json | null
+          created_at?: string | null
+          delivery_time?: string | null
+          id?: string
+          is_shortlisted?: boolean | null
+          message: string
+          quoted_price?: number | null
+          requirement_id: string
+          seller_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          attachments?: Json | null
+          created_at?: string | null
+          delivery_time?: string | null
+          id?: string
+          is_shortlisted?: boolean | null
+          message?: string
+          quoted_price?: number | null
+          requirement_id?: string
+          seller_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requirement_responses_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "requirements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requirement_responses_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      requirements: {
+        Row: {
+          attachments: Json | null
+          budget_max: number | null
+          budget_min: number | null
+          buyer_id: string
+          category_id: string | null
+          created_at: string | null
+          delivery_timeline: string | null
+          description: string
+          expires_at: string | null
+          id: string
+          location: string | null
+          quantity: number | null
+          quantity_unit: string | null
+          response_count: number | null
+          status: Database["public"]["Enums"]["requirement_status"] | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          attachments?: Json | null
+          budget_max?: number | null
+          budget_min?: number | null
+          buyer_id: string
+          category_id?: string | null
+          created_at?: string | null
+          delivery_timeline?: string | null
+          description: string
+          expires_at?: string | null
+          id?: string
+          location?: string | null
+          quantity?: number | null
+          quantity_unit?: string | null
+          response_count?: number | null
+          status?: Database["public"]["Enums"]["requirement_status"] | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          attachments?: Json | null
+          budget_max?: number | null
+          budget_min?: number | null
+          buyer_id?: string
+          category_id?: string | null
+          created_at?: string | null
+          delivery_timeline?: string | null
+          description?: string
+          expires_at?: string | null
+          id?: string
+          location?: string | null
+          quantity?: number | null
+          quantity_unit?: string | null
+          response_count?: number | null
+          status?: Database["public"]["Enums"]["requirement_status"] | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requirements_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requirements_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reviews: {
+        Row: {
+          admin_response: string | null
+          buyer_id: string
+          created_at: string | null
+          id: string
+          is_verified_purchase: boolean | null
+          is_visible: boolean | null
+          lead_id: string | null
+          rating: number
+          review: string | null
+          seller_id: string
+          title: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          admin_response?: string | null
+          buyer_id: string
+          created_at?: string | null
+          id?: string
+          is_verified_purchase?: boolean | null
+          is_visible?: boolean | null
+          lead_id?: string | null
+          rating: number
+          review?: string | null
+          seller_id: string
+          title?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          admin_response?: string | null
+          buyer_id?: string
+          created_at?: string | null
+          id?: string
+          is_verified_purchase?: boolean | null
+          is_visible?: boolean | null
+          lead_id?: string | null
+          rating?: number
+          review?: string | null
+          seller_id?: string
+          title?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_suppliers: {
+        Row: {
+          buyer_id: string
+          created_at: string | null
+          id: string
+          notes: string | null
+          seller_id: string
+        }
+        Insert: {
+          buyer_id: string
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          seller_id: string
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_suppliers_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_suppliers_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seller_profiles: {
+        Row: {
+          address: string | null
+          annual_turnover: string | null
+          approved_at: string | null
+          approved_by: string | null
+          avg_response_time: number | null
+          banner_url: string | null
+          business_name: string
+          business_type: string | null
+          city: string | null
+          converted_leads: number | null
+          country: string | null
+          created_at: string | null
+          description: string | null
+          employee_count: string | null
+          established_year: number | null
+          gst_number: string | null
+          id: string
+          leads_reset_at: string | null
+          leads_used_this_month: number | null
+          logo_url: string | null
+          pan_number: string | null
+          pincode: string | null
+          rejection_reason: string | null
+          response_rate: number | null
+          state: string | null
+          status: Database["public"]["Enums"]["seller_status"] | null
+          subscription_ends_at: string | null
+          subscription_plan_id: string | null
+          subscription_starts_at: string | null
+          total_leads: number | null
+          trust_score: number | null
           updated_at: string | null
           user_id: string
+          verification_status:
+            | Database["public"]["Enums"]["verification_status"]
+            | null
+          verified_at: string | null
+          website: string | null
         }
         Insert: {
           address?: string | null
-          contact_person?: string | null
+          annual_turnover?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          avg_response_time?: number | null
+          banner_url?: string | null
+          business_name: string
+          business_type?: string | null
+          city?: string | null
+          converted_leads?: number | null
+          country?: string | null
           created_at?: string | null
-          email?: string | null
+          description?: string | null
+          employee_count?: string | null
+          established_year?: number | null
+          gst_number?: string | null
           id?: string
-          is_active?: boolean | null
-          name: string
-          notes?: string | null
-          phone?: string | null
+          leads_reset_at?: string | null
+          leads_used_this_month?: number | null
+          logo_url?: string | null
+          pan_number?: string | null
+          pincode?: string | null
+          rejection_reason?: string | null
+          response_rate?: number | null
+          state?: string | null
+          status?: Database["public"]["Enums"]["seller_status"] | null
+          subscription_ends_at?: string | null
+          subscription_plan_id?: string | null
+          subscription_starts_at?: string | null
+          total_leads?: number | null
+          trust_score?: number | null
           updated_at?: string | null
           user_id: string
+          verification_status?:
+            | Database["public"]["Enums"]["verification_status"]
+            | null
+          verified_at?: string | null
+          website?: string | null
         }
         Update: {
           address?: string | null
-          contact_person?: string | null
+          annual_turnover?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          avg_response_time?: number | null
+          banner_url?: string | null
+          business_name?: string
+          business_type?: string | null
+          city?: string | null
+          converted_leads?: number | null
+          country?: string | null
           created_at?: string | null
-          email?: string | null
+          description?: string | null
+          employee_count?: string | null
+          established_year?: number | null
+          gst_number?: string | null
           id?: string
-          is_active?: boolean | null
-          name?: string
-          notes?: string | null
-          phone?: string | null
+          leads_reset_at?: string | null
+          leads_used_this_month?: number | null
+          logo_url?: string | null
+          pan_number?: string | null
+          pincode?: string | null
+          rejection_reason?: string | null
+          response_rate?: number | null
+          state?: string | null
+          status?: Database["public"]["Enums"]["seller_status"] | null
+          subscription_ends_at?: string | null
+          subscription_plan_id?: string | null
+          subscription_starts_at?: string | null
+          total_leads?: number | null
+          trust_score?: number | null
           updated_at?: string | null
           user_id?: string
+          verification_status?:
+            | Database["public"]["Enums"]["verification_status"]
+            | null
+          verified_at?: string | null
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_profiles_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seller_profiles_subscription_plan_id_fkey"
+            columns: ["subscription_plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seller_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_history: {
+        Row: {
+          amount_paid: number
+          created_at: string | null
+          ends_at: string
+          id: string
+          is_renewal: boolean | null
+          payment_method: string | null
+          payment_reference: string | null
+          plan_id: string
+          seller_id: string
+          starts_at: string
+        }
+        Insert: {
+          amount_paid: number
+          created_at?: string | null
+          ends_at: string
+          id?: string
+          is_renewal?: boolean | null
+          payment_method?: string | null
+          payment_reference?: string | null
+          plan_id: string
+          seller_id: string
+          starts_at: string
+        }
+        Update: {
+          amount_paid?: number
+          created_at?: string | null
+          ends_at?: string
+          id?: string
+          is_renewal?: boolean | null
+          payment_method?: string | null
+          payment_reference?: string | null
+          plan_id?: string
+          seller_id?: string
+          starts_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_history_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_history_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_plans: {
+        Row: {
+          analytics_access: boolean | null
+          created_at: string | null
+          description: string | null
+          featured_products: number | null
+          features: Json | null
+          id: string
+          is_active: boolean | null
+          leads_per_month: number
+          name: string
+          price_monthly: number
+          price_yearly: number
+          priority_ranking: number | null
+          show_contact_details: boolean | null
+          tier: Database["public"]["Enums"]["subscription_tier"]
+          updated_at: string | null
+          verified_badge: boolean | null
+        }
+        Insert: {
+          analytics_access?: boolean | null
+          created_at?: string | null
+          description?: string | null
+          featured_products?: number | null
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          leads_per_month?: number
+          name: string
+          price_monthly?: number
+          price_yearly?: number
+          priority_ranking?: number | null
+          show_contact_details?: boolean | null
+          tier: Database["public"]["Enums"]["subscription_tier"]
+          updated_at?: string | null
+          verified_badge?: boolean | null
+        }
+        Update: {
+          analytics_access?: boolean | null
+          created_at?: string | null
+          description?: string | null
+          featured_products?: number | null
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          leads_per_month?: number
+          name?: string
+          price_monthly?: number
+          price_yearly?: number
+          priority_ranking?: number | null
+          show_contact_details?: boolean | null
+          tier?: Database["public"]["Enums"]["subscription_tier"]
+          updated_at?: string | null
+          verified_badge?: boolean | null
         }
         Relationships: []
+      }
+      verification_documents: {
+        Row: {
+          created_at: string | null
+          document_type: string
+          document_url: string
+          id: string
+          rejection_reason: string | null
+          seller_id: string
+          status: Database["public"]["Enums"]["verification_status"] | null
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          document_type: string
+          document_url: string
+          id?: string
+          rejection_reason?: string | null
+          seller_id: string
+          status?: Database["public"]["Enums"]["verification_status"] | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          document_type?: string
+          document_url?: string
+          id?: string
+          rejection_reason?: string | null
+          seller_id?: string
+          status?: Database["public"]["Enums"]["verification_status"] | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_documents_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_documents_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -778,31 +1007,32 @@ export type Database = {
     Functions: {
       has_role: {
         Args: {
-          _role: Database["public"]["Enums"]["app_role"]
+          _role: Database["public"]["Enums"]["user_role"]
           _user_id: string
         }
         Returns: boolean
       }
+      is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_seller: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "manager" | "staff"
-      booking_status:
-        | "pending"
-        | "confirmed"
+      lead_status:
+        | "new"
+        | "contacted"
+        | "interested"
+        | "converted"
+        | "lost"
+        | "expired"
+      requirement_status:
+        | "open"
         | "in_progress"
-        | "completed"
-        | "cancelled"
-      job_status:
-        | "check_in"
-        | "pre_wash"
-        | "foam_wash"
-        | "interior"
-        | "polishing"
-        | "qc"
-        | "completed"
-        | "delivered"
-      payment_method: "cash" | "upi" | "card" | "subscription"
-      vehicle_type: "hatchback" | "sedan" | "suv" | "luxury" | "bike"
+        | "fulfilled"
+        | "closed"
+        | "expired"
+      seller_status: "pending" | "approved" | "rejected" | "suspended"
+      subscription_tier: "free" | "basic" | "pro" | "premium"
+      user_role: "buyer" | "seller" | "sales_agent" | "admin" | "super_admin"
+      verification_status: "unverified" | "pending" | "verified" | "rejected"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -930,26 +1160,25 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "manager", "staff"],
-      booking_status: [
-        "pending",
-        "confirmed",
+      lead_status: [
+        "new",
+        "contacted",
+        "interested",
+        "converted",
+        "lost",
+        "expired",
+      ],
+      requirement_status: [
+        "open",
         "in_progress",
-        "completed",
-        "cancelled",
+        "fulfilled",
+        "closed",
+        "expired",
       ],
-      job_status: [
-        "check_in",
-        "pre_wash",
-        "foam_wash",
-        "interior",
-        "polishing",
-        "qc",
-        "completed",
-        "delivered",
-      ],
-      payment_method: ["cash", "upi", "card", "subscription"],
-      vehicle_type: ["hatchback", "sedan", "suv", "luxury", "bike"],
+      seller_status: ["pending", "approved", "rejected", "suspended"],
+      subscription_tier: ["free", "basic", "pro", "premium"],
+      user_role: ["buyer", "seller", "sales_agent", "admin", "super_admin"],
+      verification_status: ["unverified", "pending", "verified", "rejected"],
     },
   },
 } as const
