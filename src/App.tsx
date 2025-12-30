@@ -3,22 +3,40 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
+// Auth
 import Auth from "./pages/Auth";
-import Dashboard from "./pages/Dashboard";
-import TodaysWork from "./pages/TodaysWork";
-import Customers from "./pages/Customers";
-import Vehicles from "./pages/Vehicles";
-import Bookings from "./pages/Bookings";
-import JobCards from "./pages/JobCards";
-import Invoices from "./pages/Invoices";
-import Reports from "./pages/Reports";
-import Staff from "./pages/Staff";
-import Settings from "./pages/Settings";
-import Inventory from "./pages/Inventory";
-import Branches from "./pages/Branches";
-import Subscriptions from "./pages/Subscriptions";
-import Services from "./pages/Services";
-import Expenses from "./pages/Expenses";
+
+// Public Pages
+import Home from "./pages/Home";
+import Search from "./pages/Search";
+import ProductDetail from "./pages/ProductDetail";
+import SellerProfile from "./pages/SellerProfile";
+import Categories from "./pages/Categories";
+
+// Buyer Pages
+import BuyerDashboard from "./pages/buyer/Dashboard";
+import MyRequirements from "./pages/buyer/MyRequirements";
+import MyLeads from "./pages/buyer/MyLeads";
+import SavedSuppliers from "./pages/buyer/SavedSuppliers";
+
+// Seller Pages
+import SellerDashboard from "./pages/seller/Dashboard";
+import SellerOnboarding from "./pages/seller/Onboarding";
+import MyProducts from "./pages/seller/MyProducts";
+import LeadInbox from "./pages/seller/LeadInbox";
+import SellerAnalytics from "./pages/seller/Analytics";
+import Subscription from "./pages/seller/Subscription";
+
+// Admin Pages
+import AdminDashboard from "./pages/admin/Dashboard";
+import ManageUsers from "./pages/admin/ManageUsers";
+import ManageSellers from "./pages/admin/ManageSellers";
+import ManageCategories from "./pages/admin/ManageCategories";
+import ManagePlans from "./pages/admin/ManagePlans";
+import ManageLeads from "./pages/admin/ManageLeads";
+import PlatformSettings from "./pages/admin/PlatformSettings";
+
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,24 +48,39 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Navigate to="/auth" replace />} />
+          {/* Public Routes */}
+          <Route path="/" element={<Home />} />
           <Route path="/auth" element={<Auth />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/todays-work" element={<TodaysWork />} />
-          <Route path="/customers" element={<Customers />} />
-          <Route path="/vehicles" element={<Vehicles />} />
-          <Route path="/bookings" element={<Bookings />} />
-          <Route path="/job-cards" element={<JobCards />} />
-          <Route path="/invoices" element={<Invoices />} />
-          <Route path="/reports" element={<Reports />} />
-          <Route path="/staff" element={<Staff />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/inventory" element={<Inventory />} />
-          <Route path="/branches" element={<Branches />} />
-          <Route path="/services" element={<Services />} />
-          <Route path="/expenses" element={<Expenses />} />
-          <Route path="/subscriptions" element={<Subscriptions />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="/search" element={<Search />} />
+          <Route path="/product/:id" element={<ProductDetail />} />
+          <Route path="/seller/:id" element={<SellerProfile />} />
+          <Route path="/categories" element={<Categories />} />
+          <Route path="/category/:slug" element={<Search />} />
+
+          {/* Buyer Routes */}
+          <Route path="/buyer" element={<BuyerDashboard />} />
+          <Route path="/buyer/requirements" element={<MyRequirements />} />
+          <Route path="/buyer/leads" element={<MyLeads />} />
+          <Route path="/buyer/saved" element={<SavedSuppliers />} />
+
+          {/* Seller Routes */}
+          <Route path="/seller" element={<SellerDashboard />} />
+          <Route path="/seller/onboarding" element={<SellerOnboarding />} />
+          <Route path="/seller/products" element={<MyProducts />} />
+          <Route path="/seller/leads" element={<LeadInbox />} />
+          <Route path="/seller/analytics" element={<SellerAnalytics />} />
+          <Route path="/seller/subscription" element={<Subscription />} />
+
+          {/* Admin Routes */}
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/users" element={<ManageUsers />} />
+          <Route path="/admin/sellers" element={<ManageSellers />} />
+          <Route path="/admin/categories" element={<ManageCategories />} />
+          <Route path="/admin/plans" element={<ManagePlans />} />
+          <Route path="/admin/leads" element={<ManageLeads />} />
+          <Route path="/admin/settings" element={<PlatformSettings />} />
+
+          {/* Catch-all */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
