@@ -140,3 +140,5 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
     </div>
   );
 }
+
+export default DashboardLayout;
