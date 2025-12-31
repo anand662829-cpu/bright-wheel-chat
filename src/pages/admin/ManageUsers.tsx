@@ -26,7 +26,7 @@ const ManageUsers = () => {
         query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
       }
       if (roleFilter !== "all") {
-        query = query.eq("role", roleFilter);
+        query = query.eq("role", roleFilter as "buyer" | "seller" | "sales_agent" | "admin" | "super_admin");
       }
       
       const { data } = await query.limit(50);

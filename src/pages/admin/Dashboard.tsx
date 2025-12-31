@@ -30,8 +30,8 @@ const AdminDashboard = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("seller_profiles")
-        .select("*, profiles:user_id(full_name, email)")
-        .eq("status", "pending")
+        .select("*, profiles!seller_profiles_user_id_fkey(full_name, email)")
+        .eq("status", "pending" as const)
         .order("created_at", { ascending: false })
         .limit(5);
       return data || [];
@@ -120,7 +120,7 @@ const AdminDashboard = () => {
                 <p className="text-center py-8 text-muted-foreground">No pending approvals</p>
               ) : (
                 <div className="space-y-4">
-                  {pendingSellers?.map((seller) => (
+                  {pendingSellers?.map((seller: any) => (
                     <div key={seller.id} className="flex justify-between items-center border-b pb-4 last:border-0">
                       <div>
                         <h4 className="font-medium">{seller.business_name}</h4>

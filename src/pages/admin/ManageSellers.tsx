@@ -26,14 +26,14 @@ const ManageSellers = () => {
     queryFn: async () => {
       let query = supabase
         .from("seller_profiles")
-        .select("*, profiles:user_id(full_name, email, phone), subscription_plans(name)")
+        .select("*, profiles!seller_profiles_user_id_fkey(full_name, email, phone), subscription_plans(name)")
         .order("created_at", { ascending: false });
       
       if (search) {
         query = query.ilike("business_name", `%${search}%`);
       }
       if (statusFilter !== "all") {
-        query = query.eq("status", statusFilter);
+        query = query.eq("status", statusFilter as "pending" | "approved" | "rejected" | "suspended");
       }
       
       const { data } = await query.limit(50);
@@ -123,7 +123,7 @@ const ManageSellers = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {sellers?.map((seller) => (
+                  {sellers?.map((seller: any) => (
                     <TableRow key={seller.id}>
                       <TableCell className="font-medium">{seller.business_name}</TableCell>
                       <TableCell>
