@@ -19,14 +19,14 @@ const ManageLeads = () => {
         .from("leads")
         .select(`
           *,
-          profiles:buyer_id(full_name, email),
+          buyer:profiles!leads_buyer_id_fkey(full_name, email),
           seller_profiles(business_name),
           products(name)
         `)
         .order("created_at", { ascending: false });
       
       if (statusFilter !== "all") {
-        query = query.eq("status", statusFilter);
+        query = query.eq("status", statusFilter as "new" | "contacted" | "interested" | "converted" | "lost" | "expired");
       }
       
       const { data } = await query.limit(100);
@@ -110,15 +110,15 @@ const ManageLeads = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {leads?.map((lead) => (
+                  {leads?.map((lead: any) => (
                     <TableRow key={lead.id}>
                       <TableCell className="text-sm">
                         {new Date(lead.created_at || "").toLocaleDateString()}
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{lead.profiles?.full_name || "N/A"}</div>
-                          <div className="text-sm text-muted-foreground">{lead.profiles?.email}</div>
+                          <div className="font-medium">{lead.buyer?.full_name || "N/A"}</div>
+                          <div className="text-sm text-muted-foreground">{lead.buyer?.email}</div>
                         </div>
                       </TableCell>
                       <TableCell>{lead.seller_profiles?.business_name}</TableCell>

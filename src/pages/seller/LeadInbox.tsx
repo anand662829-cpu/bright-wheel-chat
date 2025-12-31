@@ -34,7 +34,7 @@ const LeadInbox = () => {
         .from("leads")
         .select(`
           *,
-          profiles:buyer_id(full_name, email, phone),
+          buyer:profiles!leads_buyer_id_fkey(full_name, email, phone),
           products(name)
         `)
         .eq("seller_id", sellerProfile.id)
@@ -87,7 +87,7 @@ const LeadInbox = () => {
           </Card>
         ) : (
           <div className="grid gap-4">
-            {leads?.map((lead) => (
+            {leads?.map((lead: any) => (
               <Card key={lead.id}>
                 <CardHeader>
                   <div className="flex justify-between items-start">
@@ -96,8 +96,8 @@ const LeadInbox = () => {
                         <User className="h-6 w-6 text-muted-foreground" />
                       </div>
                       <div>
-                        <CardTitle className="text-lg">{lead.profiles?.full_name || "Unknown Buyer"}</CardTitle>
-                        <p className="text-sm text-muted-foreground">{lead.profiles?.email}</p>
+                        <CardTitle className="text-lg">{lead.buyer?.full_name || "Unknown Buyer"}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{lead.buyer?.email}</p>
                       </div>
                     </div>
                     <Badge className={statusColors[lead.status || "new"]}>{lead.status}</Badge>
@@ -117,9 +117,9 @@ const LeadInbox = () => {
                     </p>
                   )}
                   <div className="flex flex-wrap gap-2 items-center">
-                    {lead.profiles?.phone && (
+                    {lead.buyer?.phone && (
                       <Button size="sm" variant="outline">
-                        <Phone className="h-4 w-4 mr-2" /> {lead.profiles.phone}
+                        <Phone className="h-4 w-4 mr-2" /> {lead.buyer.phone}
                       </Button>
                     )}
                     <Button size="sm" variant="outline">
