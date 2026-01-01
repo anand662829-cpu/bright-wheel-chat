@@ -1,13 +1,582 @@
+import { useState, useEffect } from "react";
+import { useParams, Link } from "react-router-dom";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Package,
+  Building2,
+  MapPin,
+  Phone,
+  MessageSquare,
+  Star,
+  CheckCircle2,
+  Shield,
+  Clock,
+  IndianRupee,
+  ChevronLeft,
+  ChevronRight,
+  Share2,
+  Heart,
+  Truck,
+  Zap,
+  Award,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function ProductDetail() {
+  const { id } = useParams<{ id: string }>();
+  const { toast } = useToast();
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [enquiryForm, setEnquiryForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    quantity: "",
+    unit: "Pieces",
+    message: "",
+  });
+
+  // Fetch product
+  const { data: product, isLoading: productLoading } = useQuery({
+    queryKey: ["product", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select(`
+          *,
+          seller_profiles(
+            id, business_name, city, state, logo_url, 
+            verification_status, trust_score, response_rate, 
+            avg_response_time, description, established_year
+          ),
+          categories(id, name, slug)
+        `)
+        .eq("slug", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Fetch related products
+  const { data: relatedProducts } = useQuery({
+    queryKey: ["related-products", product?.category_id],
+    queryFn: async () => {
+      if (!product?.category_id) return [];
+      const { data } = await supabase
+        .from("products")
+        .select(`
+          *,
+          seller_profiles(id, business_name, city, verification_status)
+        `)
+        .eq("category_id", product.category_id)
+        .eq("is_active", true)
+        .neq("id", product.id)
+        .limit(8);
+      return data || [];
+    },
+    enabled: !!product?.category_id,
+  });
+
+  // Get current user
+  const { data: currentUser } = useQuery({
+    queryKey: ["current-user"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return null;
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle();
+      return { ...user, profile };
+    },
+  });
+
+  // Increment view count
+  useEffect(() => {
+    if (product?.id) {
+      supabase
+        .from("products")
+        .update({ view_count: (product.view_count || 0) + 1 })
+        .eq("id", product.id)
+        .then(() => {});
+    }
+  }, [product?.id]);
+
+  // Submit enquiry
+  const submitEnquiry = useMutation({
+    mutationFn: async () => {
+      if (!currentUser || !product) throw new Error("Please login to send enquiry");
+      
+      const { error } = await supabase.from("leads").insert({
+        buyer_id: currentUser.id,
+        seller_id: product.seller_profiles?.id,
+        product_id: product.id,
+        message: `Name: ${enquiryForm.name}\nPhone: ${enquiryForm.phone}\nEmail: ${enquiryForm.email}\nQuantity: ${enquiryForm.quantity} ${enquiryForm.unit}\n\n${enquiryForm.message}`,
+        quantity: parseInt(enquiryForm.quantity) || null,
+        quantity_unit: enquiryForm.unit,
+        status: "new",
+      });
+      if (error) throw error;
+
+      // Increment enquiry count
+      await supabase
+        .from("products")
+        .update({ enquiry_count: (product.enquiry_count || 0) + 1 })
+        .eq("id", product.id);
+    },
+    onSuccess: () => {
+      toast({ title: "Enquiry sent successfully!", description: "The seller will contact you soon." });
+      setEnquiryOpen(false);
+      setEnquiryForm({ name: "", phone: "", email: "", quantity: "", unit: "Pieces", message: "" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
+  });
+
+  // Pre-fill enquiry form with user data
+  useEffect(() => {
+    if (currentUser?.profile) {
+      setEnquiryForm((prev) => ({
+        ...prev,
+        name: currentUser.profile?.full_name || "",
+        email: currentUser.email || "",
+        phone: currentUser.profile?.phone || "",
+      }));
+    }
+  }, [currentUser]);
+
+  const images = product?.images as string[] || [];
+
+  if (productLoading) {
+    return (
+      <MarketplaceLayout>
+        <div className="container mx-auto px-4 py-8">
+          <div className="animate-pulse space-y-4">
+            <div className="h-8 bg-muted rounded w-1/3" />
+            <div className="grid md:grid-cols-2 gap-8">
+              <div className="aspect-square bg-muted rounded-xl" />
+              <div className="space-y-4">
+                <div className="h-6 bg-muted rounded w-2/3" />
+                <div className="h-4 bg-muted rounded w-1/2" />
+                <div className="h-20 bg-muted rounded" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </MarketplaceLayout>
+    );
+  }
+
+  if (!product) {
+    return (
+      <MarketplaceLayout>
+        <div className="container mx-auto px-4 py-16 text-center">
+          <Package className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+          <h1 className="text-2xl font-bold mb-2">Product Not Found</h1>
+          <p className="text-muted-foreground mb-4">The product you're looking for doesn't exist.</p>
+          <Button asChild>
+            <Link to="/search">Browse Products</Link>
+          </Button>
+        </div>
+      </MarketplaceLayout>
+    );
+  }
+
+  const seller = product.seller_profiles;
+
   return (
     <MarketplaceLayout>
-      <div className="container mx-auto px-4 py-8">
-        <Card><CardContent className="p-12 text-center">
-          <p className="text-muted-foreground">Product detail page - Coming soon</p>
-        </CardContent></Card>
+      <div className="container mx-auto px-4 py-6">
+        {/* Breadcrumb */}
+        <nav className="text-sm mb-6">
+          <ol className="flex items-center gap-2 text-muted-foreground">
+            <li><Link to="/" className="hover:text-foreground">Home</Link></li>
+            <li>/</li>
+            {product.categories && (
+              <>
+                <li>
+                  <Link to={`/category/${product.categories.slug}`} className="hover:text-foreground">
+                    {product.categories.name}
+                  </Link>
+                </li>
+                <li>/</li>
+              </>
+            )}
+            <li className="text-foreground truncate">{product.name}</li>
+          </ol>
+        </nav>
+
+        <div className="grid lg:grid-cols-2 gap-8 mb-12">
+          {/* Image Gallery */}
+          <div className="space-y-4">
+            <div className="relative aspect-square bg-muted rounded-xl overflow-hidden">
+              {images.length > 0 ? (
+                <img
+                  src={images[currentImageIndex]}
+                  alt={product.name}
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <Package className="h-32 w-32 text-muted-foreground/30" />
+                </div>
+              )}
+              
+              {images.length > 1 && (
+                <>
+                  <button
+                    onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-card/80 backdrop-blur rounded-full flex items-center justify-center hover:bg-card transition-colors"
+                  >
+                    <ChevronLeft className="h-6 w-6" />
+                  </button>
+                  <button
+                    onClick={() => setCurrentImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-card/80 backdrop-blur rounded-full flex items-center justify-center hover:bg-card transition-colors"
+                  >
+                    <ChevronRight className="h-6 w-6" />
+                  </button>
+                </>
+              )}
+
+              {/* Badges */}
+              <div className="absolute top-4 left-4 flex flex-col gap-2">
+                {product.is_featured && (
+                  <Badge className="bg-accent text-accent-foreground">
+                    <Star className="h-3 w-3 mr-1" /> Featured
+                  </Badge>
+                )}
+                {seller?.verification_status === "verified" && (
+                  <Badge className="bg-trust text-trust-foreground">
+                    <Shield className="h-3 w-3 mr-1" /> Verified Seller
+                  </Badge>
+                )}
+              </div>
+            </div>
+
+            {/* Thumbnail Gallery */}
+            {images.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto pb-2">
+                {images.map((img, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setCurrentImageIndex(i)}
+                    className={`w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 transition-colors ${
+                      i === currentImageIndex ? "border-primary" : "border-transparent"
+                    }`}
+                  >
+                    <img src={img} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Product Info */}
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-3">{product.name}</h1>
+              
+              {/* Price */}
+              {(product.price_min || product.price_max) && (
+                <div className="flex items-baseline gap-2 mb-4">
+                  <div className="flex items-center text-3xl font-bold text-primary">
+                    <IndianRupee className="h-7 w-7" />
+                    {product.price_min?.toLocaleString()}
+                    {product.price_max && product.price_max !== product.price_min && (
+                      <span> - {product.price_max.toLocaleString()}</span>
+                    )}
+                  </div>
+                  <span className="text-muted-foreground">/ {product.price_unit || "Piece"}</span>
+                </div>
+              )}
+
+              {/* MOQ */}
+              {product.min_order_quantity && (
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="px-4 py-2 bg-muted rounded-lg">
+                    <span className="text-sm text-muted-foreground">Min. Order:</span>
+                    <span className="ml-2 font-semibold">{product.min_order_quantity} {product.moq_unit || "Pieces"}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Quick Stats */}
+              <div className="flex flex-wrap gap-4 py-4 border-y">
+                <div className="flex items-center gap-2 text-sm">
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                  <span>{seller?.avg_response_time || 24}h avg response</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm">
+                  <Truck className="h-4 w-4 text-muted-foreground" />
+                  <span>Pan India Delivery</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm">
+                  <Zap className="h-4 w-4 text-muted-foreground" />
+                  <span>{product.enquiry_count || 0} enquiries</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Description */}
+            {product.description && (
+              <div>
+                <h3 className="font-semibold mb-2">Description</h3>
+                <p className="text-muted-foreground whitespace-pre-line">{product.description}</p>
+              </div>
+            )}
+
+            {/* Specifications */}
+            {product.specifications && Object.keys(product.specifications as object).length > 0 && (
+              <div>
+                <h3 className="font-semibold mb-3">Specifications</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {Object.entries(product.specifications as Record<string, string>).map(([key, value]) => (
+                    <div key={key} className="flex justify-between py-2 px-3 bg-muted rounded-lg text-sm">
+                      <span className="text-muted-foreground">{key}</span>
+                      <span className="font-medium">{value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* CTA Buttons */}
+            <div className="flex flex-col sm:flex-row gap-3 pt-4">
+              <Dialog open={enquiryOpen} onOpenChange={setEnquiryOpen}>
+                <DialogTrigger asChild>
+                  <Button size="lg" className="flex-1 gradient-accent hover:opacity-90 text-lg">
+                    <MessageSquare className="h-5 w-5 mr-2" />
+                    Send Enquiry
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Send Enquiry for {product.name}</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 mt-4">
+                    <div className="p-3 bg-muted rounded-lg flex items-center gap-3">
+                      {images.length > 0 ? (
+                        <img src={images[0]} alt="" className="w-12 h-12 object-cover rounded" />
+                      ) : (
+                        <div className="w-12 h-12 bg-background rounded flex items-center justify-center">
+                          <Package className="h-6 w-6 text-muted-foreground" />
+                        </div>
+                      )}
+                      <div>
+                        <p className="font-medium text-sm line-clamp-1">{product.name}</p>
+                        <p className="text-xs text-muted-foreground">{seller?.business_name}</p>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4">
+                      <div>
+                        <Label>Your Name *</Label>
+                        <Input
+                          value={enquiryForm.name}
+                          onChange={(e) => setEnquiryForm({ ...enquiryForm, name: e.target.value })}
+                          placeholder="Enter your name"
+                        />
+                      </div>
+                      <div>
+                        <Label>Phone Number *</Label>
+                        <Input
+                          value={enquiryForm.phone}
+                          onChange={(e) => setEnquiryForm({ ...enquiryForm, phone: e.target.value })}
+                          placeholder="Enter phone number"
+                        />
+                      </div>
+                      <div>
+                        <Label>Email</Label>
+                        <Input
+                          type="email"
+                          value={enquiryForm.email}
+                          onChange={(e) => setEnquiryForm({ ...enquiryForm, email: e.target.value })}
+                          placeholder="Enter email"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <Label>Quantity *</Label>
+                          <Input
+                            type="number"
+                            value={enquiryForm.quantity}
+                            onChange={(e) => setEnquiryForm({ ...enquiryForm, quantity: e.target.value })}
+                            placeholder="Enter quantity"
+                          />
+                        </div>
+                        <div>
+                          <Label>Unit</Label>
+                          <Input
+                            value={enquiryForm.unit}
+                            onChange={(e) => setEnquiryForm({ ...enquiryForm, unit: e.target.value })}
+                            placeholder="Pieces"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <Label>Message</Label>
+                        <Textarea
+                          value={enquiryForm.message}
+                          onChange={(e) => setEnquiryForm({ ...enquiryForm, message: e.target.value })}
+                          placeholder="Describe your requirement, specifications, delivery location, etc."
+                          rows={3}
+                        />
+                      </div>
+                    </div>
+
+                    <Button
+                      className="w-full gradient-accent"
+                      size="lg"
+                      onClick={() => submitEnquiry.mutate()}
+                      disabled={submitEnquiry.isPending || !enquiryForm.name || !enquiryForm.phone || !enquiryForm.quantity}
+                    >
+                      {submitEnquiry.isPending ? "Sending..." : "Submit Enquiry"}
+                    </Button>
+
+                    {!currentUser && (
+                      <p className="text-sm text-center text-muted-foreground">
+                        <Link to="/auth" className="text-primary hover:underline">Sign in</Link> to send enquiry
+                      </p>
+                    )}
+                  </div>
+                </DialogContent>
+              </Dialog>
+
+              <Button size="lg" variant="outline" className="flex-1" asChild>
+                <a href={`tel:+91${seller?.id}`}>
+                  <Phone className="h-5 w-5 mr-2" />
+                  Call Seller
+                </a>
+              </Button>
+            </div>
+
+            {/* Share */}
+            <div className="flex items-center gap-4 pt-2">
+              <Button variant="ghost" size="sm">
+                <Share2 className="h-4 w-4 mr-2" /> Share
+              </Button>
+              <Button variant="ghost" size="sm">
+                <Heart className="h-4 w-4 mr-2" /> Save
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Seller Card */}
+        {seller && (
+          <Card className="mb-12">
+            <CardContent className="p-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center overflow-hidden">
+                    {seller.logo_url ? (
+                      <img src={seller.logo_url} alt={seller.business_name} className="w-full h-full object-cover" />
+                    ) : (
+                      <Building2 className="h-8 w-8 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold text-lg">{seller.business_name}</h3>
+                      {seller.verification_status === "verified" && (
+                        <CheckCircle2 className="h-5 w-5 text-trust" />
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground flex items-center gap-1">
+                      <MapPin className="h-4 w-4" />
+                      {seller.city}, {seller.state}
+                    </p>
+                    {seller.established_year && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Established in {seller.established_year}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-6">
+                  <div className="text-center">
+                    <div className="flex items-center gap-1">
+                      <Award className="h-5 w-5 text-premium" />
+                      <span className="text-xl font-bold">{seller.trust_score || 0}%</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Trust Score</p>
+                  </div>
+                  <div className="text-center">
+                    <span className="text-xl font-bold">{seller.response_rate || 0}%</span>
+                    <p className="text-xs text-muted-foreground">Response Rate</p>
+                  </div>
+                  <Button asChild>
+                    <Link to={`/seller/${seller.id}`}>View Profile</Link>
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Related Products */}
+        {relatedProducts && relatedProducts.length > 0 && (
+          <section>
+            <h2 className="text-xl font-bold mb-6">Related Products</h2>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {relatedProducts.map((rp: any) => (
+                <Link key={rp.id} to={`/product/${rp.slug}`}>
+                  <Card className="card-hover h-full group overflow-hidden">
+                    <div className="aspect-square relative overflow-hidden bg-muted">
+                      {rp.images && (rp.images as any[]).length > 0 ? (
+                        <img
+                          src={(rp.images as any[])[0]}
+                          alt={rp.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Package className="h-12 w-12 text-muted-foreground/30" />
+                        </div>
+                      )}
+                    </div>
+                    <CardContent className="p-3">
+                      <h3 className="font-medium text-sm line-clamp-2 mb-1 group-hover:text-primary transition-colors">
+                        {rp.name}
+                      </h3>
+                      {rp.price_min && (
+                        <div className="flex items-center text-sm font-semibold text-primary">
+                          <IndianRupee className="h-3 w-3" />
+                          {rp.price_min.toLocaleString()}
+                        </div>
+                      )}
+                      {rp.seller_profiles && (
+                        <p className="text-xs text-muted-foreground mt-1 truncate">
+                          {rp.seller_profiles.business_name}
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </MarketplaceLayout>
   );
