@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/components/layouts/DashboardLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,12 +11,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Eye, Package, Image } from "lucide-react";
+import { Plus, Eye, Package, Image, Pencil, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ImageUpload } from "@/components/ImageUpload";
 
 const MyProducts = () => {
   const [open, setOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<any>(null);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -27,6 +28,8 @@ const MyProducts = () => {
     min_order_quantity: "1",
     moq_unit: "Piece",
     images: [] as string[],
+    tags: "",
+    specifications: {} as Record<string, string>,
   });
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -71,11 +74,47 @@ const MyProducts = () => {
     },
   });
 
+  const resetForm = () => {
+    setFormData({
+      name: "",
+      description: "",
+      category_id: "",
+      price_min: "",
+      price_max: "",
+      price_unit: "Per Piece",
+      min_order_quantity: "1",
+      moq_unit: "Piece",
+      images: [],
+      tags: "",
+      specifications: {},
+    });
+    setEditingProduct(null);
+  };
+
+  const openEditDialog = (product: any) => {
+    setEditingProduct(product);
+    setFormData({
+      name: product.name || "",
+      description: product.description || "",
+      category_id: product.category_id || "",
+      price_min: product.price_min?.toString() || "",
+      price_max: product.price_max?.toString() || "",
+      price_unit: product.price_unit || "Per Piece",
+      min_order_quantity: product.min_order_quantity?.toString() || "1",
+      moq_unit: product.moq_unit || "Piece",
+      images: (product.images as string[]) || [],
+      tags: (product.tags as string[])?.join(", ") || "",
+      specifications: (product.specifications as Record<string, string>) || {},
+    });
+    setOpen(true);
+  };
+
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       if (!sellerProfile) throw new Error("Seller profile not found");
       
       const slug = data.name.toLowerCase().replace(/\s+/g, "-") + "-" + Date.now();
+      const tags = data.tags ? data.tags.split(",").map(t => t.trim()).filter(Boolean) : null;
       
       const { error } = await supabase.from("products").insert({
         seller_id: sellerProfile.id,
@@ -89,27 +128,51 @@ const MyProducts = () => {
         min_order_quantity: parseInt(data.min_order_quantity) || 1,
         moq_unit: data.moq_unit,
         images: data.images,
+        tags,
+        specifications: Object.keys(data.specifications).length > 0 ? data.specifications : null,
       });
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-products"] });
       setOpen(false);
-      setFormData({
-        name: "",
-        description: "",
-        category_id: "",
-        price_min: "",
-        price_max: "",
-        price_unit: "Per Piece",
-        min_order_quantity: "1",
-        moq_unit: "Piece",
-        images: [],
-      });
+      resetForm();
       toast({ title: "Product added successfully" });
     },
     onError: () => {
       toast({ title: "Failed to add product", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: typeof formData) => {
+      if (!editingProduct) throw new Error("No product selected");
+      
+      const tags = data.tags ? data.tags.split(",").map(t => t.trim()).filter(Boolean) : null;
+      
+      const { error } = await supabase.from("products").update({
+        name: data.name,
+        description: data.description || null,
+        category_id: data.category_id || null,
+        price_min: data.price_min ? parseFloat(data.price_min) : null,
+        price_max: data.price_max ? parseFloat(data.price_max) : null,
+        price_unit: data.price_unit,
+        min_order_quantity: parseInt(data.min_order_quantity) || 1,
+        moq_unit: data.moq_unit,
+        images: data.images,
+        tags,
+        specifications: Object.keys(data.specifications).length > 0 ? data.specifications : null,
+      }).eq("id", editingProduct.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-products"] });
+      setOpen(false);
+      resetForm();
+      toast({ title: "Product updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update product", variant: "destructive" });
     },
   });
 
@@ -123,6 +186,14 @@ const MyProducts = () => {
     },
   });
 
+  const handleSubmit = () => {
+    if (editingProduct) {
+      updateMutation.mutate(formData);
+    } else {
+      createMutation.mutate(formData);
+    }
+  };
+
   return (
     <DashboardLayout role="seller">
       <div className="space-y-6">
@@ -131,17 +202,18 @@ const MyProducts = () => {
             <h1 className="text-2xl font-bold text-foreground">My Products</h1>
             <p className="text-muted-foreground">Manage your product listings</p>
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) resetForm(); }}>
             <DialogTrigger asChild>
-              <Button><Plus className="h-4 w-4 mr-2" /> Add Product</Button>
+              <Button className="gradient-accent"><Plus className="h-4 w-4 mr-2" /> Add Product</Button>
             </DialogTrigger>
             <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Add New Product</DialogTitle>
+                <DialogTitle>{editingProduct ? "Edit Product" : "Add New Product"}</DialogTitle>
               </DialogHeader>
               <Tabs defaultValue="details" className="mt-4">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="details">Product Details</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="details">Details</TabsTrigger>
+                  <TabsTrigger value="pricing">Pricing</TabsTrigger>
                   <TabsTrigger value="images">Images</TabsTrigger>
                 </TabsList>
                 <TabsContent value="details" className="space-y-4 mt-4">
@@ -151,7 +223,7 @@ const MyProducts = () => {
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   />
                   <Textarea
-                    placeholder="Product Description - Include key features, specifications, and benefits"
+                    placeholder="Product Description"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     rows={4}
@@ -169,6 +241,13 @@ const MyProducts = () => {
                       ))}
                     </SelectContent>
                   </Select>
+                  <Input
+                    placeholder="Tags (comma separated)"
+                    value={formData.tags}
+                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                  />
+                </TabsContent>
+                <TabsContent value="pricing" className="space-y-4 mt-4">
                   <div className="grid grid-cols-3 gap-4">
                     <Input
                       type="number"
@@ -186,15 +265,11 @@ const MyProducts = () => {
                       value={formData.price_unit}
                       onValueChange={(value) => setFormData({ ...formData, price_unit: value })}
                     >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="Per Piece">Per Piece</SelectItem>
-                        <SelectItem value="Per Kg">Per Kg</SelectItem>
-                        <SelectItem value="Per Unit">Per Unit</SelectItem>
-                        <SelectItem value="Per Box">Per Box</SelectItem>
-                        <SelectItem value="Per Set">Per Set</SelectItem>
+                        {["Per Piece", "Per Kg", "Per Unit", "Per Box", "Per Set", "Per Meter", "Per Liter"].map(u => (
+                          <SelectItem key={u} value={u}>{u}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -213,28 +288,23 @@ const MyProducts = () => {
                   </div>
                 </TabsContent>
                 <TabsContent value="images" className="mt-4">
-                  <div className="space-y-4">
-                    <p className="text-sm text-muted-foreground">
-                      Add high-quality images of your product. First image will be used as the primary display image.
-                    </p>
-                    <ImageUpload
-                      images={formData.images}
-                      onImagesChange={(images) => setFormData({ ...formData, images })}
-                      maxImages={5}
-                    />
-                  </div>
+                  <ImageUpload
+                    images={formData.images}
+                    onImagesChange={(images) => setFormData({ ...formData, images })}
+                    maxImages={5}
+                  />
                 </TabsContent>
               </Tabs>
               <div className="flex gap-2 mt-6">
-                <Button variant="outline" onClick={() => setOpen(false)} className="flex-1">
+                <Button variant="outline" onClick={() => { setOpen(false); resetForm(); }} className="flex-1">
                   Cancel
                 </Button>
                 <Button
-                  className="flex-1"
-                  onClick={() => createMutation.mutate(formData)}
-                  disabled={!formData.name || createMutation.isPending}
+                  className="flex-1 gradient-accent"
+                  onClick={handleSubmit}
+                  disabled={!formData.name || createMutation.isPending || updateMutation.isPending}
                 >
-                  {createMutation.isPending ? "Adding..." : "Add Product"}
+                  {createMutation.isPending || updateMutation.isPending ? "Saving..." : editingProduct ? "Update Product" : "Add Product"}
                 </Button>
               </div>
             </DialogContent>
@@ -259,7 +329,7 @@ const MyProducts = () => {
               <Package className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-lg font-semibold mb-2">No products yet</h3>
               <p className="text-muted-foreground mb-6">Add your first product to start receiving leads</p>
-              <Button onClick={() => setOpen(true)}>
+              <Button onClick={() => setOpen(true)} className="gradient-accent">
                 <Plus className="h-4 w-4 mr-2" /> Add Your First Product
               </Button>
             </CardContent>
@@ -285,15 +355,15 @@ const MyProducts = () => {
                       {product.is_active ? "Active" : "Inactive"}
                     </Badge>
                   </div>
-                  {product.images && (product.images as string[]).length > 1 && (
-                    <Badge variant="secondary" className="absolute bottom-2 right-2">
-                      +{(product.images as string[]).length - 1} more
-                    </Badge>
-                  )}
+                  <div className="absolute inset-0 bg-background/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => openEditDialog(product)}>
+                      <Pencil className="h-4 w-4 mr-1" /> Edit
+                    </Button>
+                  </div>
                 </div>
                 <CardContent className="p-4">
                   <div className="flex justify-between items-start mb-2">
-                    <div>
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold line-clamp-1">{product.name}</h3>
                       <p className="text-sm text-muted-foreground">{product.categories?.name}</p>
                     </div>
