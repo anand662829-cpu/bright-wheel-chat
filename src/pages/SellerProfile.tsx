@@ -1,13 +1,526 @@
+import { useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import {
+  Building2,
+  MapPin,
+  Phone,
+  Mail,
+  Globe,
+  Calendar,
+  Users,
+  CheckCircle2,
+  Shield,
+  Star,
+  Package,
+  Clock,
+  TrendingUp,
+  Award,
+  Factory,
+  IndianRupee,
+  Heart,
+  Share2,
+  MessageSquare,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function SellerProfile() {
+  const { id } = useParams<{ id: string }>();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState("products");
+
+  // Fetch seller profile
+  const { data: seller, isLoading: sellerLoading } = useQuery({
+    queryKey: ["seller-profile", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("seller_profiles")
+        .select(`
+          *,
+          subscription_plans(name, tier)
+        `)
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  // Fetch seller products
+  const { data: products } = useQuery({
+    queryKey: ["seller-products", id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("products")
+        .select("*, categories(name)")
+        .eq("seller_id", id)
+        .eq("is_active", true)
+        .order("created_at", { ascending: false });
+      return data || [];
+    },
+    enabled: !!id,
+  });
+
+  // Fetch reviews
+  const { data: reviews } = useQuery({
+    queryKey: ["seller-reviews", id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("reviews")
+        .select("*, profiles!reviews_buyer_id_fkey(full_name)")
+        .eq("seller_id", id)
+        .eq("is_visible", true)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      return data || [];
+    },
+    enabled: !!id,
+  });
+
+  // Get current user
+  const { data: currentUser } = useQuery({
+    queryKey: ["current-user"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      return user;
+    },
+  });
+
+  // Check if saved
+  const { data: isSaved } = useQuery({
+    queryKey: ["saved-seller", id, currentUser?.id],
+    queryFn: async () => {
+      if (!currentUser) return false;
+      const { data } = await supabase
+        .from("saved_suppliers")
+        .select("id")
+        .eq("buyer_id", currentUser.id)
+        .eq("seller_id", id)
+        .maybeSingle();
+      return !!data;
+    },
+    enabled: !!currentUser && !!id,
+  });
+
+  // Save/unsave seller
+  const toggleSave = useMutation({
+    mutationFn: async () => {
+      if (!currentUser) throw new Error("Please login to save sellers");
+      
+      if (isSaved) {
+        await supabase
+          .from("saved_suppliers")
+          .delete()
+          .eq("buyer_id", currentUser.id)
+          .eq("seller_id", id);
+      } else {
+        await supabase
+          .from("saved_suppliers")
+          .insert({ buyer_id: currentUser.id, seller_id: id });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["saved-seller", id] });
+      toast({ title: isSaved ? "Removed from saved suppliers" : "Added to saved suppliers" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
+  });
+
+  // Calculate average rating
+  const avgRating = reviews && reviews.length > 0
+    ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
+    : null;
+
+  if (sellerLoading) {
+    return (
+      <MarketplaceLayout>
+        <div className="container mx-auto px-4 py-8">
+          <div className="animate-pulse space-y-4">
+            <div className="h-48 bg-muted rounded-xl" />
+            <div className="h-8 bg-muted rounded w-1/3" />
+            <div className="h-4 bg-muted rounded w-1/2" />
+          </div>
+        </div>
+      </MarketplaceLayout>
+    );
+  }
+
+  if (!seller) {
+    return (
+      <MarketplaceLayout>
+        <div className="container mx-auto px-4 py-16 text-center">
+          <Building2 className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+          <h1 className="text-2xl font-bold mb-2">Seller Not Found</h1>
+          <p className="text-muted-foreground mb-4">The seller you're looking for doesn't exist.</p>
+          <Button asChild>
+            <Link to="/search">Browse Sellers</Link>
+          </Button>
+        </div>
+      </MarketplaceLayout>
+    );
+  }
+
   return (
     <MarketplaceLayout>
-      <div className="container mx-auto px-4 py-8">
-        <Card><CardContent className="p-12 text-center">
-          <p className="text-muted-foreground">Seller profile page - Coming soon</p>
-        </CardContent></Card>
+      {/* Banner */}
+      <div className="relative h-48 md:h-64 bg-gradient-to-r from-primary to-primary/70">
+        {seller.banner_url && (
+          <img 
+            src={seller.banner_url} 
+            alt="Banner" 
+            className="w-full h-full object-cover opacity-80" 
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
+      </div>
+
+      <div className="container mx-auto px-4 -mt-20 relative z-10 pb-12">
+        {/* Profile Header */}
+        <Card className="mb-6">
+          <CardContent className="p-6">
+            <div className="flex flex-col md:flex-row gap-6">
+              {/* Logo */}
+              <div className="w-32 h-32 rounded-xl bg-card border-4 border-background shadow-lg overflow-hidden shrink-0 -mt-16 md:-mt-20">
+                {seller.logo_url ? (
+                  <img src={seller.logo_url} alt={seller.business_name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-muted">
+                    <Building2 className="h-16 w-16 text-muted-foreground" />
+                  </div>
+                )}
+              </div>
+
+              {/* Info */}
+              <div className="flex-1">
+                <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-3 mb-2">
+                      <h1 className="text-2xl md:text-3xl font-bold">{seller.business_name}</h1>
+                      {seller.verification_status === "verified" && (
+                        <Badge className="bg-trust text-trust-foreground">
+                          <CheckCircle2 className="h-3 w-3 mr-1" /> Verified
+                        </Badge>
+                      )}
+                      {seller.subscription_plans?.tier === "premium" && (
+                        <Badge className="bg-premium text-premium-foreground">
+                          <Award className="h-3 w-3 mr-1" /> Premium
+                        </Badge>
+                      )}
+                    </div>
+                    
+                    <p className="text-muted-foreground flex items-center gap-2 mb-3">
+                      <MapPin className="h-4 w-4" />
+                      {seller.address && `${seller.address}, `}
+                      {seller.city}, {seller.state}, {seller.country}
+                      {seller.pincode && ` - ${seller.pincode}`}
+                    </p>
+
+                    <div className="flex flex-wrap gap-2">
+                      {seller.business_type && (
+                        <Badge variant="outline" className="flex items-center gap-1">
+                          <Factory className="h-3 w-3" /> {seller.business_type}
+                        </Badge>
+                      )}
+                      {seller.established_year && (
+                        <Badge variant="outline" className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" /> Est. {seller.established_year}
+                        </Badge>
+                      )}
+                      {seller.employee_count && (
+                        <Badge variant="outline" className="flex items-center gap-1">
+                          <Users className="h-3 w-3" /> {seller.employee_count} Employees
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-2">
+                    <Button
+                      variant={isSaved ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => toggleSave.mutate()}
+                      disabled={toggleSave.isPending}
+                    >
+                      <Heart className={`h-4 w-4 mr-1 ${isSaved ? "fill-current" : ""}`} />
+                      {isSaved ? "Saved" : "Save"}
+                    </Button>
+                    <Button variant="outline" size="sm">
+                      <Share2 className="h-4 w-4 mr-1" /> Share
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Stats Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6 pt-6 border-t">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-primary">{seller.trust_score || 0}%</div>
+                <div className="text-xs text-muted-foreground flex items-center justify-center gap-1">
+                  <Shield className="h-3 w-3" /> Trust Score
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-primary">{seller.response_rate || 0}%</div>
+                <div className="text-xs text-muted-foreground flex items-center justify-center gap-1">
+                  <MessageSquare className="h-3 w-3" /> Response Rate
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-primary">{seller.avg_response_time || 24}h</div>
+                <div className="text-xs text-muted-foreground flex items-center justify-center gap-1">
+                  <Clock className="h-3 w-3" /> Avg Response
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-primary">{products?.length || 0}</div>
+                <div className="text-xs text-muted-foreground flex items-center justify-center gap-1">
+                  <Package className="h-3 w-3" /> Products
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-primary flex items-center justify-center gap-1">
+                  {avgRating || "N/A"}
+                  {avgRating && <Star className="h-4 w-4 text-accent fill-accent" />}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {reviews?.length || 0} Reviews
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Content Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="w-full justify-start border-b bg-transparent h-auto p-0 mb-6">
+            <TabsTrigger 
+              value="products" 
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-3"
+            >
+              Products ({products?.length || 0})
+            </TabsTrigger>
+            <TabsTrigger 
+              value="about" 
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-3"
+            >
+              About
+            </TabsTrigger>
+            <TabsTrigger 
+              value="reviews" 
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-3"
+            >
+              Reviews ({reviews?.length || 0})
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Products Tab */}
+          <TabsContent value="products">
+            {products && products.length > 0 ? (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {products.map((product: any) => (
+                  <Link key={product.id} to={`/product/${product.slug}`}>
+                    <Card className="h-full group overflow-hidden hover:shadow-lg transition-shadow">
+                      <div className="aspect-square relative overflow-hidden bg-muted">
+                        {product.images && (product.images as any[]).length > 0 ? (
+                          <img
+                            src={(product.images as any[])[0]}
+                            alt={product.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <Package className="h-12 w-12 text-muted-foreground/30" />
+                          </div>
+                        )}
+                        {product.is_featured && (
+                          <Badge className="absolute top-2 left-2 bg-accent text-accent-foreground">
+                            <Star className="h-3 w-3 mr-1" /> Featured
+                          </Badge>
+                        )}
+                      </div>
+                      <CardContent className="p-3">
+                        <h3 className="font-medium text-sm line-clamp-2 mb-1 group-hover:text-primary transition-colors">
+                          {product.name}
+                        </h3>
+                        {product.categories && (
+                          <p className="text-xs text-muted-foreground mb-2">{product.categories.name}</p>
+                        )}
+                        {(product.price_min || product.price_max) && (
+                          <div className="flex items-center gap-1 text-sm font-semibold text-primary">
+                            <IndianRupee className="h-3 w-3" />
+                            {product.price_min?.toLocaleString()}
+                            {product.price_max && product.price_max !== product.price_min && (
+                              <span> - {product.price_max.toLocaleString()}</span>
+                            )}
+                          </div>
+                        )}
+                        {product.min_order_quantity && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            MOQ: {product.min_order_quantity} {product.moq_unit || "Pieces"}
+                          </p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <Card>
+                <CardContent className="py-16 text-center">
+                  <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">No products listed yet</p>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* About Tab */}
+          <TabsContent value="about">
+            <div className="grid md:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Business Information</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {seller.description && (
+                    <div>
+                      <h4 className="font-medium mb-2">About Us</h4>
+                      <p className="text-muted-foreground text-sm whitespace-pre-line">{seller.description}</p>
+                    </div>
+                  )}
+                  
+                  <Separator />
+                  
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">Business Type</span>
+                      <p className="font-medium">{seller.business_type || "N/A"}</p>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Established</span>
+                      <p className="font-medium">{seller.established_year || "N/A"}</p>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Employees</span>
+                      <p className="font-medium">{seller.employee_count || "N/A"}</p>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Annual Turnover</span>
+                      <p className="font-medium">{seller.annual_turnover || "N/A"}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Contact Information</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <MapPin className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-medium">Address</p>
+                      <p className="text-sm text-muted-foreground">
+                        {seller.address && `${seller.address}, `}
+                        {seller.city}, {seller.state}, {seller.country}
+                        {seller.pincode && ` - ${seller.pincode}`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {seller.website && (
+                    <div className="flex items-center gap-3">
+                      <Globe className="h-5 w-5 text-muted-foreground" />
+                      <div>
+                        <p className="font-medium">Website</p>
+                        <a 
+                          href={seller.website} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="text-sm text-primary hover:underline"
+                        >
+                          {seller.website}
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
+                  {seller.gst_number && (
+                    <div className="flex items-center gap-3">
+                      <Shield className="h-5 w-5 text-muted-foreground" />
+                      <div>
+                        <p className="font-medium">GST Number</p>
+                        <p className="text-sm text-muted-foreground">{seller.gst_number}</p>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* Reviews Tab */}
+          <TabsContent value="reviews">
+            {reviews && reviews.length > 0 ? (
+              <div className="space-y-4">
+                {reviews.map((review: any) => (
+                  <Card key={review.id}>
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between mb-2">
+                        <div>
+                          <p className="font-medium">{review.profiles?.full_name || "Anonymous"}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(review.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {[...Array(5)].map((_, i) => (
+                            <Star
+                              key={i}
+                              className={`h-4 w-4 ${
+                                i < review.rating ? "text-accent fill-accent" : "text-muted"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      {review.title && <p className="font-medium mb-1">{review.title}</p>}
+                      {review.review && (
+                        <p className="text-sm text-muted-foreground">{review.review}</p>
+                      )}
+                      {review.is_verified_purchase && (
+                        <Badge variant="secondary" className="mt-2 text-xs">
+                          <CheckCircle2 className="h-3 w-3 mr-1" /> Verified Purchase
+                        </Badge>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <Card>
+                <CardContent className="py-16 text-center">
+                  <Star className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">No reviews yet</p>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     </MarketplaceLayout>
   );

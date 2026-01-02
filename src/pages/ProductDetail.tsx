@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +35,13 @@ import {
   Truck,
   Zap,
   Award,
+  Calendar,
+  Globe,
+  Users,
+  Factory,
+  Mail,
+  Eye,
+  ShoppingCart,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -51,31 +59,55 @@ export default function ProductDetail() {
     message: "",
   });
 
-  // Fetch product
+  // Fetch product - try both slug and id
   const { data: product, isLoading: productLoading } = useQuery({
     queryKey: ["product", id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // First try to find by slug
+      let { data, error } = await supabase
         .from("products")
         .select(`
           *,
           seller_profiles(
-            id, business_name, city, state, logo_url, 
+            id, business_name, city, state, logo_url, banner_url,
             verification_status, trust_score, response_rate, 
-            avg_response_time, description, established_year
+            avg_response_time, description, established_year,
+            business_type, employee_count, annual_turnover, address, website
           ),
           categories(id, name, slug)
         `)
         .eq("slug", id)
         .maybeSingle();
+      
+      // If not found by slug, try by id
+      if (!data && id) {
+        const result = await supabase
+          .from("products")
+          .select(`
+            *,
+            seller_profiles(
+              id, business_name, city, state, logo_url, banner_url,
+              verification_status, trust_score, response_rate, 
+              avg_response_time, description, established_year,
+              business_type, employee_count, annual_turnover, address, website
+            ),
+            categories(id, name, slug)
+          `)
+          .eq("id", id)
+          .maybeSingle();
+        data = result.data;
+        error = result.error;
+      }
+      
       if (error) throw error;
       return data;
     },
+    enabled: !!id,
   });
 
   // Fetch related products
   const { data: relatedProducts } = useQuery({
-    queryKey: ["related-products", product?.category_id],
+    queryKey: ["related-products", product?.category_id, product?.id],
     queryFn: async () => {
       if (!product?.category_id) return [];
       const { data } = await supabase
@@ -122,10 +154,17 @@ export default function ProductDetail() {
   // Submit enquiry
   const submitEnquiry = useMutation({
     mutationFn: async () => {
-      if (!currentUser || !product) throw new Error("Please login to send enquiry");
+      if (!product) throw new Error("Product not found");
+      
+      // Allow enquiry even without login for guests
+      const buyerId = currentUser?.id;
+      
+      if (!buyerId) {
+        throw new Error("Please login to send enquiry");
+      }
       
       const { error } = await supabase.from("leads").insert({
-        buyer_id: currentUser.id,
+        buyer_id: buyerId,
         seller_id: product.seller_profiles?.id,
         product_id: product.id,
         message: `Name: ${enquiryForm.name}\nPhone: ${enquiryForm.phone}\nEmail: ${enquiryForm.email}\nQuantity: ${enquiryForm.quantity} ${enquiryForm.unit}\n\n${enquiryForm.message}`,
@@ -163,7 +202,8 @@ export default function ProductDetail() {
     }
   }, [currentUser]);
 
-  const images = product?.images as string[] || [];
+  const images = (product?.images as string[]) || [];
+  const specifications = product?.specifications as Record<string, string> || {};
 
   if (productLoading) {
     return (
@@ -171,7 +211,7 @@ export default function ProductDetail() {
         <div className="container mx-auto px-4 py-8">
           <div className="animate-pulse space-y-4">
             <div className="h-8 bg-muted rounded w-1/3" />
-            <div className="grid md:grid-cols-2 gap-8">
+            <div className="grid lg:grid-cols-2 gap-8">
               <div className="aspect-square bg-muted rounded-xl" />
               <div className="space-y-4">
                 <div className="h-6 bg-muted rounded w-2/3" />
@@ -191,7 +231,7 @@ export default function ProductDetail() {
         <div className="container mx-auto px-4 py-16 text-center">
           <Package className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
           <h1 className="text-2xl font-bold mb-2">Product Not Found</h1>
-          <p className="text-muted-foreground mb-4">The product you're looking for doesn't exist.</p>
+          <p className="text-muted-foreground mb-4">The product you're looking for doesn't exist or has been removed.</p>
           <Button asChild>
             <Link to="/search">Browse Products</Link>
           </Button>
@@ -227,7 +267,7 @@ export default function ProductDetail() {
         <div className="grid lg:grid-cols-2 gap-8 mb-12">
           {/* Image Gallery */}
           <div className="space-y-4">
-            <div className="relative aspect-square bg-muted rounded-xl overflow-hidden">
+            <div className="relative aspect-square bg-muted rounded-xl overflow-hidden border">
               {images.length > 0 ? (
                 <img
                   src={images[currentImageIndex]}
@@ -244,13 +284,13 @@ export default function ProductDetail() {
                 <>
                   <button
                     onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-card/80 backdrop-blur rounded-full flex items-center justify-center hover:bg-card transition-colors"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-card/80 backdrop-blur rounded-full flex items-center justify-center hover:bg-card transition-colors shadow-lg"
                   >
                     <ChevronLeft className="h-6 w-6" />
                   </button>
                   <button
                     onClick={() => setCurrentImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-card/80 backdrop-blur rounded-full flex items-center justify-center hover:bg-card transition-colors"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-card/80 backdrop-blur rounded-full flex items-center justify-center hover:bg-card transition-colors shadow-lg"
                   >
                     <ChevronRight className="h-6 w-6" />
                   </button>
@@ -270,6 +310,16 @@ export default function ProductDetail() {
                   </Badge>
                 )}
               </div>
+
+              {/* Actions */}
+              <div className="absolute top-4 right-4 flex flex-col gap-2">
+                <Button size="icon" variant="secondary" className="h-9 w-9 rounded-full">
+                  <Heart className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="secondary" className="h-9 w-9 rounded-full">
+                  <Share2 className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
 
             {/* Thumbnail Gallery */}
@@ -280,7 +330,7 @@ export default function ProductDetail() {
                     key={i}
                     onClick={() => setCurrentImageIndex(i)}
                     className={`w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 transition-colors ${
-                      i === currentImageIndex ? "border-primary" : "border-transparent"
+                      i === currentImageIndex ? "border-primary" : "border-transparent hover:border-muted-foreground/30"
                     }`}
                   >
                     <img src={img} alt="" className="w-full h-full object-cover" />
@@ -293,7 +343,16 @@ export default function ProductDetail() {
           {/* Product Info */}
           <div className="space-y-6">
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-3">{product.name}</h1>
+              <div className="flex items-center gap-2 mb-2">
+                {product.categories && (
+                  <Badge variant="outline">{product.categories.name}</Badge>
+                )}
+                <Badge variant="secondary" className="flex items-center gap-1">
+                  <Eye className="h-3 w-3" /> {product.view_count || 0} views
+                </Badge>
+              </div>
+              
+              <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-4">{product.name}</h1>
               
               {/* Price */}
               {(product.price_min || product.price_max) && (
@@ -309,18 +368,22 @@ export default function ProductDetail() {
                 </div>
               )}
 
-              {/* MOQ */}
-              {product.min_order_quantity && (
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="px-4 py-2 bg-muted rounded-lg">
+              {/* MOQ & Quick Stats */}
+              <div className="flex flex-wrap gap-3 mb-6">
+                {product.min_order_quantity && (
+                  <div className="px-4 py-2 bg-primary/10 rounded-lg border border-primary/20">
                     <span className="text-sm text-muted-foreground">Min. Order:</span>
-                    <span className="ml-2 font-semibold">{product.min_order_quantity} {product.moq_unit || "Pieces"}</span>
+                    <span className="ml-2 font-semibold text-primary">{product.min_order_quantity} {product.moq_unit || "Pieces"}</span>
                   </div>
+                )}
+                <div className="px-4 py-2 bg-muted rounded-lg">
+                  <span className="text-sm text-muted-foreground">Enquiries:</span>
+                  <span className="ml-2 font-semibold">{product.enquiry_count || 0}</span>
                 </div>
-              )}
+              </div>
 
               {/* Quick Stats */}
-              <div className="flex flex-wrap gap-4 py-4 border-y">
+              <div className="flex flex-wrap gap-4 py-4 border-y border-border">
                 <div className="flex items-center gap-2 text-sm">
                   <Clock className="h-4 w-4 text-muted-foreground" />
                   <span>{seller?.avg_response_time || 24}h avg response</span>
@@ -330,8 +393,8 @@ export default function ProductDetail() {
                   <span>Pan India Delivery</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
-                  <Zap className="h-4 w-4 text-muted-foreground" />
-                  <span>{product.enquiry_count || 0} enquiries</span>
+                  <CheckCircle2 className="h-4 w-4 text-trust" />
+                  <span>{seller?.response_rate || 0}% response rate</span>
                 </div>
               </div>
             </div>
@@ -339,23 +402,38 @@ export default function ProductDetail() {
             {/* Description */}
             {product.description && (
               <div>
-                <h3 className="font-semibold mb-2">Description</h3>
-                <p className="text-muted-foreground whitespace-pre-line">{product.description}</p>
+                <h3 className="font-semibold mb-2 flex items-center gap-2">
+                  <Package className="h-4 w-4" /> Product Description
+                </h3>
+                <p className="text-muted-foreground whitespace-pre-line leading-relaxed">{product.description}</p>
               </div>
             )}
 
             {/* Specifications */}
-            {product.specifications && Object.keys(product.specifications as object).length > 0 && (
+            {Object.keys(specifications).length > 0 && (
               <div>
-                <h3 className="font-semibold mb-3">Specifications</h3>
-                <div className="grid grid-cols-2 gap-2">
-                  {Object.entries(product.specifications as Record<string, string>).map(([key, value]) => (
+                <h3 className="font-semibold mb-3 flex items-center gap-2">
+                  <Zap className="h-4 w-4" /> Specifications
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {Object.entries(specifications).map(([key, value]) => (
                     <div key={key} className="flex justify-between py-2 px-3 bg-muted rounded-lg text-sm">
                       <span className="text-muted-foreground">{key}</span>
-                      <span className="font-medium">{value}</span>
+                      <span className="font-medium text-foreground">{value}</span>
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Tags */}
+            {product.tags && product.tags.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {product.tags.map((tag: string, i: number) => (
+                  <Badge key={i} variant="outline" className="text-xs">
+                    {tag}
+                  </Badge>
+                ))}
               </div>
             )}
 
@@ -363,7 +441,7 @@ export default function ProductDetail() {
             <div className="flex flex-col sm:flex-row gap-3 pt-4">
               <Dialog open={enquiryOpen} onOpenChange={setEnquiryOpen}>
                 <DialogTrigger asChild>
-                  <Button size="lg" className="flex-1 gradient-accent hover:opacity-90 text-lg">
+                  <Button size="lg" className="flex-1 gradient-accent hover:opacity-90 text-lg h-14">
                     <MessageSquare className="h-5 w-5 mr-2" />
                     Send Enquiry
                   </Button>
@@ -451,85 +529,89 @@ export default function ProductDetail() {
                     >
                       {submitEnquiry.isPending ? "Sending..." : "Submit Enquiry"}
                     </Button>
-
-                    {!currentUser && (
-                      <p className="text-sm text-center text-muted-foreground">
-                        <Link to="/auth" className="text-primary hover:underline">Sign in</Link> to send enquiry
-                      </p>
-                    )}
                   </div>
                 </DialogContent>
               </Dialog>
-
-              <Button size="lg" variant="outline" className="flex-1" asChild>
-                <a href={`tel:+91${seller?.id}`}>
-                  <Phone className="h-5 w-5 mr-2" />
-                  Call Seller
-                </a>
-              </Button>
-            </div>
-
-            {/* Share */}
-            <div className="flex items-center gap-4 pt-2">
-              <Button variant="ghost" size="sm">
-                <Share2 className="h-4 w-4 mr-2" /> Share
-              </Button>
-              <Button variant="ghost" size="sm">
-                <Heart className="h-4 w-4 mr-2" /> Save
-              </Button>
+              
+              {seller && (
+                <Button size="lg" variant="outline" asChild className="flex-1 h-14">
+                  <Link to={`/seller/${seller.id}`}>
+                    <Building2 className="h-5 w-5 mr-2" />
+                    View Seller Profile
+                  </Link>
+                </Button>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Seller Card */}
+        {/* Seller Info Card */}
         {seller && (
           <Card className="mb-12">
-            <CardContent className="p-6">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center overflow-hidden">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Building2 className="h-5 w-5" /> Seller Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col md:flex-row gap-6">
+                <div className="flex items-start gap-4">
+                  <div className="w-20 h-20 rounded-lg bg-muted flex items-center justify-center overflow-hidden shrink-0 border">
                     {seller.logo_url ? (
                       <img src={seller.logo_url} alt={seller.business_name} className="w-full h-full object-cover" />
                     ) : (
-                      <Building2 className="h-8 w-8 text-muted-foreground" />
+                      <Building2 className="h-10 w-10 text-muted-foreground" />
                     )}
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold text-lg">{seller.business_name}</h3>
                       {seller.verification_status === "verified" && (
                         <CheckCircle2 className="h-5 w-5 text-trust" />
                       )}
                     </div>
-                    <p className="text-sm text-muted-foreground flex items-center gap-1">
+                    <p className="text-sm text-muted-foreground flex items-center gap-1 mb-2">
                       <MapPin className="h-4 w-4" />
                       {seller.city}, {seller.state}
                     </p>
-                    {seller.established_year && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Established in {seller.established_year}
-                      </p>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {seller.business_type && (
+                        <Badge variant="outline">{seller.business_type}</Badge>
+                      )}
+                      {seller.established_year && (
+                        <Badge variant="secondary" className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" /> Est. {seller.established_year}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-6">
-                  <div className="text-center">
-                    <div className="flex items-center gap-1">
-                      <Award className="h-5 w-5 text-premium" />
-                      <span className="text-xl font-bold">{seller.trust_score || 0}%</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">Trust Score</p>
+                <Separator orientation="vertical" className="hidden md:block" />
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 flex-1">
+                  <div className="text-center p-3 bg-muted rounded-lg">
+                    <div className="text-2xl font-bold text-primary">{seller.trust_score || 0}%</div>
+                    <div className="text-xs text-muted-foreground">Trust Score</div>
                   </div>
-                  <div className="text-center">
-                    <span className="text-xl font-bold">{seller.response_rate || 0}%</span>
-                    <p className="text-xs text-muted-foreground">Response Rate</p>
+                  <div className="text-center p-3 bg-muted rounded-lg">
+                    <div className="text-2xl font-bold text-primary">{seller.response_rate || 0}%</div>
+                    <div className="text-xs text-muted-foreground">Response Rate</div>
                   </div>
-                  <Button asChild>
-                    <Link to={`/seller/${seller.id}`}>View Profile</Link>
-                  </Button>
+                  <div className="text-center p-3 bg-muted rounded-lg">
+                    <div className="text-2xl font-bold text-primary">{seller.avg_response_time || 24}h</div>
+                    <div className="text-xs text-muted-foreground">Avg Response</div>
+                  </div>
+                  <div className="text-center p-3 bg-muted rounded-lg">
+                    <div className="text-2xl font-bold text-primary">{seller.employee_count || "N/A"}</div>
+                    <div className="text-xs text-muted-foreground">Employees</div>
+                  </div>
                 </div>
               </div>
+
+              {seller.description && (
+                <p className="mt-4 text-sm text-muted-foreground">{seller.description}</p>
+              )}
             </CardContent>
           </Card>
         )}
@@ -537,16 +619,18 @@ export default function ProductDetail() {
         {/* Related Products */}
         {relatedProducts && relatedProducts.length > 0 && (
           <section>
-            <h2 className="text-xl font-bold mb-6">Related Products</h2>
+            <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+              <Package className="h-5 w-5" /> Related Products
+            </h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {relatedProducts.map((rp: any) => (
-                <Link key={rp.id} to={`/product/${rp.slug}`}>
-                  <Card className="card-hover h-full group overflow-hidden">
+              {relatedProducts.map((relatedProduct: any) => (
+                <Link key={relatedProduct.id} to={`/product/${relatedProduct.slug}`}>
+                  <Card className="h-full group overflow-hidden hover:shadow-lg transition-shadow">
                     <div className="aspect-square relative overflow-hidden bg-muted">
-                      {rp.images && (rp.images as any[]).length > 0 ? (
+                      {relatedProduct.images && (relatedProduct.images as any[]).length > 0 ? (
                         <img
-                          src={(rp.images as any[])[0]}
-                          alt={rp.name}
+                          src={(relatedProduct.images as any[])[0]}
+                          alt={relatedProduct.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
@@ -557,17 +641,21 @@ export default function ProductDetail() {
                     </div>
                     <CardContent className="p-3">
                       <h3 className="font-medium text-sm line-clamp-2 mb-1 group-hover:text-primary transition-colors">
-                        {rp.name}
+                        {relatedProduct.name}
                       </h3>
-                      {rp.price_min && (
-                        <div className="flex items-center text-sm font-semibold text-primary">
+                      {(relatedProduct.price_min || relatedProduct.price_max) && (
+                        <div className="flex items-center gap-1 text-sm font-semibold text-primary">
                           <IndianRupee className="h-3 w-3" />
-                          {rp.price_min.toLocaleString()}
+                          {relatedProduct.price_min?.toLocaleString()}
+                          {relatedProduct.price_max && ` - ${relatedProduct.price_max.toLocaleString()}`}
                         </div>
                       )}
-                      {rp.seller_profiles && (
-                        <p className="text-xs text-muted-foreground mt-1 truncate">
-                          {rp.seller_profiles.business_name}
+                      {relatedProduct.seller_profiles && (
+                        <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                          {relatedProduct.seller_profiles.verification_status === "verified" && (
+                            <CheckCircle2 className="h-3 w-3 text-trust" />
+                          )}
+                          {relatedProduct.seller_profiles.business_name}
                         </p>
                       )}
                     </CardContent>

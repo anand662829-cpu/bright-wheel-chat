@@ -1,10 +1,9 @@
-import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
-import { DashboardSidebar } from "./DashboardSidebar";
 import { Button } from "@/components/ui/button";
-import { Building2, Menu, X, LogOut, User as UserIcon } from "lucide-react";
+import { Building2, Menu, X, LogOut, User as UserIcon, LayoutDashboard, Package, FileText, Heart, BarChart3, CreditCard, Users, Settings, Tag, MessageSquare, Shield, Briefcase } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -20,35 +20,81 @@ interface DashboardLayoutProps {
   title?: string;
 }
 
+interface SidebarLink {
+  label: string;
+  href: string;
+  icon: React.ElementType;
+}
+
+const buyerLinks: SidebarLink[] = [
+  { label: "Dashboard", href: "/buyer", icon: LayoutDashboard },
+  { label: "My Requirements", href: "/buyer/requirements", icon: FileText },
+  { label: "My Enquiries", href: "/buyer/leads", icon: MessageSquare },
+  { label: "Saved Suppliers", href: "/buyer/saved", icon: Heart },
+];
+
+const sellerLinks: SidebarLink[] = [
+  { label: "Dashboard", href: "/seller", icon: LayoutDashboard },
+  { label: "My Products", href: "/seller/products", icon: Package },
+  { label: "Lead Inbox", href: "/seller/leads", icon: MessageSquare },
+  { label: "Analytics", href: "/seller/analytics", icon: BarChart3 },
+  { label: "Subscription", href: "/seller/subscription", icon: CreditCard },
+];
+
+const adminLinks: SidebarLink[] = [
+  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "Manage Users", href: "/admin/users", icon: Users },
+  { label: "Manage Sellers", href: "/admin/sellers", icon: Briefcase },
+  { label: "Categories", href: "/admin/categories", icon: Tag },
+  { label: "Subscription Plans", href: "/admin/plans", icon: CreditCard },
+  { label: "All Leads", href: "/admin/leads", icon: MessageSquare },
+  { label: "Platform Settings", href: "/admin/settings", icon: Settings },
+];
+
 export function DashboardLayout({ children, role, title }: DashboardLayoutProps) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
 
+  // Memoize links to prevent re-renders
+  const links = useMemo(() => {
+    return role === "admin" || role === "sales_agent"
+      ? adminLinks
+      : role === "seller"
+        ? sellerLinks
+        : buyerLinks;
+  }, [role]);
+
+  const roleLabels = {
+    buyer: "Buyer",
+    seller: "Seller",
+    admin: "Admin",
+    sales_agent: "Sales Agent",
+  };
+
   useEffect(() => {
+    // Get initial session without navigation
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) {
-        navigate("/auth");
-        return;
+      if (session) {
+        setUser(session.user);
+        fetchProfile(session.user.id);
       }
-      setUser(session.user);
-      fetchProfile(session.user.id);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
-      if (!session) {
-        navigate("/auth");
-        return;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session) {
+        setUser(session.user);
+        fetchProfile(session.user.id);
+      } else {
+        setUser(null);
+        setProfile(null);
       }
-      setUser(session.user);
-      fetchProfile(session.user.id);
     });
 
     return () => subscription.unsubscribe();
-  }, [navigate]);
+  }, []);
 
   const fetchProfile = async (userId: string) => {
     const { data } = await supabase
@@ -57,22 +103,18 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
       .eq("id", userId)
       .maybeSingle();
     setProfile(data);
-    setLoading(false);
   };
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    navigate("/");
+    window.location.href = "/";
     toast({ title: "Signed out successfully" });
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin h-8 w-8 border-4 border-accent border-t-transparent rounded-full" />
-      </div>
-    );
-  }
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -121,16 +163,100 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
       </header>
 
       <div className="flex">
-        {/* Desktop Sidebar */}
-        <DashboardSidebar role={role} />
+        {/* Desktop Sidebar - Inline to prevent remounts */}
+        <aside className="w-64 border-r bg-card min-h-[calc(100vh-4rem)] hidden lg:block">
+          <div className="p-4 border-b">
+            <div className="flex items-center gap-2">
+              <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
+                <Shield className="h-5 w-5 text-accent-foreground" />
+              </div>
+              <div>
+                <p className="font-semibold">{roleLabels[role]} Portal</p>
+                <p className="text-xs text-muted-foreground">Manage your account</p>
+              </div>
+            </div>
+          </div>
+
+          <nav className="p-4 space-y-1">
+            {links.map((link) => {
+              const isActive = location.pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  to={link.href}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  )}
+                >
+                  <link.icon className="h-4 w-4" />
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="absolute bottom-4 left-4 right-4">
+            <Link
+              to="/"
+              className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Building2 className="h-4 w-4" />
+              Back to Marketplace
+            </Link>
+          </div>
+        </aside>
 
         {/* Mobile Sidebar */}
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-40 lg:hidden">
-            <div className="absolute inset-0 bg-background/80" onClick={() => setMobileMenuOpen(false)} />
-            <div className="absolute left-0 top-16 bottom-0 w-64 bg-card border-r">
-              <DashboardSidebar role={role} />
-            </div>
+            <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
+            <aside className="absolute left-0 top-16 bottom-0 w-64 bg-card border-r animate-slide-in-left">
+              <div className="p-4 border-b">
+                <div className="flex items-center gap-2">
+                  <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
+                    <Shield className="h-5 w-5 text-accent-foreground" />
+                  </div>
+                  <div>
+                    <p className="font-semibold">{roleLabels[role]} Portal</p>
+                    <p className="text-xs text-muted-foreground">Manage your account</p>
+                  </div>
+                </div>
+              </div>
+
+              <nav className="p-4 space-y-1">
+                {links.map((link) => {
+                  const isActive = location.pathname === link.href;
+                  return (
+                    <Link
+                      key={link.href}
+                      to={link.href}
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                        isActive
+                          ? "bg-accent text-accent-foreground"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      )}
+                    >
+                      <link.icon className="h-4 w-4" />
+                      {link.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              <div className="absolute bottom-4 left-4 right-4">
+                <Link
+                  to="/"
+                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <Building2 className="h-4 w-4" />
+                  Back to Marketplace
+                </Link>
+              </div>
+            </aside>
           </div>
         )}
 
