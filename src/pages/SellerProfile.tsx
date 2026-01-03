@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { ReviewForm } from "@/components/ReviewForm";
+import { StarRating } from "@/components/StarRating";
 import {
   Building2,
   MapPin,
@@ -76,11 +78,11 @@ export default function SellerProfile() {
     queryFn: async () => {
       const { data } = await supabase
         .from("reviews")
-        .select("*, profiles!reviews_buyer_id_fkey(full_name)")
+        .select("*, profiles!reviews_buyer_id_fkey(full_name, avatar_url)")
         .eq("seller_id", id)
         .eq("is_visible", true)
         .order("created_at", { ascending: false })
-        .limit(10);
+        .limit(20);
       return data || [];
     },
     enabled: !!id,
@@ -91,9 +93,17 @@ export default function SellerProfile() {
     queryKey: ["current-user"],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      return user;
+      if (!user) return null;
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle();
+      return { ...user, profile };
     },
   });
+
+  const isBuyer = currentUser?.profile?.role === "buyer";
 
   // Check if saved
   const { data: isSaved } = useQuery({
@@ -422,6 +432,13 @@ export default function SellerProfile() {
                       <p className="font-medium">{seller.annual_turnover || "N/A"}</p>
                     </div>
                   </div>
+
+                  {seller.gst_number && (
+                    <div className="pt-4 border-t">
+                      <span className="text-muted-foreground text-sm">GST Number</span>
+                      <p className="font-medium">{seller.gst_number}</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -436,8 +453,9 @@ export default function SellerProfile() {
                       <p className="font-medium">Address</p>
                       <p className="text-sm text-muted-foreground">
                         {seller.address && `${seller.address}, `}
-                        {seller.city}, {seller.state}, {seller.country}
+                        {seller.city}, {seller.state}
                         {seller.pincode && ` - ${seller.pincode}`}
+                        <br />{seller.country}
                       </p>
                     </div>
                   </div>
@@ -458,16 +476,6 @@ export default function SellerProfile() {
                       </div>
                     </div>
                   )}
-
-                  {seller.gst_number && (
-                    <div className="flex items-center gap-3">
-                      <Shield className="h-5 w-5 text-muted-foreground" />
-                      <div>
-                        <p className="font-medium">GST Number</p>
-                        <p className="text-sm text-muted-foreground">{seller.gst_number}</p>
-                      </div>
-                    </div>
-                  )}
                 </CardContent>
               </Card>
             </div>
@@ -475,50 +483,88 @@ export default function SellerProfile() {
 
           {/* Reviews Tab */}
           <TabsContent value="reviews">
-            {reviews && reviews.length > 0 ? (
-              <div className="space-y-4">
-                {reviews.map((review: any) => (
-                  <Card key={review.id}>
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between mb-2">
-                        <div>
-                          <p className="font-medium">{review.profiles?.full_name || "Anonymous"}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(review.created_at).toLocaleDateString()}
-                          </p>
+            <div className="grid md:grid-cols-3 gap-6">
+              <div className="md:col-span-2 space-y-4">
+                {reviews && reviews.length > 0 ? (
+                  reviews.map((review: any) => (
+                    <Card key={review.id}>
+                      <CardContent className="p-4">
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                            {review.profiles?.avatar_url ? (
+                              <img 
+                                src={review.profiles.avatar_url} 
+                                alt="" 
+                                className="w-full h-full rounded-full object-cover" 
+                              />
+                            ) : (
+                              <span className="text-sm font-semibold text-primary">
+                                {review.profiles?.full_name?.charAt(0) || "U"}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between mb-1">
+                              <h4 className="font-medium">{review.profiles?.full_name || "Anonymous"}</h4>
+                              <span className="text-xs text-muted-foreground">
+                                {new Date(review.created_at).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <StarRating rating={review.rating} readonly size="sm" />
+                            {review.title && (
+                              <p className="font-medium mt-2">{review.title}</p>
+                            )}
+                            {review.review && (
+                              <p className="text-sm text-muted-foreground mt-1">{review.review}</p>
+                            )}
+                            {review.is_verified_purchase && (
+                              <Badge variant="outline" className="mt-2 text-xs">
+                                <CheckCircle2 className="h-3 w-3 mr-1" /> Verified Purchase
+                              </Badge>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1">
-                          {[...Array(5)].map((_, i) => (
-                            <Star
-                              key={i}
-                              className={`h-4 w-4 ${
-                                i < review.rating ? "text-accent fill-accent" : "text-muted"
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                      {review.title && <p className="font-medium mb-1">{review.title}</p>}
-                      {review.review && (
-                        <p className="text-sm text-muted-foreground">{review.review}</p>
-                      )}
-                      {review.is_verified_purchase && (
-                        <Badge variant="secondary" className="mt-2 text-xs">
-                          <CheckCircle2 className="h-3 w-3 mr-1" /> Verified Purchase
-                        </Badge>
-                      )}
+                      </CardContent>
+                    </Card>
+                  ))
+                ) : (
+                  <Card>
+                    <CardContent className="py-12 text-center">
+                      <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                      <p className="text-muted-foreground">No reviews yet</p>
                     </CardContent>
                   </Card>
-                ))}
+                )}
               </div>
-            ) : (
-              <Card>
-                <CardContent className="py-16 text-center">
-                  <Star className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">No reviews yet</p>
-                </CardContent>
-              </Card>
-            )}
+
+              {/* Review Form - Only for logged-in buyers */}
+              <div>
+                {isBuyer && id ? (
+                  <ReviewForm sellerId={id} />
+                ) : currentUser ? (
+                  <Card>
+                    <CardContent className="py-8 text-center">
+                      <MessageSquare className="h-8 w-8 mx-auto text-muted-foreground mb-3" />
+                      <p className="text-sm text-muted-foreground">
+                        Only buyers can write reviews
+                      </p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <Card>
+                    <CardContent className="py-8 text-center">
+                      <MessageSquare className="h-8 w-8 mx-auto text-muted-foreground mb-3" />
+                      <p className="text-sm text-muted-foreground mb-4">
+                        Login to write a review
+                      </p>
+                      <Button asChild size="sm">
+                        <Link to="/auth">Login</Link>
+                      </Button>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </div>
           </TabsContent>
         </Tabs>
       </div>

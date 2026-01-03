@@ -1,23 +1,26 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Building2, ShoppingBag, Store, ArrowRight, Check } from "lucide-react";
+import { Loader2, Building2, ShoppingBag, Store, ArrowRight, Check, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type UserRole = "buyer" | "seller";
 
 const Auth = () => {
+  const [searchParams] = useSearchParams();
+  const defaultTab = searchParams.get("mode") === "seller" ? "seller" : "buyer";
+  const [activeTab, setActiveTab] = useState<"buyer" | "seller">(defaultTab);
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [selectedRole, setSelectedRole] = useState<UserRole>("buyer");
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -45,7 +48,6 @@ const Auth = () => {
       .maybeSingle();
 
     if (profile?.role === "seller") {
-      // Check if seller has completed onboarding
       const { data: sellerProfile } = await supabase
         .from("seller_profiles")
         .select("id")
@@ -77,6 +79,20 @@ const Auth = () => {
 
         if (error) throw error;
 
+        // Verify role matches tab for sellers
+        if (activeTab === "seller") {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("role")
+            .eq("id", data.user.id)
+            .maybeSingle();
+
+          if (profile?.role !== "seller" && profile?.role !== "admin" && profile?.role !== "super_admin") {
+            await supabase.auth.signOut();
+            throw new Error("This account is not registered as a seller. Please use buyer login.");
+          }
+        }
+
         toast({
           title: "Welcome back!",
           description: "You've successfully logged in.",
@@ -86,6 +102,8 @@ const Auth = () => {
           redirectBasedOnRole(data.user.id);
         }
       } else {
+        const role: UserRole = activeTab === "seller" ? "seller" : "buyer";
+
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -93,7 +111,7 @@ const Auth = () => {
             data: {
               full_name: fullName,
               phone: phone,
-              role: selectedRole,
+              role: role,
             },
             emailRedirectTo: `${window.location.origin}/auth`,
           },
@@ -109,7 +127,7 @@ const Auth = () => {
         } else if (data.user && data.session) {
           toast({
             title: "Account created!",
-            description: "Welcome to B2B Marketplace.",
+            description: `Welcome to B2B Marketplace as a ${role}.`,
           });
           redirectBasedOnRole(data.user.id);
         }
@@ -124,21 +142,6 @@ const Auth = () => {
       setLoading(false);
     }
   };
-
-  const roleOptions = [
-    {
-      value: "buyer" as UserRole,
-      label: "Buyer",
-      description: "Search products, post requirements, connect with suppliers",
-      icon: ShoppingBag,
-    },
-    {
-      value: "seller" as UserRole,
-      label: "Seller / Supplier",
-      description: "List products, receive leads, grow your business",
-      icon: Store,
-    },
-  ];
 
   return (
     <div className="min-h-screen flex">
@@ -177,7 +180,7 @@ const Auth = () => {
 
       {/* Right side - Auth Form */}
       <div className="flex-1 flex items-center justify-center p-6 md:p-8 bg-background">
-        <div className="w-full max-w-md space-y-8">
+        <div className="w-full max-w-md space-y-6">
           <div className="text-center">
             <div className="inline-flex items-center gap-2 mb-4 lg:hidden">
               <Building2 className="h-8 w-8 text-primary" />
@@ -191,122 +194,189 @@ const Auth = () => {
             </p>
           </div>
 
-          <form onSubmit={handleAuth} className="space-y-5">
-            {!isLogin && (
-              <>
-                {/* Role Selection */}
-                <div className="space-y-3">
-                  <Label>I am a</Label>
-                  <div className="grid grid-cols-2 gap-3">
-                    {roleOptions.map((role) => (
-                      <button
-                        key={role.value}
-                        type="button"
-                        onClick={() => setSelectedRole(role.value)}
-                        className={cn(
-                          "relative p-4 rounded-xl border-2 text-left transition-all duration-200",
-                          selectedRole === role.value
-                            ? "border-primary bg-primary/5"
-                            : "border-border hover:border-primary/50 hover:bg-muted/50"
-                        )}
-                      >
-                        {selectedRole === role.value && (
-                          <div className="absolute top-2 right-2 w-5 h-5 bg-primary rounded-full flex items-center justify-center">
-                            <Check className="h-3 w-3 text-primary-foreground" />
-                          </div>
-                        )}
-                        <role.icon className={cn(
-                          "h-6 w-6 mb-2",
-                          selectedRole === role.value ? "text-primary" : "text-muted-foreground"
-                        )} />
-                        <div className="font-semibold text-sm">{role.label}</div>
-                        <div className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                          {role.description}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
+          {/* Account Type Tabs */}
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "buyer" | "seller")}>
+            <TabsList className="grid w-full grid-cols-2 h-12">
+              <TabsTrigger value="buyer" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <ShoppingBag className="h-4 w-4" />
+                Buyer
+              </TabsTrigger>
+              <TabsTrigger value="seller" className="gap-2 data-[state=active]:bg-accent data-[state=active]:text-accent-foreground">
+                <Store className="h-4 w-4" />
+                Seller
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="buyer" className="mt-6">
+              <form onSubmit={handleAuth} className="space-y-4">
+                {!isLogin && (
+                  <>
+                    <div className="p-4 rounded-lg bg-primary/5 border border-primary/20 mb-4">
+                      <div className="flex items-center gap-3 mb-2">
+                        <ShoppingBag className="h-5 w-5 text-primary" />
+                        <span className="font-medium">Buyer Account</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Search products, post requirements, connect with verified suppliers
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="fullName">Full Name</Label>
+                        <Input
+                          id="fullName"
+                          placeholder="John Doe"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="phone">Phone</Label>
+                        <Input
+                          id="phone"
+                          type="tel"
+                          placeholder="+91 98765 43210"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="name@company.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="fullName">Full Name</Label>
-                    <Input
-                      id="fullName"
-                      type="text"
-                      placeholder="John Doe"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      required
-                      className="h-11"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone</Label>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      placeholder="+91 98765 43210"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      required
-                      className="h-11"
-                    />
-                  </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={6}
+                  />
                 </div>
-              </>
-            )}
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="name@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="h-11"
-              />
-            </div>
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Please wait...
+                    </>
+                  ) : isLogin ? (
+                    <>
+                      Sign In
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </>
+                  ) : (
+                    <>
+                      Create Buyer Account
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </>
+                  )}
+                </Button>
+              </form>
+            </TabsContent>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
-                className="h-11"
-              />
-            </div>
+            <TabsContent value="seller" className="mt-6">
+              <form onSubmit={handleAuth} className="space-y-4">
+                {!isLogin && (
+                  <>
+                    <div className="p-4 rounded-lg bg-accent/10 border border-accent/20 mb-4">
+                      <div className="flex items-center gap-3 mb-2">
+                        <Store className="h-5 w-5 text-accent" />
+                        <span className="font-medium">Seller Account</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        List products, receive leads, grow your business online
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="sellerFullName">Full Name</Label>
+                        <Input
+                          id="sellerFullName"
+                          placeholder="John Doe"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="sellerPhone">Phone</Label>
+                        <Input
+                          id="sellerPhone"
+                          type="tel"
+                          placeholder="+91 98765 43210"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
 
-            <Button
-              type="submit"
-              className="w-full h-11 font-semibold"
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Please wait...
-                </>
-              ) : isLogin ? (
-                <>
-                  Sign In
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </>
-              ) : (
-                <>
-                  Create Account
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </>
-              )}
-            </Button>
-          </form>
+                <div className="space-y-2">
+                  <Label htmlFor="sellerEmail">Email</Label>
+                  <Input
+                    id="sellerEmail"
+                    type="email"
+                    placeholder="business@company.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="sellerPassword">Password</Label>
+                  <Input
+                    id="sellerPassword"
+                    type="password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={6}
+                  />
+                </div>
+
+                <Button type="submit" className="w-full gradient-accent" disabled={loading}>
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Please wait...
+                    </>
+                  ) : isLogin ? (
+                    <>
+                      Seller Sign In
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </>
+                  ) : (
+                    <>
+                      Create Seller Account
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </>
+                  )}
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
@@ -321,7 +391,7 @@ const Auth = () => {
 
           <Button
             variant="outline"
-            className="w-full h-11"
+            className="w-full"
             onClick={() => setIsLogin(!isLogin)}
           >
             {isLogin ? "Create an account" : "Sign in instead"}

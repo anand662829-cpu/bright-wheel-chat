@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { LoginPromptDialog } from "@/components/LoginPromptDialog";
 import {
   Dialog,
   DialogContent,
@@ -40,8 +41,6 @@ import {
   Users,
   Factory,
   Mail,
-  Eye,
-  ShoppingCart,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -50,6 +49,9 @@ export default function ProductDetail() {
   const { toast } = useToast();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [loginPromptOpen, setLoginPromptOpen] = useState(false);
+  const viewStartTime = useRef<number>(Date.now());
+  const hasTrackedView = useRef(false);
   const [enquiryForm, setEnquiryForm] = useState({
     name: "",
     phone: "",
@@ -72,7 +74,7 @@ export default function ProductDetail() {
             id, business_name, city, state, logo_url, banner_url,
             verification_status, trust_score, response_rate, 
             avg_response_time, description, established_year,
-            business_type, employee_count, annual_turnover, address, website
+            business_type, employee_count, annual_turnover, address, website, user_id
           ),
           categories(id, name, slug)
         `)
@@ -89,7 +91,7 @@ export default function ProductDetail() {
               id, business_name, city, state, logo_url, banner_url,
               verification_status, trust_score, response_rate, 
               avg_response_time, description, established_year,
-              business_type, employee_count, annual_turnover, address, website
+              business_type, employee_count, annual_turnover, address, website, user_id
             ),
             categories(id, name, slug)
           `)
@@ -140,15 +142,64 @@ export default function ProductDetail() {
     },
   });
 
-  // Increment view count
+  // Check if current user is the seller of this product
+  const isOwnProduct = currentUser?.id && product?.seller_profiles?.user_id === currentUser.id;
+
+  // Track product view with user data
   useEffect(() => {
-    if (product?.id) {
+    if (product?.id && !hasTrackedView.current) {
+      hasTrackedView.current = true;
+      const sessionId = localStorage.getItem("session_id") || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      if (!localStorage.getItem("session_id")) {
+        localStorage.setItem("session_id", sessionId);
+      }
+
+      // Insert product view record
+      supabase.from("product_views").insert({
+        product_id: product.id,
+        user_id: currentUser?.id || null,
+        session_id: sessionId,
+        view_duration: 0,
+      }).then(() => {});
+
+      // Update view count on products table
       supabase
         .from("products")
         .update({ view_count: (product.view_count || 0) + 1 })
         .eq("id", product.id)
         .then(() => {});
     }
+  }, [product?.id, currentUser?.id]);
+
+  // Show login popup after 10 seconds for non-logged users
+  useEffect(() => {
+    if (!currentUser && product) {
+      const timer = setTimeout(() => {
+        setLoginPromptOpen(true);
+      }, 10000);
+      return () => clearTimeout(timer);
+    }
+  }, [currentUser, product]);
+
+  // Track view duration on unmount
+  useEffect(() => {
+    return () => {
+      if (product?.id && hasTrackedView.current) {
+        const duration = Math.floor((Date.now() - viewStartTime.current) / 1000);
+        // Update view duration (fire and forget)
+        const sessionId = localStorage.getItem("session_id");
+        if (sessionId) {
+          supabase
+            .from("product_views")
+            .update({ view_duration: duration })
+            .eq("product_id", product.id)
+            .eq("session_id", sessionId)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .then(() => {});
+        }
+      }
+    };
   }, [product?.id]);
 
   // Submit enquiry
@@ -156,7 +207,6 @@ export default function ProductDetail() {
     mutationFn: async () => {
       if (!product) throw new Error("Product not found");
       
-      // Allow enquiry even without login for guests
       const buyerId = currentUser?.id;
       
       if (!buyerId) {
@@ -347,9 +397,6 @@ export default function ProductDetail() {
                 {product.categories && (
                   <Badge variant="outline">{product.categories.name}</Badge>
                 )}
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  <Eye className="h-3 w-3" /> {product.view_count || 0} views
-                </Badge>
               </div>
               
               <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-4">{product.name}</h1>
@@ -465,74 +512,86 @@ export default function ProductDetail() {
                       </div>
                     </div>
 
-                    <div className="grid gap-4">
-                      <div>
-                        <Label>Your Name *</Label>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Full Name *</Label>
                         <Input
+                          placeholder="Your name"
                           value={enquiryForm.name}
                           onChange={(e) => setEnquiryForm({ ...enquiryForm, name: e.target.value })}
-                          placeholder="Enter your name"
+                          required
                         />
                       </div>
-                      <div>
-                        <Label>Phone Number *</Label>
+                      <div className="space-y-2">
+                        <Label>Phone *</Label>
                         <Input
+                          placeholder="+91 98765 43210"
                           value={enquiryForm.phone}
                           onChange={(e) => setEnquiryForm({ ...enquiryForm, phone: e.target.value })}
-                          placeholder="Enter phone number"
-                        />
-                      </div>
-                      <div>
-                        <Label>Email</Label>
-                        <Input
-                          type="email"
-                          value={enquiryForm.email}
-                          onChange={(e) => setEnquiryForm({ ...enquiryForm, email: e.target.value })}
-                          placeholder="Enter email"
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <Label>Quantity *</Label>
-                          <Input
-                            type="number"
-                            value={enquiryForm.quantity}
-                            onChange={(e) => setEnquiryForm({ ...enquiryForm, quantity: e.target.value })}
-                            placeholder="Enter quantity"
-                          />
-                        </div>
-                        <div>
-                          <Label>Unit</Label>
-                          <Input
-                            value={enquiryForm.unit}
-                            onChange={(e) => setEnquiryForm({ ...enquiryForm, unit: e.target.value })}
-                            placeholder="Pieces"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <Label>Message</Label>
-                        <Textarea
-                          value={enquiryForm.message}
-                          onChange={(e) => setEnquiryForm({ ...enquiryForm, message: e.target.value })}
-                          placeholder="Describe your requirement, specifications, delivery location, etc."
-                          rows={3}
+                          required
                         />
                       </div>
                     </div>
 
+                    <div className="space-y-2">
+                      <Label>Email *</Label>
+                      <Input
+                        type="email"
+                        placeholder="your@email.com"
+                        value={enquiryForm.email}
+                        onChange={(e) => setEnquiryForm({ ...enquiryForm, email: e.target.value })}
+                        required
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Quantity</Label>
+                        <Input
+                          type="number"
+                          placeholder="Enter quantity"
+                          value={enquiryForm.quantity}
+                          onChange={(e) => setEnquiryForm({ ...enquiryForm, quantity: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Unit</Label>
+                        <select
+                          className="w-full h-10 px-3 rounded-md border bg-background"
+                          value={enquiryForm.unit}
+                          onChange={(e) => setEnquiryForm({ ...enquiryForm, unit: e.target.value })}
+                        >
+                          <option>Pieces</option>
+                          <option>Kg</option>
+                          <option>Tons</option>
+                          <option>Liters</option>
+                          <option>Sets</option>
+                          <option>Boxes</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Message</Label>
+                      <Textarea
+                        placeholder="Describe your requirements, specifications, or any questions..."
+                        value={enquiryForm.message}
+                        onChange={(e) => setEnquiryForm({ ...enquiryForm, message: e.target.value })}
+                        rows={4}
+                      />
+                    </div>
+
                     <Button
-                      className="w-full gradient-accent"
-                      size="lg"
                       onClick={() => submitEnquiry.mutate()}
-                      disabled={submitEnquiry.isPending || !enquiryForm.name || !enquiryForm.phone || !enquiryForm.quantity}
+                      disabled={submitEnquiry.isPending || !enquiryForm.name || !enquiryForm.phone || !enquiryForm.email}
+                      className="w-full gradient-accent"
                     >
-                      {submitEnquiry.isPending ? "Sending..." : "Submit Enquiry"}
+                      {submitEnquiry.isPending ? "Sending..." : "Send Enquiry"}
                     </Button>
                   </div>
                 </DialogContent>
               </Dialog>
-              
+
               {seller && (
                 <Button size="lg" variant="outline" asChild className="flex-1 h-14">
                   <Link to={`/seller/${seller.id}`}>
@@ -550,13 +609,14 @@ export default function ProductDetail() {
           <Card className="mb-12">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5" /> Seller Information
+                <Building2 className="h-5 w-5" />
+                Company Information
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex flex-col md:flex-row gap-6">
                 <div className="flex items-start gap-4">
-                  <div className="w-20 h-20 rounded-lg bg-muted flex items-center justify-center overflow-hidden shrink-0 border">
+                  <div className="w-20 h-20 rounded-lg bg-muted flex items-center justify-center overflow-hidden shrink-0">
                     {seller.logo_url ? (
                       <img src={seller.logo_url} alt={seller.business_name} className="w-full h-full object-cover" />
                     ) : (
@@ -570,47 +630,60 @@ export default function ProductDetail() {
                         <CheckCircle2 className="h-5 w-5 text-trust" />
                       )}
                     </div>
-                    <p className="text-sm text-muted-foreground flex items-center gap-1 mb-2">
+                    <p className="text-muted-foreground text-sm flex items-center gap-1 mb-2">
                       <MapPin className="h-4 w-4" />
                       {seller.city}, {seller.state}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {seller.business_type && (
-                        <Badge variant="outline">{seller.business_type}</Badge>
+                        <Badge variant="outline" className="text-xs">
+                          <Factory className="h-3 w-3 mr-1" /> {seller.business_type}
+                        </Badge>
                       )}
                       {seller.established_year && (
-                        <Badge variant="secondary" className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" /> Est. {seller.established_year}
+                        <Badge variant="outline" className="text-xs">
+                          <Calendar className="h-3 w-3 mr-1" /> Est. {seller.established_year}
+                        </Badge>
+                      )}
+                      {seller.employee_count && (
+                        <Badge variant="outline" className="text-xs">
+                          <Users className="h-3 w-3 mr-1" /> {seller.employee_count}
                         </Badge>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <Separator orientation="vertical" className="hidden md:block" />
+                <Separator orientation="vertical" className="hidden md:block h-auto" />
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 flex-1">
+                <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="text-center p-3 bg-muted rounded-lg">
-                    <div className="text-2xl font-bold text-primary">{seller.trust_score || 0}%</div>
+                    <Shield className="h-5 w-5 mx-auto mb-1 text-primary" />
+                    <div className="text-lg font-bold">{seller.trust_score || 0}%</div>
                     <div className="text-xs text-muted-foreground">Trust Score</div>
                   </div>
                   <div className="text-center p-3 bg-muted rounded-lg">
-                    <div className="text-2xl font-bold text-primary">{seller.response_rate || 0}%</div>
+                    <MessageSquare className="h-5 w-5 mx-auto mb-1 text-primary" />
+                    <div className="text-lg font-bold">{seller.response_rate || 0}%</div>
                     <div className="text-xs text-muted-foreground">Response Rate</div>
                   </div>
                   <div className="text-center p-3 bg-muted rounded-lg">
-                    <div className="text-2xl font-bold text-primary">{seller.avg_response_time || 24}h</div>
+                    <Clock className="h-5 w-5 mx-auto mb-1 text-primary" />
+                    <div className="text-lg font-bold">{seller.avg_response_time || 24}h</div>
                     <div className="text-xs text-muted-foreground">Avg Response</div>
                   </div>
                   <div className="text-center p-3 bg-muted rounded-lg">
-                    <div className="text-2xl font-bold text-primary">{seller.employee_count || "N/A"}</div>
-                    <div className="text-xs text-muted-foreground">Employees</div>
+                    <Award className="h-5 w-5 mx-auto mb-1 text-primary" />
+                    <div className="text-lg font-bold">{seller.annual_turnover || "N/A"}</div>
+                    <div className="text-xs text-muted-foreground">Turnover</div>
                   </div>
                 </div>
               </div>
 
               {seller.description && (
-                <p className="mt-4 text-sm text-muted-foreground">{seller.description}</p>
+                <div className="mt-4 pt-4 border-t">
+                  <p className="text-sm text-muted-foreground">{seller.description}</p>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -619,18 +692,16 @@ export default function ProductDetail() {
         {/* Related Products */}
         {relatedProducts && relatedProducts.length > 0 && (
           <section>
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-              <Package className="h-5 w-5" /> Related Products
-            </h2>
+            <h2 className="text-xl font-bold mb-6">Related Products</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {relatedProducts.map((relatedProduct: any) => (
-                <Link key={relatedProduct.id} to={`/product/${relatedProduct.slug}`}>
+              {relatedProducts.map((relProduct: any) => (
+                <Link key={relProduct.id} to={`/product/${relProduct.slug}`}>
                   <Card className="h-full group overflow-hidden hover:shadow-lg transition-shadow">
                     <div className="aspect-square relative overflow-hidden bg-muted">
-                      {relatedProduct.images && (relatedProduct.images as any[]).length > 0 ? (
+                      {relProduct.images && (relProduct.images as string[]).length > 0 ? (
                         <img
-                          src={(relatedProduct.images as any[])[0]}
-                          alt={relatedProduct.name}
+                          src={(relProduct.images as string[])[0]}
+                          alt={relProduct.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
@@ -641,21 +712,20 @@ export default function ProductDetail() {
                     </div>
                     <CardContent className="p-3">
                       <h3 className="font-medium text-sm line-clamp-2 mb-1 group-hover:text-primary transition-colors">
-                        {relatedProduct.name}
+                        {relProduct.name}
                       </h3>
-                      {(relatedProduct.price_min || relatedProduct.price_max) && (
+                      {(relProduct.price_min || relProduct.price_max) && (
                         <div className="flex items-center gap-1 text-sm font-semibold text-primary">
                           <IndianRupee className="h-3 w-3" />
-                          {relatedProduct.price_min?.toLocaleString()}
-                          {relatedProduct.price_max && ` - ${relatedProduct.price_max.toLocaleString()}`}
+                          {relProduct.price_min?.toLocaleString()}
                         </div>
                       )}
-                      {relatedProduct.seller_profiles && (
+                      {relProduct.seller_profiles && (
                         <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                          {relatedProduct.seller_profiles.verification_status === "verified" && (
+                          {relProduct.seller_profiles.verification_status === "verified" && (
                             <CheckCircle2 className="h-3 w-3 text-trust" />
                           )}
-                          {relatedProduct.seller_profiles.business_name}
+                          {relProduct.seller_profiles.business_name}
                         </p>
                       )}
                     </CardContent>
@@ -666,6 +736,13 @@ export default function ProductDetail() {
           </section>
         )}
       </div>
+
+      {/* Login Prompt Dialog */}
+      <LoginPromptDialog 
+        open={loginPromptOpen} 
+        onOpenChange={setLoginPromptOpen}
+        productName={product?.name}
+      />
     </MarketplaceLayout>
   );
 }

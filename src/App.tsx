@@ -13,6 +13,7 @@ import Search from "./pages/Search";
 import ProductDetail from "./pages/ProductDetail";
 import SellerProfile from "./pages/SellerProfile";
 import Categories from "./pages/Categories";
+import Requirements from "./pages/Requirements";
 
 // Buyer Pages
 import BuyerDashboard from "./pages/buyer/Dashboard";
@@ -56,6 +57,7 @@ const App = () => (
           <Route path="/seller/:id" element={<SellerProfile />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/category/:slug" element={<Search />} />
+          <Route path="/requirements" element={<Requirements />} />
 
           {/* Buyer Routes */}
           <Route path="/buyer" element={<BuyerDashboard />} />
