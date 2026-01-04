@@ -28,6 +28,7 @@ import MyProducts from "./pages/seller/MyProducts";
 import LeadInbox from "./pages/seller/LeadInbox";
 import SellerAnalytics from "./pages/seller/Analytics";
 import Subscription from "./pages/seller/Subscription";
+import EditProfile from "./pages/seller/EditProfile";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/Dashboard";
@@ -72,6 +73,7 @@ const App = () => (
           <Route path="/seller/leads" element={<LeadInbox />} />
           <Route path="/seller/analytics" element={<SellerAnalytics />} />
           <Route path="/seller/subscription" element={<Subscription />} />
+          <Route path="/seller/profile" element={<EditProfile />} />
 
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminDashboard />} />
