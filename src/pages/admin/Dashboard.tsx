@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { SellerImageUpload } from "@/components/SellerImageUpload";
 import { 
   Users, 
   Building2, 
@@ -23,6 +22,8 @@ import {
   MapPin,
   Calendar,
   User,
+  Mail,
+  Phone,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -38,12 +39,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { format } from "date-fns";
 
 const AdminDashboard = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("overview");
-  const [productFilter, setProductFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
@@ -168,6 +169,14 @@ const AdminDashboard = () => {
         p.seller_profiles?.business_name?.toLowerCase().includes(searchQuery.toLowerCase())
       : true
   );
+
+  const formatDuration = (seconds: number | null) => {
+    if (!seconds || seconds === 0) return "< 1s";
+    if (seconds < 60) return `${seconds}s`;
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}m ${secs}s`;
+  };
 
   return (
     <DashboardLayout role="admin">
@@ -427,40 +436,31 @@ const AdminDashboard = () => {
                             <span>{seller.profiles?.full_name}</span>
                           </div>
                           <div className="flex items-center gap-2">
+                            <Mail className="h-4 w-4 text-muted-foreground" />
+                            <span>{seller.profiles?.email}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Phone className="h-4 w-4 text-muted-foreground" />
+                            <span>{seller.profiles?.phone || "N/A"}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
                             <MapPin className="h-4 w-4 text-muted-foreground" />
                             <span>{seller.city}, {seller.state}</span>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <Calendar className="h-4 w-4 text-muted-foreground" />
-                            <span>Est. {seller.established_year || "N/A"}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Users className="h-4 w-4 text-muted-foreground" />
-                            <span>{seller.employee_count || "N/A"} employees</span>
-                          </div>
                         </div>
-
-                        {seller.gst_number && (
-                          <p className="text-sm mt-3">
-                            <span className="text-muted-foreground">GST:</span> {seller.gst_number}
-                          </p>
-                        )}
                       </div>
 
-                      <div className="flex md:flex-col gap-2">
+                      <div className="flex flex-col gap-2">
                         <Button 
-                          className="flex-1"
+                          className="gradient-accent"
                           onClick={() => updateSellerStatus.mutate({ id: seller.id, status: "approved" })}
-                          disabled={updateSellerStatus.isPending}
                         >
                           <CheckCircle2 className="h-4 w-4 mr-2" />
                           Approve
                         </Button>
                         <Button 
                           variant="destructive"
-                          className="flex-1"
                           onClick={() => updateSellerStatus.mutate({ id: seller.id, status: "rejected", reason: "Does not meet requirements" })}
-                          disabled={updateSellerStatus.isPending}
                         >
                           <XCircle className="h-4 w-4 mr-2" />
                           Reject
@@ -476,66 +476,78 @@ const AdminDashboard = () => {
       </div>
 
       {/* Product Visitors Dialog */}
-      <Dialog open={!!selectedProduct} onOpenChange={() => setSelectedProduct(null)}>
+      <Dialog open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Visitors for: {selectedProduct?.name}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="h-5 w-5" />
+              Visitors for: {selectedProduct?.name}
+            </DialogTitle>
           </DialogHeader>
           
           <div className="space-y-4 mt-4">
-            <div className="grid grid-cols-3 gap-4 text-center">
-              <div className="p-3 bg-muted rounded-lg">
-                <div className="text-2xl font-bold text-primary">{selectedProduct?.view_count || 0}</div>
-                <div className="text-xs text-muted-foreground">Total Views</div>
-              </div>
-              <div className="p-3 bg-muted rounded-lg">
-                <div className="text-2xl font-bold text-success">{selectedProduct?.enquiry_count || 0}</div>
-                <div className="text-xs text-muted-foreground">Enquiries</div>
-              </div>
-              <div className="p-3 bg-muted rounded-lg">
-                <div className="text-2xl font-bold text-accent">
-                  {productVisitors?.filter((v: any) => v.user_id).length || 0}
-                </div>
-                <div className="text-xs text-muted-foreground">Logged In Visitors</div>
-              </div>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <span>Total Views: {selectedProduct?.view_count || 0}</span>
+              <span>•</span>
+              <span>Total Enquiries: {selectedProduct?.enquiry_count || 0}</span>
             </div>
 
-            {productVisitors && productVisitors.length > 0 ? (
-              <div className="space-y-2">
-                <h4 className="font-medium">Recent Visitors</h4>
-                {productVisitors.map((visitor: any) => (
-                  <div key={visitor.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                        <User className="h-4 w-4 text-primary" />
-                      </div>
-                      <div>
-                        {visitor.profiles ? (
-                          <>
-                            <p className="font-medium text-sm">{visitor.profiles.full_name}</p>
-                            <p className="text-xs text-muted-foreground">{visitor.profiles.email}</p>
-                            {visitor.profiles.phone && (
-                              <p className="text-xs text-muted-foreground">{visitor.profiles.phone}</p>
-                            )}
-                          </>
-                        ) : (
-                          <p className="text-sm text-muted-foreground">Anonymous Visitor</p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-right text-sm">
-                      <p className="text-muted-foreground">
-                        {new Date(visitor.created_at).toLocaleDateString()}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {visitor.view_duration || 0}s duration
-                      </p>
-                    </div>
-                  </div>
-                ))}
+            {productVisitors?.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Eye className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>No visitor data available yet</p>
               </div>
             ) : (
-              <p className="text-center text-muted-foreground py-8">No visitor data available</p>
+              <div className="space-y-3">
+                {productVisitors?.map((visitor: any) => (
+                  <Card key={visitor.id}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                            <User className="h-5 w-5 text-muted-foreground" />
+                          </div>
+                          <div>
+                            {visitor.profiles ? (
+                              <>
+                                <p className="font-medium">{visitor.profiles.full_name || "Unknown User"}</p>
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                  {visitor.profiles.email && (
+                                    <span className="flex items-center gap-1">
+                                      <Mail className="h-3 w-3" />
+                                      {visitor.profiles.email}
+                                    </span>
+                                  )}
+                                  {visitor.profiles.phone && (
+                                    <span className="flex items-center gap-1">
+                                      <Phone className="h-3 w-3" />
+                                      {visitor.profiles.phone}
+                                    </span>
+                                  )}
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <p className="font-medium text-muted-foreground">Anonymous Visitor</p>
+                                <p className="text-xs text-muted-foreground">Session: {visitor.session_id?.slice(0, 20)}...</p>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-right text-sm">
+                          <div className="flex items-center gap-1 text-primary font-medium">
+                            <Clock className="h-4 w-4" />
+                            {formatDuration(visitor.view_duration)}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {format(new Date(visitor.created_at), "MMM d, yyyy h:mm a")}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             )}
           </div>
         </DialogContent>

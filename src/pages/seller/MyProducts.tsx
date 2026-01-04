@@ -6,12 +6,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Eye, Package, Image, Pencil, Trash2 } from "lucide-react";
+import { Plus, Eye, Package, Image, Pencil, X, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ImageUpload } from "@/components/ImageUpload";
 
@@ -29,8 +30,11 @@ const MyProducts = () => {
     moq_unit: "Piece",
     images: [] as string[],
     tags: "",
+    video_url: "",
     specifications: {} as Record<string, string>,
   });
+  const [newSpecKey, setNewSpecKey] = useState("");
+  const [newSpecValue, setNewSpecValue] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -86,9 +90,12 @@ const MyProducts = () => {
       moq_unit: "Piece",
       images: [],
       tags: "",
+      video_url: "",
       specifications: {},
     });
     setEditingProduct(null);
+    setNewSpecKey("");
+    setNewSpecValue("");
   };
 
   const openEditDialog = (product: any) => {
@@ -104,9 +111,30 @@ const MyProducts = () => {
       moq_unit: product.moq_unit || "Piece",
       images: (product.images as string[]) || [],
       tags: (product.tags as string[])?.join(", ") || "",
+      video_url: product.video_url || "",
       specifications: (product.specifications as Record<string, string>) || {},
     });
     setOpen(true);
+  };
+
+  const addSpecification = () => {
+    if (newSpecKey && newSpecValue) {
+      setFormData({
+        ...formData,
+        specifications: {
+          ...formData.specifications,
+          [newSpecKey]: newSpecValue,
+        },
+      });
+      setNewSpecKey("");
+      setNewSpecValue("");
+    }
+  };
+
+  const removeSpecification = (key: string) => {
+    const newSpecs = { ...formData.specifications };
+    delete newSpecs[key];
+    setFormData({ ...formData, specifications: newSpecs });
   };
 
   const createMutation = useMutation({
@@ -129,6 +157,7 @@ const MyProducts = () => {
         moq_unit: data.moq_unit,
         images: data.images,
         tags,
+        video_url: data.video_url || null,
         specifications: Object.keys(data.specifications).length > 0 ? data.specifications : null,
       });
       if (error) throw error;
@@ -139,8 +168,8 @@ const MyProducts = () => {
       resetForm();
       toast({ title: "Product added successfully" });
     },
-    onError: () => {
-      toast({ title: "Failed to add product", variant: "destructive" });
+    onError: (error: any) => {
+      toast({ title: "Failed to add product", description: error.message, variant: "destructive" });
     },
   });
 
@@ -161,6 +190,7 @@ const MyProducts = () => {
         moq_unit: data.moq_unit,
         images: data.images,
         tags,
+        video_url: data.video_url || null,
         specifications: Object.keys(data.specifications).length > 0 ? data.specifications : null,
       }).eq("id", editingProduct.id);
       if (error) throw error;
@@ -171,8 +201,8 @@ const MyProducts = () => {
       resetForm();
       toast({ title: "Product updated successfully" });
     },
-    onError: () => {
-      toast({ title: "Failed to update product", variant: "destructive" });
+    onError: (error: any) => {
+      toast({ title: "Failed to update product", description: error.message, variant: "destructive" });
     },
   });
 
@@ -194,6 +224,9 @@ const MyProducts = () => {
     }
   };
 
+  const priceUnits = ["Per Piece", "Per Kg", "Per Unit", "Per Box", "Per Set", "Per Meter", "Per Liter", "Per Ton", "Per Dozen", "Per Pack"];
+  const moqUnits = ["Piece", "Pieces", "Kg", "Tons", "Liters", "Meters", "Sets", "Boxes", "Packs", "Dozens", "Units"];
+
   return (
     <DashboardLayout role="seller">
       <div className="space-y-6">
@@ -206,96 +239,204 @@ const MyProducts = () => {
             <DialogTrigger asChild>
               <Button className="gradient-accent"><Plus className="h-4 w-4 mr-2" /> Add Product</Button>
             </DialogTrigger>
-            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>{editingProduct ? "Edit Product" : "Add New Product"}</DialogTitle>
               </DialogHeader>
               <Tabs defaultValue="details" className="mt-4">
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-4">
                   <TabsTrigger value="details">Details</TabsTrigger>
-                  <TabsTrigger value="pricing">Pricing</TabsTrigger>
-                  <TabsTrigger value="images">Images</TabsTrigger>
+                  <TabsTrigger value="pricing">Pricing & MOQ</TabsTrigger>
+                  <TabsTrigger value="specs">Specifications</TabsTrigger>
+                  <TabsTrigger value="images">Images & Media</TabsTrigger>
                 </TabsList>
+
                 <TabsContent value="details" className="space-y-4 mt-4">
-                  <Input
-                    placeholder="Product Name *"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  />
-                  <Textarea
-                    placeholder="Product Description"
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows={4}
-                  />
-                  <Select
-                    value={formData.category_id}
-                    onValueChange={(value) => setFormData({ ...formData, category_id: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select Category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories?.map((cat) => (
-                        <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    placeholder="Tags (comma separated)"
-                    value={formData.tags}
-                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                  />
+                  <div className="space-y-2">
+                    <Label>Product Name *</Label>
+                    <Input
+                      placeholder="Enter product name"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Description</Label>
+                    <Textarea
+                      placeholder="Describe your product in detail..."
+                      value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      rows={4}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Category</Label>
+                      <Select
+                        value={formData.category_id}
+                        onValueChange={(value) => setFormData({ ...formData, category_id: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select Category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories?.map((cat) => (
+                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Tags (comma separated)</Label>
+                      <Input
+                        placeholder="e.g., organic, premium, export"
+                        value={formData.tags}
+                        onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                      />
+                    </div>
+                  </div>
                 </TabsContent>
+
                 <TabsContent value="pricing" className="space-y-4 mt-4">
                   <div className="grid grid-cols-3 gap-4">
-                    <Input
-                      type="number"
-                      placeholder="Min Price (₹)"
-                      value={formData.price_min}
-                      onChange={(e) => setFormData({ ...formData, price_min: e.target.value })}
-                    />
-                    <Input
-                      type="number"
-                      placeholder="Max Price (₹)"
-                      value={formData.price_max}
-                      onChange={(e) => setFormData({ ...formData, price_max: e.target.value })}
-                    />
-                    <Select
-                      value={formData.price_unit}
-                      onValueChange={(value) => setFormData({ ...formData, price_unit: value })}
-                    >
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {["Per Piece", "Per Kg", "Per Unit", "Per Box", "Per Set", "Per Meter", "Per Liter"].map(u => (
-                          <SelectItem key={u} value={u}>{u}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="space-y-2">
+                      <Label>Min Price (₹)</Label>
+                      <Input
+                        type="number"
+                        placeholder="0"
+                        value={formData.price_min}
+                        onChange={(e) => setFormData({ ...formData, price_min: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Max Price (₹)</Label>
+                      <Input
+                        type="number"
+                        placeholder="0"
+                        value={formData.price_max}
+                        onChange={(e) => setFormData({ ...formData, price_max: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Price Unit</Label>
+                      <Select
+                        value={formData.price_unit}
+                        onValueChange={(value) => setFormData({ ...formData, price_unit: value })}
+                      >
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {priceUnits.map(u => (
+                            <SelectItem key={u} value={u}>{u}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
+
                   <div className="grid grid-cols-2 gap-4">
-                    <Input
-                      type="number"
-                      placeholder="Min Order Quantity"
-                      value={formData.min_order_quantity}
-                      onChange={(e) => setFormData({ ...formData, min_order_quantity: e.target.value })}
-                    />
-                    <Input
-                      placeholder="MOQ Unit (e.g., Pieces, Kg)"
-                      value={formData.moq_unit}
-                      onChange={(e) => setFormData({ ...formData, moq_unit: e.target.value })}
-                    />
+                    <div className="space-y-2">
+                      <Label>Minimum Order Quantity</Label>
+                      <Input
+                        type="number"
+                        placeholder="1"
+                        value={formData.min_order_quantity}
+                        onChange={(e) => setFormData({ ...formData, min_order_quantity: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>MOQ Unit</Label>
+                      <Select
+                        value={formData.moq_unit}
+                        onValueChange={(value) => setFormData({ ...formData, moq_unit: value })}
+                      >
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {moqUnits.map(u => (
+                            <SelectItem key={u} value={u}>{u}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 </TabsContent>
-                <TabsContent value="images" className="mt-4">
-                  <ImageUpload
-                    images={formData.images}
-                    onImagesChange={(images) => setFormData({ ...formData, images })}
-                    maxImages={5}
-                  />
+
+                <TabsContent value="specs" className="space-y-4 mt-4">
+                  <div className="space-y-4">
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Specification name (e.g., Color, Weight)"
+                        value={newSpecKey}
+                        onChange={(e) => setNewSpecKey(e.target.value)}
+                      />
+                      <Input
+                        placeholder="Value (e.g., Red, 500g)"
+                        value={newSpecValue}
+                        onChange={(e) => setNewSpecValue(e.target.value)}
+                      />
+                      <Button type="button" onClick={addSpecification} disabled={!newSpecKey || !newSpecValue}>
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </div>
+
+                    {Object.keys(formData.specifications).length > 0 && (
+                      <div className="space-y-2">
+                        <Label>Added Specifications</Label>
+                        <div className="grid gap-2">
+                          {Object.entries(formData.specifications).map(([key, value]) => (
+                            <div key={key} className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                              <div>
+                                <span className="font-medium">{key}:</span>
+                                <span className="ml-2 text-muted-foreground">{value}</span>
+                              </div>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-8 w-8 text-destructive"
+                                onClick={() => removeSpecification(key)}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <p className="text-sm text-muted-foreground">
+                      Add specifications like Material, Size, Color, Weight, Packaging, etc.
+                    </p>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="images" className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <Label>Product Images (up to 5)</Label>
+                    <ImageUpload
+                      images={formData.images}
+                      onImagesChange={(images) => setFormData({ ...formData, images })}
+                      maxImages={5}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Video URL (YouTube/Vimeo)</Label>
+                    <Input
+                      type="url"
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      value={formData.video_url}
+                      onChange={(e) => setFormData({ ...formData, video_url: e.target.value })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Add a product demo or showcase video
+                    </p>
+                  </div>
                 </TabsContent>
               </Tabs>
-              <div className="flex gap-2 mt-6">
+
+              <div className="flex gap-2 mt-6 pt-6 border-t">
                 <Button variant="outline" onClick={() => { setOpen(false); resetForm(); }} className="flex-1">
                   Cancel
                 </Button>
@@ -374,7 +515,7 @@ const MyProducts = () => {
                   </div>
                   {product.price_min && (
                     <p className="font-semibold text-primary">
-                      ₹{product.price_min} - ₹{product.price_max}
+                      ₹{product.price_min.toLocaleString()} - ₹{product.price_max?.toLocaleString()}
                       <span className="text-xs text-muted-foreground font-normal ml-1">{product.price_unit}</span>
                     </p>
                   )}

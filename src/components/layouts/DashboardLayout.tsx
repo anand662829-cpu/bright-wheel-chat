@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
-import { Building2, Menu, X, LogOut, User as UserIcon, LayoutDashboard, Package, FileText, Heart, BarChart3, CreditCard, Users, Settings, Tag, MessageSquare, Shield, Briefcase } from "lucide-react";
+import { Building2, Menu, X, LogOut, User as UserIcon, LayoutDashboard, Package, FileText, Heart, BarChart3, CreditCard, Users, Settings, Tag, MessageSquare, Shield, Briefcase, UserCog } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,6 +39,7 @@ const sellerLinks: SidebarLink[] = [
   { label: "Lead Inbox", href: "/seller/leads", icon: MessageSquare },
   { label: "Analytics", href: "/seller/analytics", icon: BarChart3 },
   { label: "Subscription", href: "/seller/subscription", icon: CreditCard },
+  { label: "Edit Profile", href: "/seller/profile", icon: UserCog },
 ];
 
 const adminLinks: SidebarLink[] = [
@@ -117,9 +118,9 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Top Header */}
-      <header className="sticky top-0 z-50 h-16 border-b bg-card flex items-center px-4">
+      <header className="sticky top-0 z-50 h-16 border-b bg-card flex items-center px-4 shrink-0">
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-4">
             <Button
@@ -162,9 +163,9 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
         </div>
       </header>
 
-      <div className="flex">
-        {/* Desktop Sidebar - Inline to prevent remounts */}
-        <aside className="w-64 border-r bg-card min-h-[calc(100vh-4rem)] hidden lg:block">
+      <div className="flex flex-1 overflow-hidden">
+        {/* Desktop Sidebar - Fixed position */}
+        <aside className="w-64 border-r bg-card hidden lg:flex lg:flex-col shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
           <div className="p-4 border-b">
             <div className="flex items-center gap-2">
               <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
@@ -177,7 +178,7 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
             </div>
           </div>
 
-          <nav className="p-4 space-y-1">
+          <nav className="p-4 space-y-1 flex-1">
             {links.map((link) => {
               const isActive = location.pathname === link.href;
               return (
@@ -198,7 +199,7 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
             })}
           </nav>
 
-          <div className="absolute bottom-4 left-4 right-4">
+          <div className="p-4 border-t mt-auto">
             <Link
               to="/"
               className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
@@ -213,7 +214,7 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-40 lg:hidden">
             <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
-            <aside className="absolute left-0 top-16 bottom-0 w-64 bg-card border-r animate-slide-in-left">
+            <aside className="absolute left-0 top-16 bottom-0 w-64 bg-card border-r animate-slide-in-left overflow-y-auto">
               <div className="p-4 border-b">
                 <div className="flex items-center gap-2">
                   <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
@@ -247,7 +248,7 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
                 })}
               </nav>
 
-              <div className="absolute bottom-4 left-4 right-4">
+              <div className="p-4 border-t">
                 <Link
                   to="/"
                   className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
@@ -260,8 +261,8 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
           </div>
         )}
 
-        {/* Main Content */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8">{children}</main>
+        {/* Main Content - Scrollable */}
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

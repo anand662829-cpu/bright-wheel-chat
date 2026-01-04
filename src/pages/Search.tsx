@@ -1,26 +1,61 @@
 import { useState, useEffect } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useSearchParams, useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search as SearchIcon, MapPin, Building2, Shield } from "lucide-react";
+import { Search as SearchIcon, MapPin, Building2, Shield, Package, IndianRupee, Filter, X } from "lucide-react";
 
 export default function Search() {
   const [searchParams] = useSearchParams();
+  const { slug } = useParams<{ slug: string }>();
   const query = searchParams.get("q") || "";
+  
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [currentCategorySlug, setCurrentCategorySlug] = useState<string | null>(null);
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, 100000]);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [sortBy, setSortBy] = useState("newest");
+  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+  const [locations, setLocations] = useState<string[]>([]);
+
+  // Fetch category by slug if navigating from /category/:slug
+  useEffect(() => {
+    const fetchCategoryBySlug = async () => {
+      if (slug) {
+        const { data } = await supabase
+          .from("categories")
+          .select("id, name, slug")
+          .eq("slug", slug)
+          .maybeSingle();
+        
+        if (data) {
+          setSelectedCategory(data.id);
+          setCurrentCategorySlug(data.slug);
+        }
+      } else {
+        setSelectedCategory("all");
+        setCurrentCategorySlug(null);
+      }
+    };
+    fetchCategoryBySlug();
+  }, [slug]);
 
   useEffect(() => {
     fetchCategories();
+  }, []);
+
+  useEffect(() => {
     fetchProducts();
-  }, [query, selectedCategory]);
+  }, [query, selectedCategory, priceRange, verifiedOnly, sortBy, selectedLocations]);
 
   const fetchCategories = async () => {
     const { data } = await supabase.from("categories").select("*").eq("is_active", true).order("name");
@@ -29,36 +64,156 @@ export default function Search() {
 
   const fetchProducts = async () => {
     setLoading(true);
-    let q = supabase.from("products").select(`*, seller_profiles(*), categories(*)`).eq("is_active", true);
+    let q = supabase
+      .from("products")
+      .select(`*, seller_profiles(*), categories(*)`)
+      .eq("is_active", true);
+
     if (query) q = q.ilike("name", `%${query}%`);
     if (selectedCategory !== "all") q = q.eq("category_id", selectedCategory);
+    if (priceRange[0] > 0) q = q.gte("price_min", priceRange[0]);
+    if (priceRange[1] < 100000) q = q.lte("price_max", priceRange[1]);
+    if (verifiedOnly) q = q.eq("seller_profiles.verification_status", "verified");
+
+    // Sort
+    if (sortBy === "newest") {
+      q = q.order("created_at", { ascending: false });
+    } else if (sortBy === "price_low") {
+      q = q.order("price_min", { ascending: true });
+    } else if (sortBy === "price_high") {
+      q = q.order("price_min", { ascending: false });
+    } else if (sortBy === "popular") {
+      q = q.order("view_count", { ascending: false });
+    }
+
     const { data } = await q.limit(50);
-    setProducts(data || []);
+    let filteredData = data || [];
+
+    // Filter by location if selected
+    if (selectedLocations.length > 0) {
+      filteredData = filteredData.filter((p) =>
+        selectedLocations.includes(p.seller_profiles?.city || "")
+      );
+    }
+
+    // Filter by verified only (post-fetch since it's a join)
+    if (verifiedOnly) {
+      filteredData = filteredData.filter(
+        (p) => p.seller_profiles?.verification_status === "verified"
+      );
+    }
+
+    setProducts(filteredData);
+
+    // Extract unique locations
+    const uniqueLocations = [...new Set(data?.map((p) => p.seller_profiles?.city).filter(Boolean))];
+    setLocations(uniqueLocations as string[]);
+
     setLoading(false);
   };
+
+  const currentCategory = categories.find((c) => c.id === selectedCategory);
+  const clearFilters = () => {
+    setSelectedCategory("all");
+    setPriceRange([0, 100000]);
+    setVerifiedOnly(false);
+    setSelectedLocations([]);
+    setSortBy("newest");
+  };
+
+  const hasActiveFilters = selectedCategory !== "all" || priceRange[0] > 0 || priceRange[1] < 100000 || verifiedOnly || selectedLocations.length > 0;
 
   return (
     <MarketplaceLayout>
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row gap-6">
           {/* Filters Sidebar */}
-          <aside className="w-full md:w-64 shrink-0">
+          <aside className="w-full md:w-72 shrink-0 space-y-4">
             <Card>
               <CardContent className="p-4">
-                <h3 className="font-semibold mb-4">Filters</h3>
-                <div className="space-y-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold flex items-center gap-2">
+                    <Filter className="h-4 w-4" /> Filters
+                  </h3>
+                  {hasActiveFilters && (
+                    <Button variant="ghost" size="sm" onClick={clearFilters} className="text-xs">
+                      <X className="h-3 w-3 mr-1" /> Clear All
+                    </Button>
+                  )}
+                </div>
+
+                <div className="space-y-6">
+                  {/* Category Filter */}
                   <div>
                     <label className="text-sm font-medium mb-2 block">Category</label>
                     <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                      <SelectTrigger><SelectValue placeholder="All Categories" /></SelectTrigger>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All Categories" />
+                      </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All Categories</SelectItem>
                         {categories.map((cat) => (
-                          <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                          <SelectItem key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
+
+                  {/* Price Range */}
+                  <div>
+                    <label className="text-sm font-medium mb-3 block">
+                      Price Range: ₹{priceRange[0].toLocaleString()} - ₹{priceRange[1].toLocaleString()}
+                    </label>
+                    <Slider
+                      value={priceRange}
+                      onValueChange={(v) => setPriceRange(v as [number, number])}
+                      min={0}
+                      max={100000}
+                      step={1000}
+                      className="w-full"
+                    />
+                  </div>
+
+                  {/* Verified Only */}
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="verified"
+                      checked={verifiedOnly}
+                      onCheckedChange={(checked) => setVerifiedOnly(checked === true)}
+                    />
+                    <label htmlFor="verified" className="text-sm cursor-pointer flex items-center gap-1">
+                      <Shield className="h-4 w-4 text-trust" /> Verified Sellers Only
+                    </label>
+                  </div>
+
+                  {/* Location Filter */}
+                  {locations.length > 0 && (
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Location</label>
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {locations.slice(0, 10).map((loc) => (
+                          <div key={loc} className="flex items-center gap-2">
+                            <Checkbox
+                              id={`loc-${loc}`}
+                              checked={selectedLocations.includes(loc)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setSelectedLocations([...selectedLocations, loc]);
+                                } else {
+                                  setSelectedLocations(selectedLocations.filter((l) => l !== loc));
+                                }
+                              }}
+                            />
+                            <label htmlFor={`loc-${loc}`} className="text-sm cursor-pointer">
+                              {loc}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -66,53 +221,124 @@ export default function Search() {
 
           {/* Results */}
           <div className="flex-1">
-            <div className="flex items-center justify-between mb-6">
-              <h1 className="text-2xl font-bold">
-                {query ? `Results for "${query}"` : "All Products"}
-              </h1>
-              <span className="text-muted-foreground">{products.length} products</span>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h1 className="text-2xl font-bold">
+                  {currentCategory ? currentCategory.name : query ? `Results for "${query}"` : "All Products"}
+                </h1>
+                <p className="text-muted-foreground text-sm">{products.length} products found</p>
+              </div>
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Newest First</SelectItem>
+                  <SelectItem value="popular">Most Popular</SelectItem>
+                  <SelectItem value="price_low">Price: Low to High</SelectItem>
+                  <SelectItem value="price_high">Price: High to Low</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             {loading ? (
-              <div className="text-center py-12"><p>Loading...</p></div>
+              <div className="grid gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <Card key={i} className="animate-pulse">
+                    <CardContent className="p-4">
+                      <div className="flex gap-4">
+                        <div className="w-24 h-24 bg-muted rounded-lg" />
+                        <div className="flex-1 space-y-2">
+                          <div className="h-4 bg-muted rounded w-1/2" />
+                          <div className="h-3 bg-muted rounded w-3/4" />
+                          <div className="h-3 bg-muted rounded w-1/4" />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             ) : products.length === 0 ? (
-              <Card><CardContent className="p-12 text-center">
-                <p className="text-muted-foreground mb-4">No products found</p>
-                <Button asChild><Link to="/buyer/requirements">Post a Requirement</Link></Button>
-              </CardContent></Card>
+              <Card>
+                <CardContent className="p-12 text-center">
+                  <Package className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-lg font-medium mb-2">No products found</p>
+                  <p className="text-muted-foreground mb-4">
+                    Try adjusting your filters or search term
+                  </p>
+                  <Button asChild>
+                    <Link to="/buyer/requirements">Post a Requirement</Link>
+                  </Button>
+                </CardContent>
+              </Card>
             ) : (
               <div className="grid gap-4">
                 {products.map((product) => (
                   <Card key={product.id} className="hover:shadow-md transition-shadow">
                     <CardContent className="p-4">
                       <div className="flex gap-4">
-                        <div className="w-24 h-24 bg-muted rounded-lg flex items-center justify-center shrink-0">
-                          <Building2 className="h-8 w-8 text-muted-foreground" />
-                        </div>
+                        <Link to={`/product/${product.slug || product.id}`} className="shrink-0">
+                          <div className="w-24 h-24 bg-muted rounded-lg flex items-center justify-center overflow-hidden">
+                            {product.images && (product.images as string[])[0] ? (
+                              <img
+                                src={(product.images as string[])[0]}
+                                alt={product.name}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <Package className="h-8 w-8 text-muted-foreground" />
+                            )}
+                          </div>
+                        </Link>
                         <div className="flex-1 min-w-0">
-                          <Link to={`/product/${product.id}`} className="font-semibold hover:text-accent">
+                          <Link
+                            to={`/product/${product.slug || product.id}`}
+                            className="font-semibold hover:text-primary transition-colors line-clamp-1"
+                          >
                             {product.name}
                           </Link>
-                          <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
+                          <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
+                            {product.description}
+                          </p>
                           <div className="flex items-center gap-4 mt-2 text-sm">
                             {product.price_min && (
-                              <span className="font-medium">₹{product.price_min} - ₹{product.price_max}</span>
+                              <span className="font-medium flex items-center gap-1 text-primary">
+                                <IndianRupee className="h-3 w-3" />
+                                {product.price_min.toLocaleString()}
+                                {product.price_max && ` - ${product.price_max.toLocaleString()}`}
+                              </span>
                             )}
-                            <span className="text-muted-foreground">MOQ: {product.min_order_quantity} {product.moq_unit}</span>
+                            <span className="text-muted-foreground">
+                              MOQ: {product.min_order_quantity} {product.moq_unit}
+                            </span>
                           </div>
                           {product.seller_profiles && (
                             <div className="flex items-center gap-2 mt-2">
-                              <Link to={`/seller/${product.seller_profiles.id}`} className="text-sm text-accent hover:underline">
+                              <Link
+                                to={`/seller/${product.seller_profiles.id}`}
+                                className="text-sm text-accent hover:underline"
+                              >
                                 {product.seller_profiles.business_name}
                               </Link>
                               {product.seller_profiles.verification_status === "verified" && (
-                                <Badge variant="secondary" className="text-xs"><Shield className="h-3 w-3 mr-1" />Verified</Badge>
+                                <Badge variant="secondary" className="text-xs">
+                                  <Shield className="h-3 w-3 mr-1" />
+                                  Verified
+                                </Badge>
+                              )}
+                              {product.seller_profiles.city && (
+                                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                  <MapPin className="h-3 w-3" />
+                                  {product.seller_profiles.city}
+                                </span>
                               )}
                             </div>
                           )}
                         </div>
-                        <div className="shrink-0">
-                          <Button size="sm" asChild><Link to={`/product/${product.id}`}>View Details</Link></Button>
+                        <div className="shrink-0 flex flex-col gap-2">
+                          <Button size="sm" asChild>
+                            <Link to={`/product/${product.slug || product.id}`}>View Details</Link>
+                          </Button>
                         </div>
                       </div>
                     </CardContent>

@@ -52,6 +52,7 @@ export default function ProductDetail() {
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const viewStartTime = useRef<number>(Date.now());
   const hasTrackedView = useRef(false);
+  const viewRecordId = useRef<string | null>(null);
   const [enquiryForm, setEnquiryForm] = useState({
     name: "",
     phone: "",
@@ -128,7 +129,7 @@ export default function ProductDetail() {
   });
 
   // Get current user
-  const { data: currentUser } = useQuery({
+  const { data: currentUser, refetch: refetchUser } = useQuery({
     queryKey: ["current-user"],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -147,29 +148,79 @@ export default function ProductDetail() {
 
   // Track product view with user data
   useEffect(() => {
-    if (product?.id && !hasTrackedView.current) {
-      hasTrackedView.current = true;
-      const sessionId = localStorage.getItem("session_id") || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      if (!localStorage.getItem("session_id")) {
-        localStorage.setItem("session_id", sessionId);
+    const trackView = async () => {
+      if (product?.id && !hasTrackedView.current) {
+        hasTrackedView.current = true;
+        
+        const sessionId = localStorage.getItem("session_id") || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        if (!localStorage.getItem("session_id")) {
+          localStorage.setItem("session_id", sessionId);
+        }
+
+        // Store pending view in localStorage if user is not logged in
+        if (!currentUser?.id) {
+          localStorage.setItem("pending_product_view", JSON.stringify({
+            product_id: product.id,
+            session_id: sessionId,
+            start_time: Date.now(),
+          }));
+        }
+
+        // Insert product view record
+        const { data: viewData } = await supabase
+          .from("product_views")
+          .insert({
+            product_id: product.id,
+            user_id: currentUser?.id || null,
+            session_id: sessionId,
+            view_duration: 0,
+          })
+          .select("id")
+          .single();
+
+        if (viewData) {
+          viewRecordId.current = viewData.id;
+        }
+
+        // Update view count on products table
+        await supabase
+          .from("products")
+          .update({ view_count: (product.view_count || 0) + 1 })
+          .eq("id", product.id);
       }
-
-      // Insert product view record
-      supabase.from("product_views").insert({
-        product_id: product.id,
-        user_id: currentUser?.id || null,
-        session_id: sessionId,
-        view_duration: 0,
-      }).then(() => {});
-
-      // Update view count on products table
-      supabase
-        .from("products")
-        .update({ view_count: (product.view_count || 0) + 1 })
-        .eq("id", product.id)
-        .then(() => {});
-    }
+    };
+    
+    trackView();
   }, [product?.id, currentUser?.id]);
+
+  // Update view with user data when user logs in
+  useEffect(() => {
+    const updatePendingView = async () => {
+      if (currentUser?.id && product?.id) {
+        const pendingView = localStorage.getItem("pending_product_view");
+        if (pendingView) {
+          try {
+            const { product_id, session_id } = JSON.parse(pendingView);
+            if (product_id === product.id) {
+              // Update the view record with user_id
+              await supabase
+                .from("product_views")
+                .update({ user_id: currentUser.id })
+                .eq("session_id", session_id)
+                .eq("product_id", product_id)
+                .is("user_id", null);
+              
+              localStorage.removeItem("pending_product_view");
+            }
+          } catch (e) {
+            console.error("Error updating pending view:", e);
+          }
+        }
+      }
+    };
+    
+    updatePendingView();
+  }, [currentUser?.id, product?.id]);
 
   // Show login popup after 10 seconds for non-logged users
   useEffect(() => {
@@ -181,24 +232,30 @@ export default function ProductDetail() {
     }
   }, [currentUser, product]);
 
-  // Track view duration on unmount
+  // Track view duration on unmount or page change
   useEffect(() => {
-    return () => {
-      if (product?.id && hasTrackedView.current) {
+    const updateViewDuration = async () => {
+      if (product?.id && viewRecordId.current) {
         const duration = Math.floor((Date.now() - viewStartTime.current) / 1000);
-        // Update view duration (fire and forget)
-        const sessionId = localStorage.getItem("session_id");
-        if (sessionId) {
-          supabase
-            .from("product_views")
-            .update({ view_duration: duration })
-            .eq("product_id", product.id)
-            .eq("session_id", sessionId)
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .then(() => {});
-        }
+        await supabase
+          .from("product_views")
+          .update({ view_duration: duration })
+          .eq("id", viewRecordId.current);
       }
+    };
+
+    // Update on visibility change (user switches tabs)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        updateViewDuration();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      updateViewDuration();
     };
   }, [product?.id]);
 
@@ -423,6 +480,10 @@ export default function ProductDetail() {
                     <span className="ml-2 font-semibold text-primary">{product.min_order_quantity} {product.moq_unit || "Pieces"}</span>
                   </div>
                 )}
+                <div className="px-4 py-2 bg-muted rounded-lg">
+                  <span className="text-sm text-muted-foreground">Views:</span>
+                  <span className="ml-2 font-semibold">{product.view_count || 0}</span>
+                </div>
                 <div className="px-4 py-2 bg-muted rounded-lg">
                   <span className="text-sm text-muted-foreground">Enquiries:</span>
                   <span className="ml-2 font-semibold">{product.enquiry_count || 0}</span>
