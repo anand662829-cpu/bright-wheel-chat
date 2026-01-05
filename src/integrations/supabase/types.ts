@@ -109,6 +109,84 @@ export type Database = {
           },
         ]
       }
+      buyer_intent_signals: {
+        Row: {
+          created_at: string | null
+          id: string
+          session_id: string
+          signal_data: Json | null
+          signal_type: string
+          user_id: string | null
+          weight: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          session_id: string
+          signal_data?: Json | null
+          signal_type: string
+          user_id?: string | null
+          weight?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          session_id?: string
+          signal_data?: Json | null
+          signal_type?: string
+          user_id?: string | null
+          weight?: number | null
+        }
+        Relationships: []
+      }
+      buyer_intent_snapshots: {
+        Row: {
+          category_interests: Json | null
+          created_at: string | null
+          decay_factor: number | null
+          id: string
+          intent_score: number | null
+          intent_stage: string | null
+          last_signal_at: string | null
+          product_interests: Json | null
+          search_patterns: Json | null
+          session_id: string | null
+          signals_count: number | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          category_interests?: Json | null
+          created_at?: string | null
+          decay_factor?: number | null
+          id?: string
+          intent_score?: number | null
+          intent_stage?: string | null
+          last_signal_at?: string | null
+          product_interests?: Json | null
+          search_patterns?: Json | null
+          session_id?: string | null
+          signals_count?: number | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          category_interests?: Json | null
+          created_at?: string | null
+          decay_factor?: number | null
+          id?: string
+          intent_score?: number | null
+          intent_stage?: string | null
+          last_signal_at?: string | null
+          product_interests?: Json | null
+          search_patterns?: Json | null
+          session_id?: string | null
+          signals_count?: number | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string | null
@@ -749,24 +827,35 @@ export type Database = {
           approved_by: string | null
           avg_response_time: number | null
           banner_url: string | null
+          brand_names: string[] | null
+          business_category: string | null
           business_name: string
           business_type: string | null
+          certifications: string[] | null
           city: string | null
           converted_leads: number | null
           country: string | null
           created_at: string | null
           description: string | null
+          email: string | null
           employee_count: string | null
           established_year: number | null
+          export_countries: string[] | null
           gst_number: string | null
           id: string
           leads_reset_at: string | null
           leads_used_this_month: number | null
           logo_url: string | null
+          manufacturing_capacity: string | null
+          niches: string[] | null
           pan_number: string | null
+          payment_modes: string[] | null
+          phone: string | null
           pincode: string | null
+          quality_standards: string[] | null
           rejection_reason: string | null
           response_rate: number | null
+          social_links: Json | null
           state: string | null
           status: Database["public"]["Enums"]["seller_status"] | null
           subscription_ends_at: string | null
@@ -781,6 +870,7 @@ export type Database = {
             | null
           verified_at: string | null
           website: string | null
+          whatsapp: string | null
         }
         Insert: {
           address?: string | null
@@ -789,24 +879,35 @@ export type Database = {
           approved_by?: string | null
           avg_response_time?: number | null
           banner_url?: string | null
+          brand_names?: string[] | null
+          business_category?: string | null
           business_name: string
           business_type?: string | null
+          certifications?: string[] | null
           city?: string | null
           converted_leads?: number | null
           country?: string | null
           created_at?: string | null
           description?: string | null
+          email?: string | null
           employee_count?: string | null
           established_year?: number | null
+          export_countries?: string[] | null
           gst_number?: string | null
           id?: string
           leads_reset_at?: string | null
           leads_used_this_month?: number | null
           logo_url?: string | null
+          manufacturing_capacity?: string | null
+          niches?: string[] | null
           pan_number?: string | null
+          payment_modes?: string[] | null
+          phone?: string | null
           pincode?: string | null
+          quality_standards?: string[] | null
           rejection_reason?: string | null
           response_rate?: number | null
+          social_links?: Json | null
           state?: string | null
           status?: Database["public"]["Enums"]["seller_status"] | null
           subscription_ends_at?: string | null
@@ -821,6 +922,7 @@ export type Database = {
             | null
           verified_at?: string | null
           website?: string | null
+          whatsapp?: string | null
         }
         Update: {
           address?: string | null
@@ -829,24 +931,35 @@ export type Database = {
           approved_by?: string | null
           avg_response_time?: number | null
           banner_url?: string | null
+          brand_names?: string[] | null
+          business_category?: string | null
           business_name?: string
           business_type?: string | null
+          certifications?: string[] | null
           city?: string | null
           converted_leads?: number | null
           country?: string | null
           created_at?: string | null
           description?: string | null
+          email?: string | null
           employee_count?: string | null
           established_year?: number | null
+          export_countries?: string[] | null
           gst_number?: string | null
           id?: string
           leads_reset_at?: string | null
           leads_used_this_month?: number | null
           logo_url?: string | null
+          manufacturing_capacity?: string | null
+          niches?: string[] | null
           pan_number?: string | null
+          payment_modes?: string[] | null
+          phone?: string | null
           pincode?: string | null
+          quality_standards?: string[] | null
           rejection_reason?: string | null
           response_rate?: number | null
+          social_links?: Json | null
           state?: string | null
           status?: Database["public"]["Enums"]["seller_status"] | null
           subscription_ends_at?: string | null
@@ -861,6 +974,7 @@ export type Database = {
             | null
           verified_at?: string | null
           website?: string | null
+          whatsapp?: string | null
         }
         Relationships: [
           {
@@ -1053,6 +1167,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calculate_buyer_intent: {
+        Args: { p_session_id: string; p_user_id: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["user_role"]

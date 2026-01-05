@@ -288,6 +288,17 @@ const PlatformSettings = () => {
                   onCheckedChange={(checked) => handleToggle("require_email_verification", checked, "Require email verification")}
                 />
               </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium">Enable Viewer Data for Sellers</p>
+                  <p className="text-sm text-muted-foreground">Allow sellers to see visitor information for their products</p>
+                </div>
+                <Switch
+                  checked={formValues.enable_viewer_data_for_sellers ?? settings?.enable_viewer_data_for_sellers ?? false}
+                  onCheckedChange={(checked) => handleToggle("enable_viewer_data_for_sellers", checked, "Allow sellers to see product visitor data")}
+                />
+              </div>
             </CardContent>
           </Card>
 

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/components/layouts/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ProductVisitors } from "@/components/ProductVisitors";
 import { TrendingUp, Eye, Users, Star, Package } from "lucide-react";
 
 const SellerAnalytics = () => {
@@ -200,6 +201,11 @@ const SellerAnalytics = () => {
             </div>
           </CardContent>
         </Card>
+
+        {/* Product Visitors Section */}
+        {sellerProfile && (
+          <ProductVisitors sellerId={sellerProfile.id} />
+        )}
       </div>
     </DashboardLayout>
   );

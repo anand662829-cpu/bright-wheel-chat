@@ -143,6 +143,37 @@ export default function ProductDetail() {
     },
   });
 
+  // Listen for auth changes to update pending views
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session?.user && product?.id) {
+        const pendingView = localStorage.getItem("pending_product_view");
+        if (pendingView) {
+          try {
+            const { product_id, session_id } = JSON.parse(pendingView);
+            if (product_id === product.id) {
+              // Update the view record with user_id
+              await supabase
+                .from("product_views")
+                .update({ user_id: session.user.id })
+                .eq("session_id", session_id)
+                .eq("product_id", product_id)
+                .is("user_id", null);
+              
+              localStorage.removeItem("pending_product_view");
+              setLoginPromptOpen(false);
+              refetchUser();
+            }
+          } catch (e) {
+            console.error("Error updating pending view on auth change:", e);
+          }
+        }
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [product?.id, refetchUser]);
+
   // Check if current user is the seller of this product
   const isOwnProduct = currentUser?.id && product?.seller_profiles?.user_id === currentUser.id;
 
@@ -798,11 +829,12 @@ export default function ProductDetail() {
         )}
       </div>
 
-      {/* Login Prompt Dialog */}
+      {/* Login Prompt Dialog - preventClose after 10s trigger */}
       <LoginPromptDialog 
         open={loginPromptOpen} 
         onOpenChange={setLoginPromptOpen}
         productName={product?.name}
+        preventClose={true}
       />
     </MarketplaceLayout>
   );
