@@ -19,9 +19,10 @@ interface LoginPromptDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   productName?: string;
+  preventClose?: boolean; // When true, hides X icon and prevents closing
 }
 
-export function LoginPromptDialog({ open, onOpenChange, productName }: LoginPromptDialogProps) {
+export function LoginPromptDialog({ open, onOpenChange, productName, preventClose = false }: LoginPromptDialogProps) {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
@@ -76,8 +77,8 @@ export function LoginPromptDialog({ open, onOpenChange, productName }: LoginProm
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={preventClose ? undefined : onOpenChange}>
+      <DialogContent className="sm:max-w-md" hideCloseButton={preventClose}>
         <DialogHeader className="text-center">
           <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-4">
             <Sparkles className="h-6 w-6 text-primary" />

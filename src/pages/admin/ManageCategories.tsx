@@ -2,15 +2,17 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/components/layouts/DashboardLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Edit, Trash2 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Plus, Edit, Trash2, ChevronRight, FolderTree, Tag } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const ManageCategories = () => {
@@ -123,7 +125,7 @@ const ManageCategories = () => {
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Manage Categories</h1>
-            <p className="text-muted-foreground">Create and manage product categories</p>
+            <p className="text-muted-foreground">Create and manage product categories and niches</p>
           </div>
           <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setEditingCategory(null); resetForm(); } }}>
             <DialogTrigger asChild>
@@ -150,7 +152,7 @@ const ManageCategories = () => {
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 />
                 <Input
-                  placeholder="Icon (e.g., Package, Cpu)"
+                  placeholder="Icon (e.g., Package, Cpu, Factory)"
                   value={formData.icon}
                   onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
                 />
@@ -162,7 +164,7 @@ const ManageCategories = () => {
                     <SelectValue placeholder="Parent Category (optional)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">None (Top Level)</SelectItem>
+                    <SelectItem value="">None (Top Level Category)</SelectItem>
                     {parentCategories.map((cat) => (
                       <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                     ))}
@@ -186,56 +188,188 @@ const ManageCategories = () => {
           </Dialog>
         </div>
 
-        <Card>
-          <CardContent className="pt-6">
-            {isLoading ? (
-              <div className="text-center py-8">Loading...</div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Slug</TableHead>
-                    <TableHead>Parent</TableHead>
-                    <TableHead>Level</TableHead>
-                    <TableHead>Active</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {categories?.map((category) => (
-                    <TableRow key={category.id}>
-                      <TableCell className="font-medium">{category.name}</TableCell>
-                      <TableCell className="text-muted-foreground">{category.slug}</TableCell>
-                      <TableCell>{category.parent?.name || "-"}</TableCell>
-                      <TableCell>{category.level}</TableCell>
-                      <TableCell>
-                        <Switch
-                          checked={category.is_active}
-                          onCheckedChange={(checked) => toggleActive.mutate({ id: category.id, is_active: checked })}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline" onClick={() => openEditDialog(category)}>
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            onClick={() => deleteMutation.mutate(category.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
+        <Tabs defaultValue="all">
+          <TabsList>
+            <TabsTrigger value="all" className="gap-2">
+              <FolderTree className="h-4 w-4" /> All Categories
+            </TabsTrigger>
+            <TabsTrigger value="parent" className="gap-2">
+              <Tag className="h-4 w-4" /> Parent Categories
+            </TabsTrigger>
+            <TabsTrigger value="niches" className="gap-2">
+              <ChevronRight className="h-4 w-4" /> Niches / Subcategories
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="all">
+            <Card>
+              <CardHeader>
+                <CardTitle>All Categories</CardTitle>
+                <CardDescription>Complete list of all categories and subcategories</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <div className="text-center py-8">Loading...</div>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Slug</TableHead>
+                        <TableHead>Parent</TableHead>
+                        <TableHead>Level</TableHead>
+                        <TableHead>Active</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {categories?.map((category) => (
+                        <TableRow key={category.id}>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-2">
+                              {category.level === 2 && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+                              {category.name}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{category.slug}</TableCell>
+                          <TableCell>
+                            {category.parent?.name ? (
+                              <Badge variant="outline">{category.parent.name}</Badge>
+                            ) : "-"}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={category.level === 1 ? "default" : "secondary"}>
+                              Level {category.level}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Switch
+                              checked={category.is_active}
+                              onCheckedChange={(checked) => toggleActive.mutate({ id: category.id, is_active: checked })}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              <Button size="sm" variant="outline" onClick={() => openEditDialog(category)}>
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => deleteMutation.mutate(category.id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="parent">
+            <Card>
+              <CardHeader>
+                <CardTitle>Parent Categories</CardTitle>
+                <CardDescription>Top-level categories for product organization</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {parentCategories.map((category) => {
+                    const subcategories = categories?.filter(c => c.parent_id === category.id) || [];
+                    return (
+                      <Card key={category.id} className="border">
+                        <CardHeader className="pb-2">
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="text-lg">{category.name}</CardTitle>
+                            <div className="flex gap-1">
+                              <Button size="sm" variant="ghost" onClick={() => openEditDialog(category)}>
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                          <p className="text-sm text-muted-foreground">{category.slug}</p>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="text-sm text-muted-foreground mb-2">
+                            {subcategories.length} subcategories
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {subcategories.slice(0, 5).map(sub => (
+                              <Badge key={sub.id} variant="secondary" className="text-xs">
+                                {sub.name}
+                              </Badge>
+                            ))}
+                            {subcategories.length > 5 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{subcategories.length - 5} more
+                              </Badge>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="niches">
+            <Card>
+              <CardHeader>
+                <CardTitle>Niches / Subcategories</CardTitle>
+                <CardDescription>Specialized subcategories within parent categories</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Niche Name</TableHead>
+                      <TableHead>Parent Category</TableHead>
+                      <TableHead>Active</TableHead>
+                      <TableHead>Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {categories?.filter(c => c.level === 2).map((category) => (
+                      <TableRow key={category.id}>
+                        <TableCell className="font-medium">{category.name}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{category.parent?.name || "-"}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Switch
+                            checked={category.is_active}
+                            onCheckedChange={(checked) => toggleActive.mutate({ id: category.id, is_active: checked })}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button size="sm" variant="outline" onClick={() => openEditDialog(category)}>
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => deleteMutation.mutate(category.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </DashboardLayout>
   );
