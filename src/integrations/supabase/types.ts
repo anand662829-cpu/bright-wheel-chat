@@ -855,6 +855,7 @@ export type Database = {
           quality_standards: string[] | null
           rejection_reason: string | null
           response_rate: number | null
+          slug: string | null
           social_links: Json | null
           state: string | null
           status: Database["public"]["Enums"]["seller_status"] | null
@@ -907,6 +908,7 @@ export type Database = {
           quality_standards?: string[] | null
           rejection_reason?: string | null
           response_rate?: number | null
+          slug?: string | null
           social_links?: Json | null
           state?: string | null
           status?: Database["public"]["Enums"]["seller_status"] | null
@@ -959,6 +961,7 @@ export type Database = {
           quality_standards?: string[] | null
           rejection_reason?: string | null
           response_rate?: number | null
+          slug?: string | null
           social_links?: Json | null
           state?: string | null
           status?: Database["public"]["Enums"]["seller_status"] | null
