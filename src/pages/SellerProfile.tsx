@@ -34,58 +34,76 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 export default function SellerProfile() {
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("products");
 
-  // Fetch seller profile
+  // Fetch seller profile - try both slug and id
   const { data: seller, isLoading: sellerLoading } = useQuery({
-    queryKey: ["seller-profile", id],
+    queryKey: ["seller-profile", slug],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // First try to find by slug
+      let { data, error } = await supabase
         .from("seller_profiles")
         .select(`
           *,
           subscription_plans(name, tier)
         `)
-        .eq("id", id)
+        .eq("slug", slug)
         .maybeSingle();
+      
+      // If not found by slug, try by id
+      if (!data && slug) {
+        const result = await supabase
+          .from("seller_profiles")
+          .select(`
+            *,
+            subscription_plans(name, tier)
+          `)
+          .eq("id", slug)
+          .maybeSingle();
+        data = result.data;
+        error = result.error;
+      }
+      
       if (error) throw error;
       return data;
     },
-    enabled: !!id,
+    enabled: !!slug,
   });
+
+  const sellerId = seller?.id;
 
   // Fetch seller products
   const { data: products } = useQuery({
-    queryKey: ["seller-products", id],
+    queryKey: ["seller-products", sellerId],
     queryFn: async () => {
       const { data } = await supabase
         .from("products")
         .select("*, categories(name)")
-        .eq("seller_id", id)
+        .eq("seller_id", sellerId)
         .eq("is_active", true)
         .order("created_at", { ascending: false });
       return data || [];
     },
-    enabled: !!id,
+    enabled: !!sellerId,
   });
 
   // Fetch reviews
   const { data: reviews } = useQuery({
-    queryKey: ["seller-reviews", id],
+    queryKey: ["seller-reviews", sellerId],
     queryFn: async () => {
       const { data } = await supabase
         .from("reviews")
         .select("*, profiles!reviews_buyer_id_fkey(full_name, avatar_url)")
-        .eq("seller_id", id)
+        .eq("seller_id", sellerId)
         .eq("is_visible", true)
         .order("created_at", { ascending: false })
         .limit(20);
       return data || [];
     },
-    enabled: !!id,
+    enabled: !!sellerId,
   });
 
   // Get current user
@@ -107,18 +125,18 @@ export default function SellerProfile() {
 
   // Check if saved
   const { data: isSaved } = useQuery({
-    queryKey: ["saved-seller", id, currentUser?.id],
+    queryKey: ["saved-seller", sellerId, currentUser?.id],
     queryFn: async () => {
       if (!currentUser) return false;
       const { data } = await supabase
         .from("saved_suppliers")
         .select("id")
         .eq("buyer_id", currentUser.id)
-        .eq("seller_id", id)
+        .eq("seller_id", sellerId)
         .maybeSingle();
       return !!data;
     },
-    enabled: !!currentUser && !!id,
+    enabled: !!currentUser && !!sellerId,
   });
 
   // Save/unsave seller
@@ -131,15 +149,15 @@ export default function SellerProfile() {
           .from("saved_suppliers")
           .delete()
           .eq("buyer_id", currentUser.id)
-          .eq("seller_id", id);
+          .eq("seller_id", sellerId);
       } else {
         await supabase
           .from("saved_suppliers")
-          .insert({ buyer_id: currentUser.id, seller_id: id });
+          .insert({ buyer_id: currentUser.id, seller_id: sellerId });
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["saved-seller", id] });
+      queryClient.invalidateQueries({ queryKey: ["saved-seller", sellerId] });
       toast({ title: isSaved ? "Removed from saved suppliers" : "Added to saved suppliers" });
     },
     onError: (error: any) => {
@@ -539,8 +557,8 @@ export default function SellerProfile() {
 
               {/* Review Form - Only for logged-in buyers */}
               <div>
-                {isBuyer && id ? (
-                  <ReviewForm sellerId={id} />
+                {isBuyer && sellerId ? (
+                  <ReviewForm sellerId={sellerId} />
                 ) : currentUser ? (
                   <Card>
                     <CardContent className="py-8 text-center">

@@ -9,12 +9,14 @@ import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search as SearchIcon, MapPin, Building2, Shield, Package, IndianRupee, Filter, X } from "lucide-react";
+import { Search as SearchIcon, MapPin, Building2, Shield, Package, IndianRupee, Filter, X, ChevronRight } from "lucide-react";
+import { useIntentTracking } from "@/hooks/useIntentTracking";
 
 export default function Search() {
   const [searchParams] = useSearchParams();
   const { slug } = useParams<{ slug: string }>();
   const query = searchParams.get("q") || "";
+  const { trackSearch } = useIntentTracking();
   
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -26,6 +28,14 @@ export default function Search() {
   const [sortBy, setSortBy] = useState("newest");
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
   const [locations, setLocations] = useState<string[]>([]);
+  const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
+
+  // Track search query
+  useEffect(() => {
+    if (query) {
+      trackSearch(query, selectedCategory !== "all" ? selectedCategory : undefined);
+    }
+  }, [query, selectedCategory, trackSearch]);
 
   // Fetch category by slug if navigating from /category/:slug
   useEffect(() => {
@@ -143,22 +153,63 @@ export default function Search() {
                 </div>
 
                 <div className="space-y-6">
-                  {/* Category Filter */}
+                {/* Category Filter with Subcategories */}
                   <div>
                     <label className="text-sm font-medium mb-2 block">Category</label>
-                    <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="All Categories" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Categories</SelectItem>
-                        {categories.map((cat) => (
-                          <SelectItem key={cat.id} value={cat.id}>
-                            {cat.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="space-y-1 max-h-64 overflow-y-auto">
+                      <button
+                        onClick={() => setSelectedCategory("all")}
+                        className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors ${
+                          selectedCategory === "all" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                        }`}
+                      >
+                        All Categories
+                      </button>
+                      {categories.filter(c => c.level === 1).map((parent) => {
+                        const subCats = categories.filter(c => c.parent_id === parent.id);
+                        const isExpanded = expandedCategories.includes(parent.id);
+                        
+                        return (
+                          <div key={parent.id}>
+                            <button
+                              onClick={() => {
+                                setSelectedCategory(parent.id);
+                                if (subCats.length > 0) {
+                                  setExpandedCategories(prev => 
+                                    prev.includes(parent.id) 
+                                      ? prev.filter(id => id !== parent.id)
+                                      : [...prev, parent.id]
+                                  );
+                                }
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors flex items-center justify-between ${
+                                selectedCategory === parent.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                              }`}
+                            >
+                              <span>{parent.name}</span>
+                              {subCats.length > 0 && (
+                                <ChevronRight className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-90" : ""}`} />
+                              )}
+                            </button>
+                            {isExpanded && subCats.length > 0 && (
+                              <div className="ml-4 border-l pl-2 space-y-1 mt-1">
+                                {subCats.map((sub) => (
+                                  <button
+                                    key={sub.id}
+                                    onClick={() => setSelectedCategory(sub.id)}
+                                    className={`w-full text-left px-3 py-1.5 rounded-md text-sm transition-colors ${
+                                      selectedCategory === sub.id ? "bg-primary text-primary-foreground" : "hover:bg-muted text-muted-foreground"
+                                    }`}
+                                  >
+                                    {sub.name}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   {/* Price Range */}
@@ -315,7 +366,7 @@ export default function Search() {
                           {product.seller_profiles && (
                             <div className="flex items-center gap-2 mt-2">
                               <Link
-                                to={`/seller/${product.seller_profiles.id}`}
+                                to={`/seller/${product.seller_profiles.slug || product.seller_profiles.id}`}
                                 className="text-sm text-accent hover:underline"
                               >
                                 {product.seller_profiles.business_name}

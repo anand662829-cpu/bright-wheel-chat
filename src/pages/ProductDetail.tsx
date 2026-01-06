@@ -45,7 +45,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 export default function ProductDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const { toast } = useToast();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
@@ -64,7 +64,7 @@ export default function ProductDetail() {
 
   // Fetch product - try both slug and id
   const { data: product, isLoading: productLoading } = useQuery({
-    queryKey: ["product", id],
+    queryKey: ["product", slug],
     queryFn: async () => {
       // First try to find by slug
       let { data, error } = await supabase
@@ -75,15 +75,15 @@ export default function ProductDetail() {
             id, business_name, city, state, logo_url, banner_url,
             verification_status, trust_score, response_rate, 
             avg_response_time, description, established_year,
-            business_type, employee_count, annual_turnover, address, website, user_id
+            business_type, employee_count, annual_turnover, address, website, user_id, slug
           ),
           categories(id, name, slug)
         `)
-        .eq("slug", id)
+        .eq("slug", slug)
         .maybeSingle();
       
       // If not found by slug, try by id
-      if (!data && id) {
+      if (!data && slug) {
         const result = await supabase
           .from("products")
           .select(`
@@ -92,11 +92,11 @@ export default function ProductDetail() {
               id, business_name, city, state, logo_url, banner_url,
               verification_status, trust_score, response_rate, 
               avg_response_time, description, established_year,
-              business_type, employee_count, annual_turnover, address, website, user_id
+              business_type, employee_count, annual_turnover, address, website, user_id, slug
             ),
             categories(id, name, slug)
           `)
-          .eq("id", id)
+          .eq("id", slug)
           .maybeSingle();
         data = result.data;
         error = result.error;
@@ -105,7 +105,7 @@ export default function ProductDetail() {
       if (error) throw error;
       return data;
     },
-    enabled: !!id,
+    enabled: !!slug,
   });
 
   // Fetch related products

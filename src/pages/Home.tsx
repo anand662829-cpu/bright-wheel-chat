@@ -362,7 +362,7 @@ export default function Home() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {topSellers.map((seller) => (
-                <Link key={seller.id} to={`/seller/${seller.id}`}>
+                <Link key={seller.id} to={`/seller/${seller.slug || seller.id}`}>
                   <Card className="card-hover h-full group">
                     <CardContent className="p-6">
                       <div className="flex items-start gap-4">
