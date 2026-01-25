@@ -279,63 +279,179 @@ export type Database = {
           },
         ]
       }
+      lead_routing_config: {
+        Row: {
+          category_id: string | null
+          created_at: string | null
+          escalation_delay_hours: number | null
+          id: string
+          max_routing_attempts: number | null
+          priority_boost_for_premium: boolean | null
+          response_timeout_hours: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string | null
+          escalation_delay_hours?: number | null
+          id?: string
+          max_routing_attempts?: number | null
+          priority_boost_for_premium?: boolean | null
+          response_timeout_hours?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string | null
+          escalation_delay_hours?: number | null
+          id?: string
+          max_routing_attempts?: number | null
+          priority_boost_for_premium?: boolean | null
+          response_timeout_hours?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_routing_config_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_routing_history: {
+        Row: {
+          assigned_at: string | null
+          created_at: string | null
+          id: string
+          lead_id: string
+          notes: string | null
+          response_at: string | null
+          seller_id: string
+          status: string | null
+          timeout_at: string | null
+        }
+        Insert: {
+          assigned_at?: string | null
+          created_at?: string | null
+          id?: string
+          lead_id: string
+          notes?: string | null
+          response_at?: string | null
+          seller_id: string
+          status?: string | null
+          timeout_at?: string | null
+        }
+        Update: {
+          assigned_at?: string | null
+          created_at?: string | null
+          id?: string
+          lead_id?: string
+          notes?: string | null
+          response_at?: string | null
+          seller_id?: string
+          status?: string | null
+          timeout_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_routing_history_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_routing_history_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leads: {
         Row: {
           assigned_agent_id: string | null
+          auto_expired_at: string | null
           buyer_id: string
           contacted_at: string | null
           converted_at: string | null
           created_at: string | null
+          current_seller_assigned_at: string | null
+          escalation_level: number | null
           expires_at: string | null
           id: string
           is_paid: boolean | null
           lead_score: number | null
           message: string | null
           notes: string | null
+          previous_sellers: Json | null
+          priority_score: number | null
           product_id: string | null
           quantity: number | null
           quantity_unit: string | null
           requirement_id: string | null
+          response_deadline: string | null
+          routing_attempts: number | null
+          routing_status: string | null
           seller_id: string
           status: Database["public"]["Enums"]["lead_status"] | null
           updated_at: string | null
         }
         Insert: {
           assigned_agent_id?: string | null
+          auto_expired_at?: string | null
           buyer_id: string
           contacted_at?: string | null
           converted_at?: string | null
           created_at?: string | null
+          current_seller_assigned_at?: string | null
+          escalation_level?: number | null
           expires_at?: string | null
           id?: string
           is_paid?: boolean | null
           lead_score?: number | null
           message?: string | null
           notes?: string | null
+          previous_sellers?: Json | null
+          priority_score?: number | null
           product_id?: string | null
           quantity?: number | null
           quantity_unit?: string | null
           requirement_id?: string | null
+          response_deadline?: string | null
+          routing_attempts?: number | null
+          routing_status?: string | null
           seller_id: string
           status?: Database["public"]["Enums"]["lead_status"] | null
           updated_at?: string | null
         }
         Update: {
           assigned_agent_id?: string | null
+          auto_expired_at?: string | null
           buyer_id?: string
           contacted_at?: string | null
           converted_at?: string | null
           created_at?: string | null
+          current_seller_assigned_at?: string | null
+          escalation_level?: number | null
           expires_at?: string | null
           id?: string
           is_paid?: boolean | null
           lead_score?: number | null
           message?: string | null
           notes?: string | null
+          previous_sellers?: Json | null
+          priority_score?: number | null
           product_id?: string | null
           quantity?: number | null
           quantity_unit?: string | null
           requirement_id?: string | null
+          response_deadline?: string | null
+          routing_attempts?: number | null
+          routing_status?: string | null
           seller_id?: string
           status?: Database["public"]["Enums"]["lead_status"] | null
           updated_at?: string | null
@@ -819,6 +935,95 @@ export type Database = {
           },
         ]
       }
+      search_ranking_config: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          factor_name: string
+          id: string
+          is_active: boolean | null
+          updated_at: string | null
+          weight: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          factor_name: string
+          id?: string
+          is_active?: boolean | null
+          updated_at?: string | null
+          weight?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          factor_name?: string
+          id?: string
+          is_active?: boolean | null
+          updated_at?: string | null
+          weight?: number | null
+        }
+        Relationships: []
+      }
+      seller_availability: {
+        Row: {
+          auto_response_enabled: boolean | null
+          available_from: string | null
+          available_to: string | null
+          created_at: string | null
+          id: string
+          is_available: boolean | null
+          last_lead_received_at: string | null
+          leads_received_today: number | null
+          max_leads_per_day: number | null
+          seller_id: string
+          timezone: string | null
+          updated_at: string | null
+          vacation_mode: boolean | null
+          vacation_until: string | null
+        }
+        Insert: {
+          auto_response_enabled?: boolean | null
+          available_from?: string | null
+          available_to?: string | null
+          created_at?: string | null
+          id?: string
+          is_available?: boolean | null
+          last_lead_received_at?: string | null
+          leads_received_today?: number | null
+          max_leads_per_day?: number | null
+          seller_id: string
+          timezone?: string | null
+          updated_at?: string | null
+          vacation_mode?: boolean | null
+          vacation_until?: string | null
+        }
+        Update: {
+          auto_response_enabled?: boolean | null
+          available_from?: string | null
+          available_to?: string | null
+          created_at?: string | null
+          id?: string
+          is_available?: boolean | null
+          last_lead_received_at?: string | null
+          leads_received_today?: number | null
+          max_leads_per_day?: number | null
+          seller_id?: string
+          timezone?: string | null
+          updated_at?: string | null
+          vacation_mode?: boolean | null
+          vacation_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_availability_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: true
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seller_profiles: {
         Row: {
           address: string | null
@@ -1174,6 +1379,15 @@ export type Database = {
         Args: { p_session_id: string; p_user_id: string }
         Returns: Json
       }
+      calculate_search_rank: {
+        Args: {
+          p_buyer_id?: string
+          p_product_id: string
+          p_search_query?: string
+        }
+        Returns: number
+      }
+      check_lead_timeouts: { Args: never; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["user_role"]
@@ -1183,6 +1397,7 @@ export type Database = {
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_seller: { Args: { _user_id: string }; Returns: boolean }
+      route_lead_to_seller: { Args: { p_lead_id: string }; Returns: Json }
     }
     Enums: {
       lead_status:
