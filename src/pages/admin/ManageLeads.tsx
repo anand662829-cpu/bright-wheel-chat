@@ -1,16 +1,26 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/components/layouts/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Eye, Phone, MessageSquare, RefreshCw, Download, Filter } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+import { LeadsFunnel } from "@/components/dashboard/LeadsFunnel";
 
 const ManageLeads = () => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedLead, setSelectedLead] = useState<any>(null);
 
   const { data: leads, isLoading } = useQuery({
     queryKey: ["admin-leads", statusFilter],
@@ -19,18 +29,59 @@ const ManageLeads = () => {
         .from("leads")
         .select(`
           *,
-          buyer:profiles!leads_buyer_id_fkey(full_name, email),
-          seller_profiles(business_name),
-          products(name)
+          buyer:profiles!leads_buyer_id_fkey(full_name, email, phone),
+          seller_profiles(business_name, phone, email),
+          products(name, images)
         `)
         .order("created_at", { ascending: false });
       
       if (statusFilter !== "all") {
-        query = query.eq("status", statusFilter as "new" | "contacted" | "interested" | "converted" | "lost" | "expired");
+        query = query.eq("status", statusFilter as any);
       }
       
       const { data } = await query.limit(100);
       return data || [];
+    },
+  });
+
+  const filteredLeads = leads?.filter((lead: any) => {
+    if (!searchQuery) return true;
+    const search = searchQuery.toLowerCase();
+    return (
+      lead.buyer?.full_name?.toLowerCase().includes(search) ||
+      lead.buyer?.email?.toLowerCase().includes(search) ||
+      lead.seller_profiles?.business_name?.toLowerCase().includes(search) ||
+      lead.products?.name?.toLowerCase().includes(search)
+    );
+  }) || [];
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase
+        .from("leads")
+        .update({ status: status as any })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-leads"] });
+      toast({ title: "Lead status updated" });
+    },
+  });
+
+  const reroute = useMutation({
+    mutationFn: async (leadId: string) => {
+      const { data, error } = await supabase.rpc("route_lead_to_seller", { p_lead_id: leadId });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["admin-leads"] });
+      if (data.success) {
+        toast({ title: "Lead Rerouted", description: `Assigned to ${data.business_name}` });
+      } else {
+        toast({ title: "Reroute Failed", description: data.error, variant: "destructive" });
+      }
     },
   });
 
@@ -56,40 +107,92 @@ const ManageLeads = () => {
     },
   });
 
+  const funnelStages = [
+    { name: "New", count: stats?.new || 0, color: "#3b82f6" },
+    { name: "Contacted", count: stats?.contacted || 0, color: "#f59e0b" },
+    { name: "Interested", count: stats?.interested || 0, color: "#10b981" },
+    { name: "Converted", count: stats?.converted || 0, color: "#8b5cf6" },
+    { name: "Lost", count: stats?.lost || 0, color: "#6b7280" },
+  ];
+
+  const exportLeads = () => {
+    const csv = [
+      ["Date", "Buyer", "Email", "Phone", "Seller", "Product", "Status", "Message"].join(","),
+      ...filteredLeads.map((lead: any) => [
+        format(new Date(lead.created_at || ""), "yyyy-MM-dd"),
+        lead.buyer?.full_name || "",
+        lead.buyer?.email || "",
+        lead.buyer?.phone || "",
+        lead.seller_profiles?.business_name || "",
+        lead.products?.name || "",
+        lead.status || "",
+        `"${(lead.message || "").replace(/"/g, '""')}"`,
+      ].join(","))
+    ].join("\n");
+
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `leads-${format(new Date(), "yyyy-MM-dd")}.csv`;
+    a.click();
+  };
+
   return (
     <DashboardLayout role="admin">
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Manage Leads</h1>
-          <p className="text-muted-foreground">Monitor all platform leads and enquiries</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Manage Leads</h1>
+            <p className="text-muted-foreground">Monitor and manage all platform leads</p>
+          </div>
+          <Button variant="outline" onClick={exportLeads}>
+            <Download className="h-4 w-4 mr-2" /> Export CSV
+          </Button>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-          {["new", "contacted", "interested", "converted", "lost", "expired"].map((status) => (
-            <Card key={status} className="cursor-pointer" onClick={() => setStatusFilter(status)}>
-              <CardContent className="pt-4">
-                <div className="text-2xl font-bold">{stats?.[status] || 0}</div>
-                <p className="text-sm text-muted-foreground capitalize">{status}</p>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <div className="lg:col-span-3">
+            <div className="grid grid-cols-2 md:grid-cols-6 gap-3 mb-4">
+              {["new", "contacted", "interested", "converted", "lost", "expired"].map((status) => (
+                <Card 
+                  key={status} 
+                  className={`cursor-pointer transition-all ${statusFilter === status ? "ring-2 ring-primary" : ""}`}
+                  onClick={() => setStatusFilter(status)}
+                >
+                  <CardContent className="p-3 text-center">
+                    <div className="text-xl font-bold">{stats?.[status] || 0}</div>
+                    <p className="text-xs text-muted-foreground capitalize">{status}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+          <LeadsFunnel stages={funnelStages} totalLeads={leads?.length || 0} />
         </div>
 
         <Card>
           <CardHeader>
-            <div className="flex gap-4">
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search leads..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Filter by status" />
+                  <Filter className="h-4 w-4 mr-2" />
+                  <SelectValue placeholder="Filter" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="new">New</SelectItem>
-                  <SelectItem value="contacted">Contacted</SelectItem>
-                  <SelectItem value="interested">Interested</SelectItem>
-                  <SelectItem value="converted">Converted</SelectItem>
-                  <SelectItem value="lost">Lost</SelectItem>
-                  <SelectItem value="expired">Expired</SelectItem>
+                  {Object.keys(statusColors).map((status) => (
+                    <SelectItem key={status} value={status}>{status.charAt(0).toUpperCase() + status.slice(1)}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -105,27 +208,118 @@ const ManageLeads = () => {
                     <TableHead>Buyer</TableHead>
                     <TableHead>Seller</TableHead>
                     <TableHead>Product</TableHead>
-                    <TableHead>Message</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Routing</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {leads?.map((lead: any) => (
+                  {filteredLeads.map((lead: any) => (
                     <TableRow key={lead.id}>
                       <TableCell className="text-sm">
-                        {new Date(lead.created_at || "").toLocaleDateString()}
+                        {format(new Date(lead.created_at || ""), "MMM d, yyyy")}
                       </TableCell>
                       <TableCell>
                         <div>
                           <div className="font-medium">{lead.buyer?.full_name || "N/A"}</div>
-                          <div className="text-sm text-muted-foreground">{lead.buyer?.email}</div>
+                          <div className="text-xs text-muted-foreground">{lead.buyer?.email}</div>
                         </div>
                       </TableCell>
-                      <TableCell>{lead.seller_profiles?.business_name}</TableCell>
-                      <TableCell>{lead.products?.name || "N/A"}</TableCell>
-                      <TableCell className="max-w-xs truncate">{lead.message || "-"}</TableCell>
                       <TableCell>
-                        <Badge className={statusColors[lead.status || "new"]}>{lead.status}</Badge>
+                        <div>
+                          <div className="font-medium">{lead.seller_profiles?.business_name}</div>
+                          <div className="text-xs text-muted-foreground">{lead.seller_profiles?.phone}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {lead.products?.images?.[0] && (
+                            <img src={lead.products.images[0]} alt="" className="w-8 h-8 rounded object-cover" />
+                          )}
+                          <span className="text-sm">{lead.products?.name || "N/A"}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Select
+                          value={lead.status || "new"}
+                          onValueChange={(value) => updateStatus.mutate({ id: lead.id, status: value })}
+                        >
+                          <SelectTrigger className="w-32 h-8">
+                            <Badge className={statusColors[lead.status || "new"]}>{lead.status}</Badge>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.keys(statusColors).map((status) => (
+                              <SelectItem key={status} value={status}>{status.charAt(0).toUpperCase() + status.slice(1)}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-xs">
+                          <span className="text-muted-foreground">Attempts:</span> {lead.routing_attempts || 0}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button size="sm" variant="ghost" onClick={() => setSelectedLead(lead)}>
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-lg">
+                              <DialogHeader>
+                                <DialogTitle>Lead Details</DialogTitle>
+                              </DialogHeader>
+                              {selectedLead && (
+                                <div className="space-y-4">
+                                  <div className="grid grid-cols-2 gap-4 text-sm">
+                                    <div>
+                                      <p className="text-muted-foreground">Buyer</p>
+                                      <p className="font-medium">{selectedLead.buyer?.full_name}</p>
+                                      <p>{selectedLead.buyer?.email}</p>
+                                      <p>{selectedLead.buyer?.phone}</p>
+                                    </div>
+                                    <div>
+                                      <p className="text-muted-foreground">Seller</p>
+                                      <p className="font-medium">{selectedLead.seller_profiles?.business_name}</p>
+                                      <p>{selectedLead.seller_profiles?.email}</p>
+                                      <p>{selectedLead.seller_profiles?.phone}</p>
+                                    </div>
+                                  </div>
+                                  {selectedLead.message && (
+                                    <div>
+                                      <p className="text-muted-foreground text-sm">Message</p>
+                                      <p className="text-sm bg-muted p-2 rounded">{selectedLead.message}</p>
+                                    </div>
+                                  )}
+                                  <div className="grid grid-cols-3 gap-2 text-sm">
+                                    <div>
+                                      <p className="text-muted-foreground">Quantity</p>
+                                      <p>{selectedLead.quantity} {selectedLead.quantity_unit}</p>
+                                    </div>
+                                    <div>
+                                      <p className="text-muted-foreground">Lead Score</p>
+                                      <p>{selectedLead.lead_score || 50}</p>
+                                    </div>
+                                    <div>
+                                      <p className="text-muted-foreground">Routing</p>
+                                      <p>{selectedLead.routing_attempts || 0} attempts</p>
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                            </DialogContent>
+                          </Dialog>
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            onClick={() => reroute.mutate(lead.id)}
+                            disabled={reroute.isPending}
+                          >
+                            <RefreshCw className={`h-4 w-4 ${reroute.isPending ? "animate-spin" : ""}`} />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

@@ -1,11 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/components/layouts/DashboardLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Package, Users, TrendingUp, CreditCard, AlertCircle } from "lucide-react";
-import { Link } from "react-router-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle, Sparkles } from "lucide-react";
+import { SellerMetricsCards } from "@/components/dashboard/SellerMetricsCards";
+import { LeadsFunnel } from "@/components/dashboard/LeadsFunnel";
+import { RecentLeadsList } from "@/components/dashboard/RecentLeadsList";
+import { PerformanceChart } from "@/components/dashboard/PerformanceChart";
+import { TopProductsTable } from "@/components/dashboard/TopProductsTable";
+import { QuickActions } from "@/components/dashboard/QuickActions";
+import { format, subDays } from "date-fns";
 
 const SellerDashboard = () => {
   const { data: sellerProfile } = useQuery({
@@ -23,44 +27,129 @@ const SellerDashboard = () => {
   });
 
   const { data: products } = useQuery({
-    queryKey: ["seller-products"],
+    queryKey: ["seller-products-dashboard"],
     queryFn: async () => {
       if (!sellerProfile) return [];
       const { data } = await supabase
         .from("products")
-        .select("*")
-        .eq("seller_id", sellerProfile.id);
+        .select("*, product_views(id)")
+        .eq("seller_id", sellerProfile.id)
+        .order("view_count", { ascending: false });
       return data || [];
     },
     enabled: !!sellerProfile,
   });
 
   const { data: leads } = useQuery({
-    queryKey: ["seller-leads"],
+    queryKey: ["seller-leads-dashboard"],
     queryFn: async () => {
       if (!sellerProfile) return [];
       const { data } = await supabase
         .from("leads")
-        .select("*")
+        .select(`
+          *,
+          buyer:profiles!leads_buyer_id_fkey(full_name, email, phone),
+          products(name)
+        `)
         .eq("seller_id", sellerProfile.id)
         .order("created_at", { ascending: false })
-        .limit(5);
+        .limit(20);
       return data || [];
     },
     enabled: !!sellerProfile,
   });
 
+  const { data: productViews } = useQuery({
+    queryKey: ["seller-product-views"],
+    queryFn: async () => {
+      if (!sellerProfile) return [];
+      const { data } = await supabase
+        .from("product_views")
+        .select("created_at, product_id")
+        .in("product_id", products?.map(p => p.id) || [])
+        .gte("created_at", subDays(new Date(), 30).toISOString());
+      return data || [];
+    },
+    enabled: !!sellerProfile && !!products?.length,
+  });
+
   const isPending = sellerProfile?.status === "pending";
   const isRejected = sellerProfile?.status === "rejected";
+
+  // Calculate metrics
+  const totalProducts = products?.length || 0;
+  const totalLeads = sellerProfile?.total_leads || 0;
+  const leadsThisMonth = sellerProfile?.leads_used_this_month || 0;
+  const leadsLimit = (sellerProfile as any)?.subscription_plans?.leads_per_month || 10;
+  const totalViews = products?.reduce((sum, p) => sum + (p.view_count || 0), 0) || 0;
+  const convertedLeads = leads?.filter(l => l.status === "converted").length || 0;
+  const conversionRate = totalLeads > 0 ? (convertedLeads / totalLeads) * 100 : 0;
+  const responseRate = sellerProfile?.response_rate || 0;
+  const avgResponseTime = sellerProfile?.avg_response_time || 0;
+  const trustScore = sellerProfile?.trust_score || 50;
+
+  // Lead funnel data
+  const funnelStages = [
+    { name: "New", count: leads?.filter(l => l.status === "new").length || 0, color: "#3b82f6" },
+    { name: "Contacted", count: leads?.filter(l => l.status === "contacted").length || 0, color: "#f59e0b" },
+    { name: "Interested", count: leads?.filter(l => l.status === "interested").length || 0, color: "#10b981" },
+    { name: "Converted", count: leads?.filter(l => l.status === "converted").length || 0, color: "#8b5cf6" },
+  ];
+
+  // Performance chart data
+  const performanceData = Array.from({ length: 30 }, (_, i) => {
+    const date = subDays(new Date(), 29 - i);
+    const dateStr = format(date, "yyyy-MM-dd");
+    const views = productViews?.filter(v => format(new Date(v.created_at), "yyyy-MM-dd") === dateStr).length || 0;
+    const dayLeads = leads?.filter(l => format(new Date(l.created_at || ""), "yyyy-MM-dd") === dateStr).length || 0;
+    return {
+      date: format(date, "MMM d"),
+      views,
+      leads: dayLeads,
+      enquiries: dayLeads,
+    };
+  });
+
+  // Top products data
+  const topProducts = products?.slice(0, 5).map(p => ({
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    image: (p.images as string[])?.[0],
+    views: p.view_count || 0,
+    enquiries: p.enquiry_count || 0,
+    conversion_rate: p.view_count ? ((p.enquiry_count || 0) / p.view_count) * 100 : 0,
+    is_active: p.is_active ?? true,
+  })) || [];
+
+  // Recent leads
+  const recentLeads = leads?.slice(0, 5).map(l => ({
+    id: l.id,
+    buyer_name: l.buyer?.full_name || "Unknown",
+    buyer_email: l.buyer?.email,
+    buyer_phone: l.buyer?.phone,
+    product_name: l.products?.name,
+    message: l.message,
+    status: l.status || "new",
+    created_at: l.created_at || new Date().toISOString(),
+    lead_score: l.lead_score,
+  })) || [];
 
   return (
     <DashboardLayout role="seller">
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Seller Dashboard</h1>
-          <p className="text-muted-foreground">Manage your products and leads</p>
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+              <Sparkles className="h-6 w-6 text-primary" />
+              Seller Dashboard
+            </h1>
+            <p className="text-muted-foreground">Welcome back, {sellerProfile?.business_name}</p>
+          </div>
         </div>
 
+        {/* Status Alerts */}
         {isPending && (
           <Alert>
             <AlertCircle className="h-4 w-4" />
@@ -79,96 +168,35 @@ const SellerDashboard = () => {
           </Alert>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Total Products</CardTitle>
-              <Package className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{products?.length || 0}</div>
-            </CardContent>
-          </Card>
+        {/* Metrics Cards */}
+        <SellerMetricsCards
+          totalProducts={totalProducts}
+          totalLeads={totalLeads}
+          leadsThisMonth={leadsThisMonth}
+          leadsLimit={leadsLimit}
+          totalViews={totalViews}
+          conversionRate={conversionRate}
+          responseRate={responseRate}
+          avgResponseTime={avgResponseTime}
+          trustScore={trustScore}
+        />
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Total Leads</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{sellerProfile?.total_leads || 0}</div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Leads This Month</CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {sellerProfile?.leads_used_this_month || 0} / {sellerProfile?.subscription_plans?.leads_per_month || 0}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Plan</CardTitle>
-              <CreditCard className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{sellerProfile?.subscription_plans?.name || "Free"}</div>
-            </CardContent>
-          </Card>
+        {/* Charts Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <PerformanceChart data={performanceData} />
+          </div>
+          <LeadsFunnel stages={funnelStages} totalLeads={leads?.length || 0} />
         </div>
 
+        {/* Products and Leads Row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card>
-            <CardHeader className="flex justify-between items-center">
-              <CardTitle>Recent Leads</CardTitle>
-              <Button asChild size="sm" variant="outline">
-                <Link to="/seller/leads">View All</Link>
-              </Button>
-            </CardHeader>
-            <CardContent>
-              {leads?.length === 0 ? (
-                <p className="text-center py-8 text-muted-foreground">No leads yet</p>
-              ) : (
-                <div className="space-y-4">
-                  {leads?.map((lead) => (
-                    <div key={lead.id} className="border-b pb-4 last:border-0">
-                      <div className="flex justify-between">
-                        <span className="font-medium">{lead.status}</span>
-                        <span className="text-sm text-muted-foreground">
-                          {new Date(lead.created_at || "").toLocaleDateString()}
-                        </span>
-                      </div>
-                      {lead.message && <p className="text-sm text-muted-foreground mt-1">{lead.message}</p>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex justify-between items-center">
-              <CardTitle>Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Button asChild className="w-full">
-                <Link to="/seller/products">Manage Products</Link>
-              </Button>
-              <Button asChild variant="outline" className="w-full">
-                <Link to="/seller/subscription">Upgrade Plan</Link>
-              </Button>
-              <Button asChild variant="outline" className="w-full">
-                <Link to="/seller/analytics">View Analytics</Link>
-              </Button>
-            </CardContent>
-          </Card>
+          <TopProductsTable products={topProducts} />
+          <RecentLeadsList leads={recentLeads} />
         </div>
+
+        {/* Quick Actions */}
+        <QuickActions role="seller" />
       </div>
     </DashboardLayout>
   );
