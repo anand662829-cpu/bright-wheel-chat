@@ -29,6 +29,8 @@ import LeadInbox from "./pages/seller/LeadInbox";
 import SellerAnalytics from "./pages/seller/Analytics";
 import Subscription from "./pages/seller/Subscription";
 import EditProfile from "./pages/seller/EditProfile";
+import SellerAvailability from "./pages/seller/Availability";
+import DealPipeline from "./pages/seller/DealPipeline";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/Dashboard";
@@ -38,6 +40,8 @@ import ManageCategories from "./pages/admin/ManageCategories";
 import ManagePlans from "./pages/admin/ManagePlans";
 import ManageLeads from "./pages/admin/ManageLeads";
 import PlatformSettings from "./pages/admin/PlatformSettings";
+import AdminAnalytics from "./pages/admin/Analytics";
+import LeadPricing from "./pages/admin/LeadPricing";
 
 import NotFound from "./pages/NotFound";
 
@@ -74,6 +78,8 @@ const App = () => (
           <Route path="/seller/analytics" element={<SellerAnalytics />} />
           <Route path="/seller/subscription" element={<Subscription />} />
           <Route path="/seller/profile" element={<EditProfile />} />
+          <Route path="/seller/availability" element={<SellerAvailability />} />
+          <Route path="/seller/deals" element={<DealPipeline />} />
 
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminDashboard />} />
@@ -82,6 +88,8 @@ const App = () => (
           <Route path="/admin/categories" element={<ManageCategories />} />
           <Route path="/admin/plans" element={<ManagePlans />} />
           <Route path="/admin/leads" element={<ManageLeads />} />
+          <Route path="/admin/pricing" element={<LeadPricing />} />
+          <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/settings" element={<PlatformSettings />} />
 
           {/* Catch-all */}

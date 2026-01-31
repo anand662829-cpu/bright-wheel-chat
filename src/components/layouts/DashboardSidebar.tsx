@@ -14,6 +14,10 @@ import {
   MessageSquare,
   Shield,
   Briefcase,
+  Clock,
+  Target,
+  TrendingUp,
+  DollarSign,
 } from "lucide-react";
 
 interface SidebarLink {
@@ -37,7 +41,9 @@ const sellerLinks: SidebarLink[] = [
   { label: "Dashboard", href: "/seller", icon: LayoutDashboard },
   { label: "My Products", href: "/seller/products", icon: Package },
   { label: "Lead Inbox", href: "/seller/leads", icon: MessageSquare },
+  { label: "Deal Pipeline", href: "/seller/deals", icon: Target },
   { label: "Analytics", href: "/seller/analytics", icon: BarChart3 },
+  { label: "Availability", href: "/seller/availability", icon: Clock },
   { label: "Subscription", href: "/seller/subscription", icon: CreditCard },
 ];
 
@@ -46,8 +52,10 @@ const adminLinks: SidebarLink[] = [
   { label: "Manage Users", href: "/admin/users", icon: Users },
   { label: "Manage Sellers", href: "/admin/sellers", icon: Briefcase },
   { label: "Categories", href: "/admin/categories", icon: Tag },
-  { label: "Subscription Plans", href: "/admin/plans", icon: CreditCard },
+  { label: "Lead Pricing", href: "/admin/pricing", icon: DollarSign },
   { label: "All Leads", href: "/admin/leads", icon: MessageSquare },
+  { label: "Analytics", href: "/admin/analytics", icon: TrendingUp },
+  { label: "Subscription Plans", href: "/admin/plans", icon: CreditCard },
   { label: "Platform Settings", href: "/admin/settings", icon: Settings },
 ];
 

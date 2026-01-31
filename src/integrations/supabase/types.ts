@@ -237,6 +237,355 @@ export type Database = {
           },
         ]
       }
+      deal_activities: {
+        Row: {
+          activity_type: string
+          completed_at: string | null
+          created_at: string | null
+          created_by: string | null
+          deal_id: string
+          description: string | null
+          id: string
+          outcome: string | null
+          scheduled_at: string | null
+        }
+        Insert: {
+          activity_type: string
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          deal_id: string
+          description?: string | null
+          id?: string
+          outcome?: string | null
+          scheduled_at?: string | null
+        }
+        Update: {
+          activity_type?: string
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          deal_id?: string
+          description?: string | null
+          id?: string
+          outcome?: string | null
+          scheduled_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_activities_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_activities_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_tracking"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_stage_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string | null
+          deal_id: string
+          from_stage_id: string | null
+          id: string
+          notes: string | null
+          time_in_stage: unknown
+          to_stage_id: string
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string | null
+          deal_id: string
+          from_stage_id?: string | null
+          id?: string
+          notes?: string | null
+          time_in_stage?: unknown
+          to_stage_id: string
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string | null
+          deal_id?: string
+          from_stage_id?: string | null
+          id?: string
+          notes?: string | null
+          time_in_stage?: unknown
+          to_stage_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_stage_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_stage_history_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_tracking"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_stage_history_from_stage_id_fkey"
+            columns: ["from_stage_id"]
+            isOneToOne: false
+            referencedRelation: "deal_stages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_stage_history_to_stage_id_fkey"
+            columns: ["to_stage_id"]
+            isOneToOne: false
+            referencedRelation: "deal_stages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_stages: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          display_order: number | null
+          id: string
+          is_active: boolean | null
+          is_final: boolean | null
+          is_lost: boolean | null
+          is_won: boolean | null
+          name: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          is_final?: boolean | null
+          is_lost?: boolean | null
+          is_won?: boolean | null
+          name: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          is_final?: boolean | null
+          is_lost?: boolean | null
+          is_won?: boolean | null
+          name?: string
+        }
+        Relationships: []
+      }
+      deal_tracking: {
+        Row: {
+          actual_close_date: string | null
+          competitor_name: string | null
+          created_at: string | null
+          current_stage_id: string | null
+          deal_value: number | null
+          expected_close_date: string | null
+          id: string
+          lead_id: string
+          lost_reason: string | null
+          next_action: string | null
+          next_action_date: string | null
+          notes: string | null
+          probability: number | null
+          seller_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          actual_close_date?: string | null
+          competitor_name?: string | null
+          created_at?: string | null
+          current_stage_id?: string | null
+          deal_value?: number | null
+          expected_close_date?: string | null
+          id?: string
+          lead_id: string
+          lost_reason?: string | null
+          next_action?: string | null
+          next_action_date?: string | null
+          notes?: string | null
+          probability?: number | null
+          seller_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          actual_close_date?: string | null
+          competitor_name?: string | null
+          created_at?: string | null
+          current_stage_id?: string | null
+          deal_value?: number | null
+          expected_close_date?: string | null
+          id?: string
+          lead_id?: string
+          lost_reason?: string | null
+          next_action?: string | null
+          next_action_date?: string | null
+          notes?: string | null
+          probability?: number | null
+          seller_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_tracking_current_stage_id_fkey"
+            columns: ["current_stage_id"]
+            isOneToOne: false
+            referencedRelation: "deal_stages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_tracking_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_tracking_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_price_history: {
+        Row: {
+          base_price: number
+          calculated_price: number
+          created_at: string | null
+          demand_factor: number | null
+          final_price: number
+          geography_multiplier: number | null
+          geography_tier: string | null
+          id: string
+          intent_multiplier: number | null
+          intent_score: number | null
+          lead_id: string
+          pricing_breakdown: Json | null
+          urgency_level: string | null
+          urgency_multiplier: number | null
+        }
+        Insert: {
+          base_price: number
+          calculated_price: number
+          created_at?: string | null
+          demand_factor?: number | null
+          final_price: number
+          geography_multiplier?: number | null
+          geography_tier?: string | null
+          id?: string
+          intent_multiplier?: number | null
+          intent_score?: number | null
+          lead_id: string
+          pricing_breakdown?: Json | null
+          urgency_level?: string | null
+          urgency_multiplier?: number | null
+        }
+        Update: {
+          base_price?: number
+          calculated_price?: number
+          created_at?: string | null
+          demand_factor?: number | null
+          final_price?: number
+          geography_multiplier?: number | null
+          geography_tier?: string | null
+          id?: string
+          intent_multiplier?: number | null
+          intent_score?: number | null
+          lead_id?: string
+          pricing_breakdown?: Json | null
+          urgency_level?: string | null
+          urgency_multiplier?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_price_history_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_pricing_config: {
+        Row: {
+          base_price: number
+          category_id: string | null
+          created_at: string | null
+          demand_factor_base: number | null
+          geography_premium: Json | null
+          id: string
+          intent_multiplier_high: number | null
+          intent_multiplier_low: number | null
+          intent_multiplier_medium: number | null
+          is_active: boolean | null
+          max_price: number | null
+          min_price: number | null
+          updated_at: string | null
+          urgency_multiplier_critical: number | null
+          urgency_multiplier_normal: number | null
+          urgency_multiplier_urgent: number | null
+        }
+        Insert: {
+          base_price?: number
+          category_id?: string | null
+          created_at?: string | null
+          demand_factor_base?: number | null
+          geography_premium?: Json | null
+          id?: string
+          intent_multiplier_high?: number | null
+          intent_multiplier_low?: number | null
+          intent_multiplier_medium?: number | null
+          is_active?: boolean | null
+          max_price?: number | null
+          min_price?: number | null
+          updated_at?: string | null
+          urgency_multiplier_critical?: number | null
+          urgency_multiplier_normal?: number | null
+          urgency_multiplier_urgent?: number | null
+        }
+        Update: {
+          base_price?: number
+          category_id?: string | null
+          created_at?: string | null
+          demand_factor_base?: number | null
+          geography_premium?: Json | null
+          id?: string
+          intent_multiplier_high?: number | null
+          intent_multiplier_low?: number | null
+          intent_multiplier_medium?: number | null
+          is_active?: boolean | null
+          max_price?: number | null
+          min_price?: number | null
+          updated_at?: string | null
+          urgency_multiplier_critical?: number | null
+          urgency_multiplier_normal?: number | null
+          urgency_multiplier_urgent?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_pricing_config_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_purchases: {
         Row: {
           amount: number
@@ -1379,6 +1728,15 @@ export type Database = {
         Args: { p_session_id: string; p_user_id: string }
         Returns: Json
       }
+      calculate_lead_price: {
+        Args: {
+          p_geography_tier?: string
+          p_intent_score?: number
+          p_lead_id: string
+          p_urgency?: string
+        }
+        Returns: Json
+      }
       calculate_search_rank: {
         Args: {
           p_buyer_id?: string
@@ -1398,6 +1756,10 @@ export type Database = {
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_seller: { Args: { _user_id: string }; Returns: boolean }
       route_lead_to_seller: { Args: { p_lead_id: string }; Returns: Json }
+      update_deal_stage: {
+        Args: { p_deal_id: string; p_new_stage_id: string; p_notes?: string }
+        Returns: Json
+      }
     }
     Enums: {
       lead_status:
