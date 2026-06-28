@@ -197,14 +197,18 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
                 </>
               ) : (
                 <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="sm" asChild>
-                    <Link to="/auth">Sign In</Link>
+                  <Button variant="outline" size="sm" asChild className="hidden sm:flex">
+                    <Link to="/post-requirement">Post Requirement</Link>
                   </Button>
-                  <Button size="sm" asChild>
-                    <Link to="/auth?mode=signup">Register</Link>
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link to="/auth">Seller Login</Link>
+                  </Button>
+                  <Button size="sm" asChild className="gradient-accent">
+                    <Link to="/auth">Sell on B2B</Link>
                   </Button>
                 </div>
               )}
+
 
               {/* Mobile menu button */}
               <Button
