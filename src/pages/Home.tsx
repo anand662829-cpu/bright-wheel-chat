@@ -75,7 +75,7 @@ export default function Home() {
     const [{ count: sellerCount }, { count: productCount }, { count: buyerCount }, { count: catCount }] = await Promise.all([
       supabase.from("seller_profiles").select("*", { count: "exact", head: true }).eq("status", "approved"),
       supabase.from("products").select("*", { count: "exact", head: true }).eq("is_active", true),
-      supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "buyer"),
+      supabase.from("requirements").select("*", { count: "exact", head: true }),
       supabase.from("categories").select("*", { count: "exact", head: true }).eq("is_active", true),
     ]);
     setStats({
@@ -85,6 +85,7 @@ export default function Home() {
       categories: catCount || 0,
     });
   };
+
 
   const popularSearches = [
     "Industrial Machinery",
