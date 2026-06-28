@@ -1273,6 +1273,8 @@ export type Database = {
           avg_rating: number | null
           avg_response_time: number | null
           banner_url: string | null
+          brand_names: string[] | null
+          business_category: string | null
           business_name: string | null
           business_type: string | null
           certifications: Json | null
@@ -1295,12 +1297,16 @@ export type Database = {
           kyc_status: Database["public"]["Enums"]["kyc_status"] | null
           leads_used_this_month: number
           logo_url: string | null
+          manufacturing_capacity: string | null
           niches: string[] | null
           pan: string | null
+          pan_number: string | null
+          payment_modes: string[] | null
           phone: string | null
           pincode: string | null
           plan_id: string | null
           primary_category_id: string | null
+          quality_standards: string[] | null
           rejection_reason: string | null
           response_rate: number | null
           response_time_minutes: number | null
@@ -1308,6 +1314,8 @@ export type Database = {
           social_links: Json | null
           state: string | null
           status: string | null
+          subscription_ends_at: string | null
+          subscription_plan_id: string | null
           tagline: string | null
           total_leads: number | null
           total_reviews: number | null
@@ -1327,6 +1335,8 @@ export type Database = {
           avg_rating?: number | null
           avg_response_time?: number | null
           banner_url?: string | null
+          brand_names?: string[] | null
+          business_category?: string | null
           business_name?: string | null
           business_type?: string | null
           certifications?: Json | null
@@ -1349,12 +1359,16 @@ export type Database = {
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
           leads_used_this_month?: number
           logo_url?: string | null
+          manufacturing_capacity?: string | null
           niches?: string[] | null
           pan?: string | null
+          pan_number?: string | null
+          payment_modes?: string[] | null
           phone?: string | null
           pincode?: string | null
           plan_id?: string | null
           primary_category_id?: string | null
+          quality_standards?: string[] | null
           rejection_reason?: string | null
           response_rate?: number | null
           response_time_minutes?: number | null
@@ -1362,6 +1376,8 @@ export type Database = {
           social_links?: Json | null
           state?: string | null
           status?: string | null
+          subscription_ends_at?: string | null
+          subscription_plan_id?: string | null
           tagline?: string | null
           total_leads?: number | null
           total_reviews?: number | null
@@ -1381,6 +1397,8 @@ export type Database = {
           avg_rating?: number | null
           avg_response_time?: number | null
           banner_url?: string | null
+          brand_names?: string[] | null
+          business_category?: string | null
           business_name?: string | null
           business_type?: string | null
           certifications?: Json | null
@@ -1403,12 +1421,16 @@ export type Database = {
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
           leads_used_this_month?: number
           logo_url?: string | null
+          manufacturing_capacity?: string | null
           niches?: string[] | null
           pan?: string | null
+          pan_number?: string | null
+          payment_modes?: string[] | null
           phone?: string | null
           pincode?: string | null
           plan_id?: string | null
           primary_category_id?: string | null
+          quality_standards?: string[] | null
           rejection_reason?: string | null
           response_rate?: number | null
           response_time_minutes?: number | null
@@ -1416,6 +1438,8 @@ export type Database = {
           social_links?: Json | null
           state?: string | null
           status?: string | null
+          subscription_ends_at?: string | null
+          subscription_plan_id?: string | null
           tagline?: string | null
           total_leads?: number | null
           total_reviews?: number | null
@@ -1440,6 +1464,13 @@ export type Database = {
             columns: ["primary_category_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seller_profiles_subscription_plan_id_fkey"
+            columns: ["subscription_plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
           },
         ]
