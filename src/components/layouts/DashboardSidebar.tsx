@@ -27,15 +27,10 @@ interface SidebarLink {
 }
 
 interface DashboardSidebarProps {
-  role: "buyer" | "seller" | "admin" | "sales_agent";
+  role: "seller" | "admin" | "sales_agent";
 }
 
-const buyerLinks: SidebarLink[] = [
-  { label: "Dashboard", href: "/buyer", icon: LayoutDashboard },
-  { label: "My Requirements", href: "/post-requirement", icon: FileText },
-  { label: "My Enquiries", href: "/", icon: MessageSquare },
-  { label: "Saved Suppliers", href: "/", icon: Heart },
-];
+
 
 const sellerLinks: SidebarLink[] = [
   { label: "Dashboard", href: "/seller", icon: LayoutDashboard },

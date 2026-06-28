@@ -16,9 +16,10 @@ import { cn } from "@/lib/utils";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
-  role: "buyer" | "seller" | "admin" | "sales_agent";
+  role: "seller" | "admin" | "sales_agent";
   title?: string;
 }
+
 
 interface SidebarLink {
   label: string;
@@ -26,21 +27,17 @@ interface SidebarLink {
   icon: React.ElementType;
 }
 
-const buyerLinks: SidebarLink[] = [
-  { label: "Dashboard", href: "/buyer", icon: LayoutDashboard },
-  { label: "My Requirements", href: "/post-requirement", icon: FileText },
-  { label: "My Enquiries", href: "/", icon: MessageSquare },
-  { label: "Saved Suppliers", href: "/", icon: Heart },
-];
-
 const sellerLinks: SidebarLink[] = [
   { label: "Dashboard", href: "/seller", icon: LayoutDashboard },
   { label: "My Products", href: "/seller/products", icon: Package },
   { label: "Lead Inbox", href: "/seller/leads", icon: MessageSquare },
+  { label: "Deal Pipeline", href: "/seller/deals", icon: Briefcase },
   { label: "Analytics", href: "/seller/analytics", icon: BarChart3 },
+  { label: "Availability", href: "/seller/availability", icon: UserCog },
   { label: "Subscription", href: "/seller/subscription", icon: CreditCard },
   { label: "Edit Profile", href: "/seller/profile", icon: UserCog },
 ];
+
 
 const adminLinks: SidebarLink[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -61,19 +58,15 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
 
   // Memoize links to prevent re-renders
   const links = useMemo(() => {
-    return role === "admin" || role === "sales_agent"
-      ? adminLinks
-      : role === "seller"
-        ? sellerLinks
-        : buyerLinks;
+    return role === "admin" || role === "sales_agent" ? adminLinks : sellerLinks;
   }, [role]);
 
   const roleLabels = {
-    buyer: "Buyer",
     seller: "Seller",
     admin: "Admin",
     sales_agent: "Sales Agent",
-  };
+  } as const;
+
 
   useEffect(() => {
     // Get initial session without navigation
