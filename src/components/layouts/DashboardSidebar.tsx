@@ -57,18 +57,14 @@ const adminLinks: SidebarLink[] = [
 export function DashboardSidebar({ role }: DashboardSidebarProps) {
   const location = useLocation();
 
-  const links = role === "admin" || role === "sales_agent" 
-    ? adminLinks 
-    : role === "seller" 
-      ? sellerLinks 
-      : buyerLinks;
+  const links = role === "admin" || role === "sales_agent" ? adminLinks : sellerLinks;
 
   const roleLabels = {
-    buyer: "Buyer",
     seller: "Seller",
     admin: "Admin",
     sales_agent: "Sales Agent",
-  };
+  } as const;
+
 
   return (
     <aside className="w-64 border-r bg-card min-h-[calc(100vh-4rem)] hidden lg:block">
