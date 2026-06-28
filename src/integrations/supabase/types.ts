@@ -539,6 +539,13 @@ export type Database = {
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "product_views_user_id_profiles_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       products: {
@@ -989,11 +996,15 @@ export type Database = {
           cin: string | null
           city: string | null
           company_name: string
+          converted_leads: number | null
           country: string | null
           created_at: string
+          description: string | null
           email: string | null
           employee_count: string | null
+          established_year: number | null
           export_countries: string[] | null
+          gst_number: string | null
           gstin: string | null
           id: string
           is_approved: boolean | null
@@ -1006,12 +1017,14 @@ export type Database = {
           pincode: string | null
           plan_id: string | null
           primary_category_id: string | null
+          response_rate: number | null
           response_time_minutes: number | null
           slug: string
           social_links: Json | null
           state: string | null
           status: string | null
           tagline: string | null
+          total_leads: number | null
           total_reviews: number | null
           trust_score: number | null
           updated_at: string
@@ -1034,11 +1047,15 @@ export type Database = {
           cin?: string | null
           city?: string | null
           company_name: string
+          converted_leads?: number | null
           country?: string | null
           created_at?: string
+          description?: string | null
           email?: string | null
           employee_count?: string | null
+          established_year?: number | null
           export_countries?: string[] | null
+          gst_number?: string | null
           gstin?: string | null
           id?: string
           is_approved?: boolean | null
@@ -1051,12 +1068,14 @@ export type Database = {
           pincode?: string | null
           plan_id?: string | null
           primary_category_id?: string | null
+          response_rate?: number | null
           response_time_minutes?: number | null
           slug: string
           social_links?: Json | null
           state?: string | null
           status?: string | null
           tagline?: string | null
+          total_leads?: number | null
           total_reviews?: number | null
           trust_score?: number | null
           updated_at?: string
@@ -1079,11 +1098,15 @@ export type Database = {
           cin?: string | null
           city?: string | null
           company_name?: string
+          converted_leads?: number | null
           country?: string | null
           created_at?: string
+          description?: string | null
           email?: string | null
           employee_count?: string | null
+          established_year?: number | null
           export_countries?: string[] | null
+          gst_number?: string | null
           gstin?: string | null
           id?: string
           is_approved?: boolean | null
@@ -1096,12 +1119,14 @@ export type Database = {
           pincode?: string | null
           plan_id?: string | null
           primary_category_id?: string | null
+          response_rate?: number | null
           response_time_minutes?: number | null
           slug?: string
           social_links?: Json | null
           state?: string | null
           status?: string | null
           tagline?: string | null
+          total_leads?: number | null
           total_reviews?: number | null
           trust_score?: number | null
           updated_at?: string
@@ -1184,48 +1209,66 @@ export type Database = {
       }
       subscription_plans: {
         Row: {
+          analytics_access: boolean | null
           boost_multiplier: number | null
           created_at: string
+          description: string | null
+          featured_listing: boolean | null
           features: Json | null
           id: string
           is_active: boolean | null
+          lead_quota: number | null
           max_leads_per_month: number | null
           max_products: number | null
           name: string
           price_monthly: number
           price_yearly: number
+          priority_support: boolean | null
           slug: string
           sort_order: number | null
+          tier: string | null
           updated_at: string
         }
         Insert: {
+          analytics_access?: boolean | null
           boost_multiplier?: number | null
           created_at?: string
+          description?: string | null
+          featured_listing?: boolean | null
           features?: Json | null
           id?: string
           is_active?: boolean | null
+          lead_quota?: number | null
           max_leads_per_month?: number | null
           max_products?: number | null
           name: string
           price_monthly?: number
           price_yearly?: number
+          priority_support?: boolean | null
           slug: string
           sort_order?: number | null
+          tier?: string | null
           updated_at?: string
         }
         Update: {
+          analytics_access?: boolean | null
           boost_multiplier?: number | null
           created_at?: string
+          description?: string | null
+          featured_listing?: boolean | null
           features?: Json | null
           id?: string
           is_active?: boolean | null
+          lead_quota?: number | null
           max_leads_per_month?: number | null
           max_products?: number | null
           name?: string
           price_monthly?: number
           price_yearly?: number
+          priority_support?: boolean | null
           slug?: string
           sort_order?: number | null
+          tier?: string | null
           updated_at?: string
         }
         Relationships: []
