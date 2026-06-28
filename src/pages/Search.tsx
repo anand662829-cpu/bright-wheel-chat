@@ -318,7 +318,7 @@ export default function Search() {
                     Try adjusting your filters or search term
                   </p>
                   <Button asChild>
-                    <Link to="/buyer/requirements">Post a Requirement</Link>
+                    <Link to="/post-requirement">Post a Requirement</Link>
                   </Button>
                 </CardContent>
               </Card>

@@ -141,7 +141,7 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
               {user ? (
                 <>
                   <Button variant="outline" size="sm" asChild className="hidden sm:flex">
-                    <Link to="/buyer/requirements">Post Requirement</Link>
+                    <Link to="/post-requirement">Post Requirement</Link>
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -166,13 +166,13 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
                       {profile?.role === "buyer" && (
                         <>
                           <DropdownMenuItem asChild>
-                            <Link to="/buyer/requirements" className="flex items-center gap-2">
+                            <Link to="/post-requirement" className="flex items-center gap-2">
                               <FileText className="h-4 w-4" />
                               My Requirements
                             </Link>
                           </DropdownMenuItem>
                           <DropdownMenuItem asChild>
-                            <Link to="/buyer/saved" className="flex items-center gap-2">
+                            <Link to="/" className="flex items-center gap-2">
                               <Heart className="h-4 w-4" />
                               Saved Suppliers
                             </Link>
@@ -271,7 +271,7 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
               </Link>
               {user && (
                 <Link
-                  to="/buyer/requirements"
+                  to="/post-requirement"
                   className="px-4 py-2 rounded-md hover:bg-muted transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
@@ -294,7 +294,7 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
               <h4 className="font-semibold mb-4">For Buyers</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><Link to="/search" className="hover:text-foreground">Find Products</Link></li>
-                <li><Link to="/buyer/requirements" className="hover:text-foreground">Post Requirements</Link></li>
+                <li><Link to="/post-requirement" className="hover:text-foreground">Post Requirements</Link></li>
                 <li><Link to="/categories" className="hover:text-foreground">Browse Categories</Link></li>
               </ul>
             </div>

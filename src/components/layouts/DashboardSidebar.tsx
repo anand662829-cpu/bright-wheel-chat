@@ -32,9 +32,9 @@ interface DashboardSidebarProps {
 
 const buyerLinks: SidebarLink[] = [
   { label: "Dashboard", href: "/buyer", icon: LayoutDashboard },
-  { label: "My Requirements", href: "/buyer/requirements", icon: FileText },
-  { label: "My Enquiries", href: "/buyer/leads", icon: MessageSquare },
-  { label: "Saved Suppliers", href: "/buyer/saved", icon: Heart },
+  { label: "My Requirements", href: "/post-requirement", icon: FileText },
+  { label: "My Enquiries", href: "/", icon: MessageSquare },
+  { label: "Saved Suppliers", href: "/", icon: Heart },
 ];
 
 const sellerLinks: SidebarLink[] = [

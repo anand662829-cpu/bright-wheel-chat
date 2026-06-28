@@ -96,7 +96,7 @@ export default function Requirements() {
             </p>
           </div>
           <Button asChild className="gradient-accent">
-            <Link to="/buyer/requirements">
+            <Link to="/post-requirement">
               <FileText className="h-4 w-4 mr-2" />
               Post Your Requirement
             </Link>
@@ -295,7 +295,7 @@ export default function Requirements() {
                   : "Be the first to post a requirement"}
               </p>
               <Button asChild>
-                <Link to="/buyer/requirements">Post Requirement</Link>
+                <Link to="/post-requirement">Post Requirement</Link>
               </Button>
             </CardContent>
           </Card>
