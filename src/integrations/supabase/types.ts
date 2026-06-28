@@ -84,6 +84,7 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          display_order: number | null
           icon: string | null
           id: string
           image_url: string | null
@@ -98,6 +99,7 @@ export type Database = {
         Insert: {
           created_at?: string
           description?: string | null
+          display_order?: number | null
           icon?: string | null
           id?: string
           image_url?: string | null
@@ -112,6 +114,7 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string | null
+          display_order?: number | null
           icon?: string | null
           id?: string
           image_url?: string | null
