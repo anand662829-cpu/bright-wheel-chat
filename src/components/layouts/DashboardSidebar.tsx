@@ -27,15 +27,10 @@ interface SidebarLink {
 }
 
 interface DashboardSidebarProps {
-  role: "buyer" | "seller" | "admin" | "sales_agent";
+  role: "seller" | "admin" | "sales_agent";
 }
 
-const buyerLinks: SidebarLink[] = [
-  { label: "Dashboard", href: "/buyer", icon: LayoutDashboard },
-  { label: "My Requirements", href: "/buyer/requirements", icon: FileText },
-  { label: "My Enquiries", href: "/buyer/leads", icon: MessageSquare },
-  { label: "Saved Suppliers", href: "/buyer/saved", icon: Heart },
-];
+
 
 const sellerLinks: SidebarLink[] = [
   { label: "Dashboard", href: "/seller", icon: LayoutDashboard },
@@ -62,18 +57,14 @@ const adminLinks: SidebarLink[] = [
 export function DashboardSidebar({ role }: DashboardSidebarProps) {
   const location = useLocation();
 
-  const links = role === "admin" || role === "sales_agent" 
-    ? adminLinks 
-    : role === "seller" 
-      ? sellerLinks 
-      : buyerLinks;
+  const links = role === "admin" || role === "sales_agent" ? adminLinks : sellerLinks;
 
   const roleLabels = {
-    buyer: "Buyer",
     seller: "Seller",
     admin: "Admin",
     sales_agent: "Sales Agent",
-  };
+  } as const;
+
 
   return (
     <aside className="w-64 border-r bg-card min-h-[calc(100vh-4rem)] hidden lg:block">

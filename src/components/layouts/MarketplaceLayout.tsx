@@ -84,19 +84,18 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
   };
 
   const getDashboardLink = () => {
-    if (!profile) return "/buyer";
+    if (!profile) return "/seller";
     switch (profile.role) {
       case "admin":
       case "super_admin":
         return "/admin";
-      case "seller":
-        return "/seller";
       case "sales_agent":
         return "/admin";
       default:
-        return "/buyer";
+        return "/seller";
     }
   };
+
 
   return (
     <div className="min-h-screen bg-background">
@@ -141,7 +140,7 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
               {user ? (
                 <>
                   <Button variant="outline" size="sm" asChild className="hidden sm:flex">
-                    <Link to="/buyer/requirements">Post Requirement</Link>
+                    <Link to="/post-requirement">Post Requirement</Link>
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -154,7 +153,7 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
                     <DropdownMenuContent align="end" className="w-56">
                       <div className="px-2 py-1.5">
                         <p className="text-sm font-medium">{profile?.full_name || "User"}</p>
-                        <p className="text-xs text-muted-foreground capitalize">{profile?.role || "buyer"}</p>
+                        <p className="text-xs text-muted-foreground capitalize">{profile?.role || "seller"}</p>
                       </div>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem asChild>
@@ -163,22 +162,7 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
                           Dashboard
                         </Link>
                       </DropdownMenuItem>
-                      {profile?.role === "buyer" && (
-                        <>
-                          <DropdownMenuItem asChild>
-                            <Link to="/buyer/requirements" className="flex items-center gap-2">
-                              <FileText className="h-4 w-4" />
-                              My Requirements
-                            </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem asChild>
-                            <Link to="/buyer/saved" className="flex items-center gap-2">
-                              <Heart className="h-4 w-4" />
-                              Saved Suppliers
-                            </Link>
-                          </DropdownMenuItem>
-                        </>
-                      )}
+
                       {profile?.role === "seller" && (
                         <>
                           <DropdownMenuItem asChild>
@@ -213,14 +197,18 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
                 </>
               ) : (
                 <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="sm" asChild>
-                    <Link to="/auth">Sign In</Link>
+                  <Button variant="outline" size="sm" asChild className="hidden sm:flex">
+                    <Link to="/post-requirement">Post Requirement</Link>
                   </Button>
-                  <Button size="sm" asChild>
-                    <Link to="/auth?mode=signup">Register</Link>
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link to="/auth">Seller Login</Link>
+                  </Button>
+                  <Button size="sm" asChild className="gradient-accent">
+                    <Link to="/auth">Sell on B2B</Link>
                   </Button>
                 </div>
               )}
+
 
               {/* Mobile menu button */}
               <Button
@@ -271,7 +259,7 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
               </Link>
               {user && (
                 <Link
-                  to="/buyer/requirements"
+                  to="/post-requirement"
                   className="px-4 py-2 rounded-md hover:bg-muted transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
@@ -294,7 +282,7 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
               <h4 className="font-semibold mb-4">For Buyers</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><Link to="/search" className="hover:text-foreground">Find Products</Link></li>
-                <li><Link to="/buyer/requirements" className="hover:text-foreground">Post Requirements</Link></li>
+                <li><Link to="/post-requirement" className="hover:text-foreground">Post Requirements</Link></li>
                 <li><Link to="/categories" className="hover:text-foreground">Browse Categories</Link></li>
               </ul>
             </div>

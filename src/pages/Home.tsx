@@ -46,7 +46,7 @@ export default function Home() {
       .select("*")
       .eq("level", 1)
       .eq("is_active", true)
-      .order("display_order")
+      .order("sort_order")
       .limit(8);
     setCategories(cats || []);
 
@@ -75,7 +75,7 @@ export default function Home() {
     const [{ count: sellerCount }, { count: productCount }, { count: buyerCount }, { count: catCount }] = await Promise.all([
       supabase.from("seller_profiles").select("*", { count: "exact", head: true }).eq("status", "approved"),
       supabase.from("products").select("*", { count: "exact", head: true }).eq("is_active", true),
-      supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "buyer"),
+      supabase.from("requirements").select("*", { count: "exact", head: true }),
       supabase.from("categories").select("*", { count: "exact", head: true }).eq("is_active", true),
     ]);
     setStats({
@@ -85,6 +85,7 @@ export default function Home() {
       categories: catCount || 0,
     });
   };
+
 
   const popularSearches = [
     "Industrial Machinery",
@@ -174,7 +175,7 @@ export default function Home() {
                 asChild
                 className="bg-transparent border-2 border-primary-foreground text-primary-foreground hover:bg-primary-foreground/10"
               >
-                <Link to="/buyer/requirements" className="gap-2">
+                <Link to="/post-requirement" className="gap-2">
                   <MessageSquare className="h-5 w-5" />
                   Post Your Requirement
                 </Link>

@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 // Auth
 import Auth from "./pages/Auth";
@@ -14,12 +14,6 @@ import ProductDetail from "./pages/ProductDetail";
 import SellerProfile from "./pages/SellerProfile";
 import Categories from "./pages/Categories";
 import Requirements from "./pages/Requirements";
-
-// Buyer Pages
-import BuyerDashboard from "./pages/buyer/Dashboard";
-import MyRequirements from "./pages/buyer/MyRequirements";
-import MyLeads from "./pages/buyer/MyLeads";
-import SavedSuppliers from "./pages/buyer/SavedSuppliers";
 
 // Seller Pages
 import SellerDashboard from "./pages/seller/Dashboard";
@@ -54,21 +48,16 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          {/* Public Routes */}
+          {/* Public Routes (anonymous buyers) */}
           <Route path="/" element={<Home />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/search" element={<Search />} />
           <Route path="/product/:slug" element={<ProductDetail />} />
-          <Route path="/seller/:slug" element={<SellerProfile />} />
+          <Route path="/seller-profile/:slug" element={<SellerProfile />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/category/:slug" element={<Search />} />
+          <Route path="/post-requirement" element={<Requirements />} />
           <Route path="/requirements" element={<Requirements />} />
-
-          {/* Buyer Routes */}
-          <Route path="/buyer" element={<BuyerDashboard />} />
-          <Route path="/buyer/requirements" element={<MyRequirements />} />
-          <Route path="/buyer/leads" element={<MyLeads />} />
-          <Route path="/buyer/saved" element={<SavedSuppliers />} />
 
           {/* Seller Routes */}
           <Route path="/seller" element={<SellerDashboard />} />
