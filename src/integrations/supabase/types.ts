@@ -1280,7 +1280,7 @@ export type Database = {
           certifications: Json | null
           cin: string | null
           city: string | null
-          company_name: string
+          company_name: string | null
           converted_leads: number | null
           country: string | null
           created_at: string
@@ -1304,13 +1304,12 @@ export type Database = {
           payment_modes: string[] | null
           phone: string | null
           pincode: string | null
-          plan_id: string | null
           primary_category_id: string | null
           quality_standards: string[] | null
           rejection_reason: string | null
           response_rate: number | null
           response_time_minutes: number | null
-          slug: string
+          slug: string | null
           social_links: Json | null
           state: string | null
           status: string | null
@@ -1342,7 +1341,7 @@ export type Database = {
           certifications?: Json | null
           cin?: string | null
           city?: string | null
-          company_name: string
+          company_name?: string | null
           converted_leads?: number | null
           country?: string | null
           created_at?: string
@@ -1366,13 +1365,12 @@ export type Database = {
           payment_modes?: string[] | null
           phone?: string | null
           pincode?: string | null
-          plan_id?: string | null
           primary_category_id?: string | null
           quality_standards?: string[] | null
           rejection_reason?: string | null
           response_rate?: number | null
           response_time_minutes?: number | null
-          slug: string
+          slug?: string | null
           social_links?: Json | null
           state?: string | null
           status?: string | null
@@ -1404,7 +1402,7 @@ export type Database = {
           certifications?: Json | null
           cin?: string | null
           city?: string | null
-          company_name?: string
+          company_name?: string | null
           converted_leads?: number | null
           country?: string | null
           created_at?: string
@@ -1428,13 +1426,12 @@ export type Database = {
           payment_modes?: string[] | null
           phone?: string | null
           pincode?: string | null
-          plan_id?: string | null
           primary_category_id?: string | null
           quality_standards?: string[] | null
           rejection_reason?: string | null
           response_rate?: number | null
           response_time_minutes?: number | null
-          slug?: string
+          slug?: string | null
           social_links?: Json | null
           state?: string | null
           status?: string | null
@@ -1454,7 +1451,7 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "seller_profiles_plan_id_fkey"
-            columns: ["plan_id"]
+            columns: ["subscription_plan_id"]
             isOneToOne: false
             referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
@@ -1464,13 +1461,6 @@ export type Database = {
             columns: ["primary_category_id"]
             isOneToOne: false
             referencedRelation: "categories"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "seller_profiles_subscription_plan_id_fkey"
-            columns: ["subscription_plan_id"]
-            isOneToOne: false
-            referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
           },
         ]
