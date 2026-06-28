@@ -133,6 +133,145 @@ export type Database = {
           },
         ]
       }
+      deal_activities: {
+        Row: {
+          activity_type: string
+          created_at: string
+          created_by: string | null
+          deal_id: string
+          description: string | null
+          id: string
+        }
+        Insert: {
+          activity_type: string
+          created_at?: string
+          created_by?: string | null
+          deal_id: string
+          description?: string | null
+          id?: string
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string
+          created_by?: string | null
+          deal_id?: string
+          description?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_activities_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_activities_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_tracking"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_stages: {
+        Row: {
+          color: string
+          created_at: string
+          display_order: number
+          id: string
+          is_active: boolean
+          is_final: boolean
+          is_lost: boolean
+          is_won: boolean
+          name: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          is_final?: boolean
+          is_lost?: boolean
+          is_won?: boolean
+          name: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          is_final?: boolean
+          is_lost?: boolean
+          is_won?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
+      deal_tracking: {
+        Row: {
+          created_at: string
+          current_stage_id: string | null
+          deal_value: number
+          id: string
+          lead_id: string | null
+          next_action_date: string | null
+          notes: string | null
+          probability: number
+          seller_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_stage_id?: string | null
+          deal_value?: number
+          id?: string
+          lead_id?: string | null
+          next_action_date?: string | null
+          notes?: string | null
+          probability?: number
+          seller_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_stage_id?: string | null
+          deal_value?: number
+          id?: string
+          lead_id?: string | null
+          next_action_date?: string | null
+          notes?: string | null
+          probability?: number
+          seller_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_tracking_current_stage_id_fkey"
+            columns: ["current_stage_id"]
+            isOneToOne: false
+            referencedRelation: "deal_stages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_tracking_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_tracking_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deals: {
         Row: {
           amount: number | null
@@ -289,6 +428,106 @@ export type Database = {
           },
         ]
       }
+      lead_price_history: {
+        Row: {
+          base_price: number | null
+          created_at: string
+          final_price: number
+          geography_tier: string | null
+          id: string
+          intent_score: number | null
+          lead_id: string | null
+          urgency_level: string | null
+        }
+        Insert: {
+          base_price?: number | null
+          created_at?: string
+          final_price?: number
+          geography_tier?: string | null
+          id?: string
+          intent_score?: number | null
+          lead_id?: string | null
+          urgency_level?: string | null
+        }
+        Update: {
+          base_price?: number | null
+          created_at?: string
+          final_price?: number
+          geography_tier?: string | null
+          id?: string
+          intent_score?: number | null
+          lead_id?: string | null
+          urgency_level?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_price_history_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_pricing_config: {
+        Row: {
+          base_price: number
+          category_id: string | null
+          created_at: string
+          id: string
+          intent_multiplier_high: number
+          intent_multiplier_low: number
+          intent_multiplier_medium: number
+          is_active: boolean
+          max_price: number
+          min_price: number
+          updated_at: string
+          urgency_multiplier_critical: number
+          urgency_multiplier_normal: number
+          urgency_multiplier_urgent: number
+        }
+        Insert: {
+          base_price?: number
+          category_id?: string | null
+          created_at?: string
+          id?: string
+          intent_multiplier_high?: number
+          intent_multiplier_low?: number
+          intent_multiplier_medium?: number
+          is_active?: boolean
+          max_price?: number
+          min_price?: number
+          updated_at?: string
+          urgency_multiplier_critical?: number
+          urgency_multiplier_normal?: number
+          urgency_multiplier_urgent?: number
+        }
+        Update: {
+          base_price?: number
+          category_id?: string | null
+          created_at?: string
+          id?: string
+          intent_multiplier_high?: number
+          intent_multiplier_low?: number
+          intent_multiplier_medium?: number
+          is_active?: boolean
+          max_price?: number
+          min_price?: number
+          updated_at?: string
+          urgency_multiplier_critical?: number
+          urgency_multiplier_normal?: number
+          urgency_multiplier_urgent?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_pricing_config_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leads: {
         Row: {
           budget: number | null
@@ -302,10 +541,12 @@ export type Database = {
           id: string
           intent_score: number | null
           lead_price: number | null
+          lead_score: number | null
           message: string | null
           metadata: Json | null
           product_id: string | null
           quantity: number | null
+          quantity_unit: string | null
           requirement_id: string | null
           responded_at: string | null
           response_deadline: string | null
@@ -327,10 +568,12 @@ export type Database = {
           id?: string
           intent_score?: number | null
           lead_price?: number | null
+          lead_score?: number | null
           message?: string | null
           metadata?: Json | null
           product_id?: string | null
           quantity?: number | null
+          quantity_unit?: string | null
           requirement_id?: string | null
           responded_at?: string | null
           response_deadline?: string | null
@@ -352,10 +595,12 @@ export type Database = {
           id?: string
           intent_score?: number | null
           lead_price?: number | null
+          lead_score?: number | null
           message?: string | null
           metadata?: Json | null
           product_id?: string | null
           quantity?: number | null
+          quantity_unit?: string | null
           requirement_id?: string | null
           responded_at?: string | null
           response_deadline?: string | null
@@ -366,6 +611,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "leads_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "leads_category_id_fkey"
             columns: ["category_id"]
@@ -438,6 +690,7 @@ export type Database = {
           id: string
           key: string
           updated_at: string
+          updated_by: string | null
           value: Json
         }
         Insert: {
@@ -445,6 +698,7 @@ export type Database = {
           id?: string
           key: string
           updated_at?: string
+          updated_by?: string | null
           value?: Json
         }
         Update: {
@@ -452,6 +706,7 @@ export type Database = {
           id?: string
           key?: string
           updated_at?: string
+          updated_by?: string | null
           value?: Json
         }
         Relationships: []
@@ -689,6 +944,7 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          is_active: boolean
           phone: string | null
           role: string | null
           show_visitor_data: boolean | null
@@ -703,6 +959,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          is_active?: boolean
           phone?: string | null
           role?: string | null
           show_visitor_data?: boolean | null
@@ -717,6 +974,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          is_active?: boolean
           phone?: string | null
           role?: string | null
           show_visitor_data?: boolean | null
@@ -734,6 +992,7 @@ export type Database = {
           city: string | null
           country: string | null
           created_at: string
+          delivery_timeline: string | null
           description: string | null
           expected_delivery: string | null
           guest_email: string | null
@@ -741,7 +1000,10 @@ export type Database = {
           guest_phone: string | null
           id: string
           is_public: boolean | null
+          location: string | null
           quantity: number | null
+          quantity_unit: string | null
+          response_count: number
           specifications: Json | null
           state: string | null
           status: string | null
@@ -758,6 +1020,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          delivery_timeline?: string | null
           description?: string | null
           expected_delivery?: string | null
           guest_email?: string | null
@@ -765,7 +1028,10 @@ export type Database = {
           guest_phone?: string | null
           id?: string
           is_public?: boolean | null
+          location?: string | null
           quantity?: number | null
+          quantity_unit?: string | null
+          response_count?: number
           specifications?: Json | null
           state?: string | null
           status?: string | null
@@ -782,6 +1048,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          delivery_timeline?: string | null
           description?: string | null
           expected_delivery?: string | null
           guest_email?: string | null
@@ -789,7 +1056,10 @@ export type Database = {
           guest_phone?: string | null
           id?: string
           is_public?: boolean | null
+          location?: string | null
           quantity?: number | null
+          quantity_unit?: string | null
+          response_count?: number
           specifications?: Json | null
           state?: string | null
           status?: string | null
@@ -937,9 +1207,13 @@ export type Database = {
       }
       seller_availability: {
         Row: {
+          auto_response_enabled: boolean
           auto_response_message: string | null
+          available_from: string
+          available_to: string
           created_at: string
           id: string
+          is_available: boolean
           max_leads_per_day: number | null
           seller_id: string
           timezone: string | null
@@ -949,9 +1223,13 @@ export type Database = {
           working_hours: Json | null
         }
         Insert: {
+          auto_response_enabled?: boolean
           auto_response_message?: string | null
+          available_from?: string
+          available_to?: string
           created_at?: string
           id?: string
+          is_available?: boolean
           max_leads_per_day?: number | null
           seller_id: string
           timezone?: string | null
@@ -961,9 +1239,13 @@ export type Database = {
           working_hours?: Json | null
         }
         Update: {
+          auto_response_enabled?: boolean
           auto_response_message?: string | null
+          available_from?: string
+          available_to?: string
           created_at?: string
           id?: string
+          is_available?: boolean
           max_leads_per_day?: number | null
           seller_id?: string
           timezone?: string | null
@@ -987,15 +1269,18 @@ export type Database = {
           about: string | null
           address: string | null
           annual_turnover: string | null
+          approved_at: string | null
           avg_rating: number | null
           avg_response_time: number | null
           banner_url: string | null
+          brand_names: string[] | null
+          business_category: string | null
           business_name: string | null
           business_type: string | null
           certifications: Json | null
           cin: string | null
           city: string | null
-          company_name: string
+          company_name: string | null
           converted_leads: number | null
           country: string | null
           created_at: string
@@ -1010,19 +1295,26 @@ export type Database = {
           is_approved: boolean | null
           is_featured: boolean | null
           kyc_status: Database["public"]["Enums"]["kyc_status"] | null
+          leads_used_this_month: number
           logo_url: string | null
+          manufacturing_capacity: string | null
           niches: string[] | null
           pan: string | null
+          pan_number: string | null
+          payment_modes: string[] | null
           phone: string | null
           pincode: string | null
-          plan_id: string | null
           primary_category_id: string | null
+          quality_standards: string[] | null
+          rejection_reason: string | null
           response_rate: number | null
           response_time_minutes: number | null
-          slug: string
+          slug: string | null
           social_links: Json | null
           state: string | null
           status: string | null
+          subscription_ends_at: string | null
+          subscription_plan_id: string | null
           tagline: string | null
           total_leads: number | null
           total_reviews: number | null
@@ -1038,15 +1330,18 @@ export type Database = {
           about?: string | null
           address?: string | null
           annual_turnover?: string | null
+          approved_at?: string | null
           avg_rating?: number | null
           avg_response_time?: number | null
           banner_url?: string | null
+          brand_names?: string[] | null
+          business_category?: string | null
           business_name?: string | null
           business_type?: string | null
           certifications?: Json | null
           cin?: string | null
           city?: string | null
-          company_name: string
+          company_name?: string | null
           converted_leads?: number | null
           country?: string | null
           created_at?: string
@@ -1061,19 +1356,26 @@ export type Database = {
           is_approved?: boolean | null
           is_featured?: boolean | null
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          leads_used_this_month?: number
           logo_url?: string | null
+          manufacturing_capacity?: string | null
           niches?: string[] | null
           pan?: string | null
+          pan_number?: string | null
+          payment_modes?: string[] | null
           phone?: string | null
           pincode?: string | null
-          plan_id?: string | null
           primary_category_id?: string | null
+          quality_standards?: string[] | null
+          rejection_reason?: string | null
           response_rate?: number | null
           response_time_minutes?: number | null
-          slug: string
+          slug?: string | null
           social_links?: Json | null
           state?: string | null
           status?: string | null
+          subscription_ends_at?: string | null
+          subscription_plan_id?: string | null
           tagline?: string | null
           total_leads?: number | null
           total_reviews?: number | null
@@ -1089,15 +1391,18 @@ export type Database = {
           about?: string | null
           address?: string | null
           annual_turnover?: string | null
+          approved_at?: string | null
           avg_rating?: number | null
           avg_response_time?: number | null
           banner_url?: string | null
+          brand_names?: string[] | null
+          business_category?: string | null
           business_name?: string | null
           business_type?: string | null
           certifications?: Json | null
           cin?: string | null
           city?: string | null
-          company_name?: string
+          company_name?: string | null
           converted_leads?: number | null
           country?: string | null
           created_at?: string
@@ -1112,19 +1417,26 @@ export type Database = {
           is_approved?: boolean | null
           is_featured?: boolean | null
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          leads_used_this_month?: number
           logo_url?: string | null
+          manufacturing_capacity?: string | null
           niches?: string[] | null
           pan?: string | null
+          pan_number?: string | null
+          payment_modes?: string[] | null
           phone?: string | null
           pincode?: string | null
-          plan_id?: string | null
           primary_category_id?: string | null
+          quality_standards?: string[] | null
+          rejection_reason?: string | null
           response_rate?: number | null
           response_time_minutes?: number | null
-          slug?: string
+          slug?: string | null
           social_links?: Json | null
           state?: string | null
           status?: string | null
+          subscription_ends_at?: string | null
+          subscription_plan_id?: string | null
           tagline?: string | null
           total_leads?: number | null
           total_reviews?: number | null
@@ -1139,7 +1451,7 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "seller_profiles_plan_id_fkey"
-            columns: ["plan_id"]
+            columns: ["subscription_plan_id"]
             isOneToOne: false
             referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
@@ -1214,20 +1526,24 @@ export type Database = {
           created_at: string
           description: string | null
           featured_listing: boolean | null
+          featured_products: number
           features: Json | null
           id: string
           is_active: boolean | null
           lead_quota: number | null
+          leads_per_month: number
           max_leads_per_month: number | null
           max_products: number | null
           name: string
           price_monthly: number
           price_yearly: number
           priority_support: boolean | null
-          slug: string
+          show_contact_details: boolean
+          slug: string | null
           sort_order: number | null
           tier: string | null
           updated_at: string
+          verified_badge: boolean
         }
         Insert: {
           analytics_access?: boolean | null
@@ -1235,20 +1551,24 @@ export type Database = {
           created_at?: string
           description?: string | null
           featured_listing?: boolean | null
+          featured_products?: number
           features?: Json | null
           id?: string
           is_active?: boolean | null
           lead_quota?: number | null
+          leads_per_month?: number
           max_leads_per_month?: number | null
           max_products?: number | null
           name: string
           price_monthly?: number
           price_yearly?: number
           priority_support?: boolean | null
-          slug: string
+          show_contact_details?: boolean
+          slug?: string | null
           sort_order?: number | null
           tier?: string | null
           updated_at?: string
+          verified_badge?: boolean
         }
         Update: {
           analytics_access?: boolean | null
@@ -1256,20 +1576,24 @@ export type Database = {
           created_at?: string
           description?: string | null
           featured_listing?: boolean | null
+          featured_products?: number
           features?: Json | null
           id?: string
           is_active?: boolean | null
           lead_quota?: number | null
+          leads_per_month?: number
           max_leads_per_month?: number | null
           max_products?: number | null
           name?: string
           price_monthly?: number
           price_yearly?: number
           priority_support?: boolean | null
-          slug?: string
+          show_contact_details?: boolean
+          slug?: string | null
           sort_order?: number | null
           tier?: string | null
           updated_at?: string
+          verified_badge?: boolean
         }
         Relationships: []
       }
@@ -1310,6 +1634,11 @@ export type Database = {
         }
         Returns: boolean
       }
+      route_lead_to_seller: { Args: { p_lead_id: string }; Returns: Json }
+      update_deal_stage: {
+        Args: { p_deal_id: string; p_new_stage_id: string; p_notes?: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "seller" | "buyer" | "sales_agent"
@@ -1329,6 +1658,8 @@ export type Database = {
         | "won"
         | "lost"
         | "expired"
+        | "interested"
+        | "converted"
       subscription_status: "active" | "expired" | "cancelled" | "trial"
     }
     CompositeTypes: {
@@ -1468,6 +1799,8 @@ export const Constants = {
         "won",
         "lost",
         "expired",
+        "interested",
+        "converted",
       ],
       subscription_status: ["active", "expired", "cancelled", "trial"],
     },
