@@ -84,19 +84,18 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
   };
 
   const getDashboardLink = () => {
-    if (!profile) return "/buyer";
+    if (!profile) return "/seller";
     switch (profile.role) {
       case "admin":
       case "super_admin":
         return "/admin";
-      case "seller":
-        return "/seller";
       case "sales_agent":
         return "/admin";
       default:
-        return "/buyer";
+        return "/seller";
     }
   };
+
 
   return (
     <div className="min-h-screen bg-background">
@@ -154,7 +153,7 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
                     <DropdownMenuContent align="end" className="w-56">
                       <div className="px-2 py-1.5">
                         <p className="text-sm font-medium">{profile?.full_name || "User"}</p>
-                        <p className="text-xs text-muted-foreground capitalize">{profile?.role || "buyer"}</p>
+                        <p className="text-xs text-muted-foreground capitalize">{profile?.role || "seller"}</p>
                       </div>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem asChild>
@@ -163,22 +162,7 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
                           Dashboard
                         </Link>
                       </DropdownMenuItem>
-                      {profile?.role === "buyer" && (
-                        <>
-                          <DropdownMenuItem asChild>
-                            <Link to="/post-requirement" className="flex items-center gap-2">
-                              <FileText className="h-4 w-4" />
-                              My Requirements
-                            </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem asChild>
-                            <Link to="/" className="flex items-center gap-2">
-                              <Heart className="h-4 w-4" />
-                              Saved Suppliers
-                            </Link>
-                          </DropdownMenuItem>
-                        </>
-                      )}
+
                       {profile?.role === "seller" && (
                         <>
                           <DropdownMenuItem asChild>
