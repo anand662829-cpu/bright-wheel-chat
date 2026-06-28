@@ -14,16 +14,1240 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      audit_log: {
+        Row: {
+          action: string
+          created_at: string
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          ip_address: string | null
+          metadata: Json | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      buyer_intent_signals: {
+        Row: {
+          created_at: string
+          id: string
+          session_id: string
+          signal_data: Json | null
+          signal_type: string
+          user_id: string | null
+          weight: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          session_id: string
+          signal_data?: Json | null
+          signal_type: string
+          user_id?: string | null
+          weight?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          session_id?: string
+          signal_data?: Json | null
+          signal_type?: string
+          user_id?: string | null
+          weight?: number | null
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          created_at: string
+          description: string | null
+          icon: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean | null
+          name: string
+          parent_id: string | null
+          slug: string
+          sort_order: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          name: string
+          parent_id?: string | null
+          slug: string
+          sort_order?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          name?: string
+          parent_id?: string | null
+          slug?: string
+          sort_order?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deals: {
+        Row: {
+          amount: number | null
+          buyer_id: string | null
+          closed_at: string | null
+          created_at: string
+          expected_close: string | null
+          id: string
+          lead_id: string | null
+          notes: string | null
+          probability: number | null
+          product_id: string | null
+          seller_id: string
+          stage: Database["public"]["Enums"]["deal_stage"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number | null
+          buyer_id?: string | null
+          closed_at?: string | null
+          created_at?: string
+          expected_close?: string | null
+          id?: string
+          lead_id?: string | null
+          notes?: string | null
+          probability?: number | null
+          product_id?: string | null
+          seller_id: string
+          stage?: Database["public"]["Enums"]["deal_stage"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          buyer_id?: string | null
+          closed_at?: string | null
+          created_at?: string
+          expected_close?: string | null
+          id?: string
+          lead_id?: string | null
+          notes?: string | null
+          probability?: number | null
+          product_id?: string | null
+          seller_id?: string
+          stage?: Database["public"]["Enums"]["deal_stage"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deals_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      intent_scores: {
+        Row: {
+          category_id: string | null
+          computed_at: string
+          id: string
+          score: number | null
+          session_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          category_id?: string | null
+          computed_at?: string
+          id?: string
+          score?: number | null
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          category_id?: string | null
+          computed_at?: string
+          id?: string
+          score?: number | null
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intent_scores_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_assignments: {
+        Row: {
+          assigned_at: string
+          expires_at: string | null
+          id: string
+          lead_id: string
+          priority: number | null
+          responded_at: string | null
+          seller_id: string
+          status: string | null
+        }
+        Insert: {
+          assigned_at?: string
+          expires_at?: string | null
+          id?: string
+          lead_id: string
+          priority?: number | null
+          responded_at?: string | null
+          seller_id: string
+          status?: string | null
+        }
+        Update: {
+          assigned_at?: string
+          expires_at?: string | null
+          id?: string
+          lead_id?: string
+          priority?: number | null
+          responded_at?: string | null
+          seller_id?: string
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_assignments_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_assignments_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads: {
+        Row: {
+          budget: number | null
+          buyer_id: string | null
+          category_id: string | null
+          created_at: string
+          expected_conversion: number | null
+          guest_email: string | null
+          guest_name: string | null
+          guest_phone: string | null
+          id: string
+          intent_score: number | null
+          lead_price: number | null
+          message: string | null
+          metadata: Json | null
+          product_id: string | null
+          quantity: number | null
+          requirement_id: string | null
+          responded_at: string | null
+          response_deadline: string | null
+          seller_id: string | null
+          source: string | null
+          status: Database["public"]["Enums"]["lead_status"]
+          unit: string | null
+          updated_at: string
+        }
+        Insert: {
+          budget?: number | null
+          buyer_id?: string | null
+          category_id?: string | null
+          created_at?: string
+          expected_conversion?: number | null
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          id?: string
+          intent_score?: number | null
+          lead_price?: number | null
+          message?: string | null
+          metadata?: Json | null
+          product_id?: string | null
+          quantity?: number | null
+          requirement_id?: string | null
+          responded_at?: string | null
+          response_deadline?: string | null
+          seller_id?: string | null
+          source?: string | null
+          status?: Database["public"]["Enums"]["lead_status"]
+          unit?: string | null
+          updated_at?: string
+        }
+        Update: {
+          budget?: number | null
+          buyer_id?: string | null
+          category_id?: string | null
+          created_at?: string
+          expected_conversion?: number | null
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          id?: string
+          intent_score?: number | null
+          lead_price?: number | null
+          message?: string | null
+          metadata?: Json | null
+          product_id?: string | null
+          quantity?: number | null
+          requirement_id?: string | null
+          responded_at?: string | null
+          response_deadline?: string | null
+          seller_id?: string | null
+          source?: string | null
+          status?: Database["public"]["Enums"]["lead_status"]
+          unit?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leads_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "requirements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          is_read: boolean | null
+          link: string | null
+          message: string | null
+          metadata: Json | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          link?: string | null
+          message?: string | null
+          metadata?: Json | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          link?: string | null
+          message?: string | null
+          metadata?: Json | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      platform_settings: {
+        Row: {
+          description: string | null
+          id: string
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          description?: string | null
+          id?: string
+          key: string
+          updated_at?: string
+          value?: Json
+        }
+        Update: {
+          description?: string | null
+          id?: string
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
+      product_images: {
+        Row: {
+          alt_text: string | null
+          created_at: string
+          id: string
+          image_url: string
+          product_id: string
+          sort_order: number | null
+        }
+        Insert: {
+          alt_text?: string | null
+          created_at?: string
+          id?: string
+          image_url: string
+          product_id: string
+          sort_order?: number | null
+        }
+        Update: {
+          alt_text?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string
+          product_id?: string
+          sort_order?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_views: {
+        Row: {
+          created_at: string
+          duration_seconds: number | null
+          id: string
+          ip_address: string | null
+          product_id: string
+          referrer: string | null
+          session_id: string | null
+          user_agent: string | null
+          viewer_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          ip_address?: string | null
+          product_id: string
+          referrer?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          viewer_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          ip_address?: string | null
+          product_id?: string
+          referrer?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          viewer_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_views_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          brand: string | null
+          category_id: string | null
+          certifications: string[] | null
+          created_at: string
+          currency: string | null
+          description: string | null
+          features: string[] | null
+          hsn_code: string | null
+          id: string
+          is_active: boolean | null
+          is_featured: boolean | null
+          lead_count: number | null
+          model: string | null
+          moq: number | null
+          name: string
+          price: number | null
+          price_max: number | null
+          price_min: number | null
+          primary_image_url: string | null
+          rank_score: number | null
+          seller_id: string
+          short_description: string | null
+          sku: string | null
+          slug: string
+          specifications: Json | null
+          stock_quantity: number | null
+          tags: string[] | null
+          unit: string | null
+          updated_at: string
+          video_url: string | null
+          view_count: number | null
+        }
+        Insert: {
+          brand?: string | null
+          category_id?: string | null
+          certifications?: string[] | null
+          created_at?: string
+          currency?: string | null
+          description?: string | null
+          features?: string[] | null
+          hsn_code?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_featured?: boolean | null
+          lead_count?: number | null
+          model?: string | null
+          moq?: number | null
+          name: string
+          price?: number | null
+          price_max?: number | null
+          price_min?: number | null
+          primary_image_url?: string | null
+          rank_score?: number | null
+          seller_id: string
+          short_description?: string | null
+          sku?: string | null
+          slug: string
+          specifications?: Json | null
+          stock_quantity?: number | null
+          tags?: string[] | null
+          unit?: string | null
+          updated_at?: string
+          video_url?: string | null
+          view_count?: number | null
+        }
+        Update: {
+          brand?: string | null
+          category_id?: string | null
+          certifications?: string[] | null
+          created_at?: string
+          currency?: string | null
+          description?: string | null
+          features?: string[] | null
+          hsn_code?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_featured?: boolean | null
+          lead_count?: number | null
+          model?: string | null
+          moq?: number | null
+          name?: string
+          price?: number | null
+          price_max?: number | null
+          price_min?: number | null
+          primary_image_url?: string | null
+          rank_score?: number | null
+          seller_id?: string
+          short_description?: string | null
+          sku?: string | null
+          slug?: string
+          specifications?: Json | null
+          stock_quantity?: number | null
+          tags?: string[] | null
+          unit?: string | null
+          updated_at?: string
+          video_url?: string | null
+          view_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          city: string | null
+          country: string | null
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          phone: string | null
+          show_visitor_data: boolean | null
+          state: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+          phone?: string | null
+          show_visitor_data?: boolean | null
+          state?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          show_visitor_data?: boolean | null
+          state?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      requirements: {
+        Row: {
+          budget_max: number | null
+          budget_min: number | null
+          buyer_id: string | null
+          category_id: string | null
+          city: string | null
+          country: string | null
+          created_at: string
+          description: string | null
+          expected_delivery: string | null
+          guest_email: string | null
+          guest_name: string | null
+          guest_phone: string | null
+          id: string
+          is_public: boolean | null
+          quantity: number | null
+          specifications: Json | null
+          state: string | null
+          status: string | null
+          title: string
+          unit: string | null
+          updated_at: string
+          urgency: string | null
+        }
+        Insert: {
+          budget_max?: number | null
+          budget_min?: number | null
+          buyer_id?: string | null
+          category_id?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          description?: string | null
+          expected_delivery?: string | null
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          id?: string
+          is_public?: boolean | null
+          quantity?: number | null
+          specifications?: Json | null
+          state?: string | null
+          status?: string | null
+          title: string
+          unit?: string | null
+          updated_at?: string
+          urgency?: string | null
+        }
+        Update: {
+          budget_max?: number | null
+          budget_min?: number | null
+          buyer_id?: string | null
+          category_id?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          description?: string | null
+          expected_delivery?: string | null
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          id?: string
+          is_public?: boolean | null
+          quantity?: number | null
+          specifications?: Json | null
+          state?: string | null
+          status?: string | null
+          title?: string
+          unit?: string | null
+          updated_at?: string
+          urgency?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requirements_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reviews: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          id: string
+          is_verified: boolean | null
+          is_visible: boolean | null
+          product_id: string | null
+          rating: number
+          review: string | null
+          seller_id: string
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          id?: string
+          is_verified?: boolean | null
+          is_visible?: boolean | null
+          product_id?: string | null
+          rating: number
+          review?: string | null
+          seller_id: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          id?: string
+          is_verified?: boolean | null
+          is_visible?: boolean | null
+          product_id?: string | null
+          rating?: number
+          review?: string | null
+          seller_id?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_suppliers: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          id: string
+          seller_id: string
+        }
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          id?: string
+          seller_id: string
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          id?: string
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_suppliers_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      search_logs: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          filters: Json | null
+          id: string
+          query: string | null
+          result_count: number | null
+          session_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          filters?: Json | null
+          id?: string
+          query?: string | null
+          result_count?: number | null
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          filters?: Json | null
+          id?: string
+          query?: string | null
+          result_count?: number | null
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "search_logs_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seller_availability: {
+        Row: {
+          auto_response_message: string | null
+          created_at: string
+          id: string
+          max_leads_per_day: number | null
+          seller_id: string
+          timezone: string | null
+          updated_at: string
+          vacation_mode: boolean | null
+          vacation_until: string | null
+          working_hours: Json | null
+        }
+        Insert: {
+          auto_response_message?: string | null
+          created_at?: string
+          id?: string
+          max_leads_per_day?: number | null
+          seller_id: string
+          timezone?: string | null
+          updated_at?: string
+          vacation_mode?: boolean | null
+          vacation_until?: string | null
+          working_hours?: Json | null
+        }
+        Update: {
+          auto_response_message?: string | null
+          created_at?: string
+          id?: string
+          max_leads_per_day?: number | null
+          seller_id?: string
+          timezone?: string | null
+          updated_at?: string
+          vacation_mode?: boolean | null
+          vacation_until?: string | null
+          working_hours?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_availability_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: true
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seller_profiles: {
+        Row: {
+          about: string | null
+          address: string | null
+          annual_turnover: string | null
+          avg_rating: number | null
+          banner_url: string | null
+          business_type: string | null
+          certifications: Json | null
+          cin: string | null
+          city: string | null
+          company_name: string
+          country: string | null
+          created_at: string
+          email: string | null
+          employee_count: string | null
+          export_countries: string[] | null
+          gstin: string | null
+          id: string
+          is_approved: boolean | null
+          is_featured: boolean | null
+          kyc_status: Database["public"]["Enums"]["kyc_status"] | null
+          logo_url: string | null
+          niches: string[] | null
+          pan: string | null
+          phone: string | null
+          pincode: string | null
+          plan_id: string | null
+          primary_category_id: string | null
+          response_time_minutes: number | null
+          slug: string
+          social_links: Json | null
+          state: string | null
+          tagline: string | null
+          total_reviews: number | null
+          trust_score: number | null
+          updated_at: string
+          user_id: string
+          website: string | null
+          whatsapp: string | null
+          year_established: number | null
+        }
+        Insert: {
+          about?: string | null
+          address?: string | null
+          annual_turnover?: string | null
+          avg_rating?: number | null
+          banner_url?: string | null
+          business_type?: string | null
+          certifications?: Json | null
+          cin?: string | null
+          city?: string | null
+          company_name: string
+          country?: string | null
+          created_at?: string
+          email?: string | null
+          employee_count?: string | null
+          export_countries?: string[] | null
+          gstin?: string | null
+          id?: string
+          is_approved?: boolean | null
+          is_featured?: boolean | null
+          kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          logo_url?: string | null
+          niches?: string[] | null
+          pan?: string | null
+          phone?: string | null
+          pincode?: string | null
+          plan_id?: string | null
+          primary_category_id?: string | null
+          response_time_minutes?: number | null
+          slug: string
+          social_links?: Json | null
+          state?: string | null
+          tagline?: string | null
+          total_reviews?: number | null
+          trust_score?: number | null
+          updated_at?: string
+          user_id: string
+          website?: string | null
+          whatsapp?: string | null
+          year_established?: number | null
+        }
+        Update: {
+          about?: string | null
+          address?: string | null
+          annual_turnover?: string | null
+          avg_rating?: number | null
+          banner_url?: string | null
+          business_type?: string | null
+          certifications?: Json | null
+          cin?: string | null
+          city?: string | null
+          company_name?: string
+          country?: string | null
+          created_at?: string
+          email?: string | null
+          employee_count?: string | null
+          export_countries?: string[] | null
+          gstin?: string | null
+          id?: string
+          is_approved?: boolean | null
+          is_featured?: boolean | null
+          kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          logo_url?: string | null
+          niches?: string[] | null
+          pan?: string | null
+          phone?: string | null
+          pincode?: string | null
+          plan_id?: string | null
+          primary_category_id?: string | null
+          response_time_minutes?: number | null
+          slug?: string
+          social_links?: Json | null
+          state?: string | null
+          tagline?: string | null
+          total_reviews?: number | null
+          trust_score?: number | null
+          updated_at?: string
+          user_id?: string
+          website?: string | null
+          whatsapp?: string | null
+          year_established?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_profiles_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seller_profiles_primary_category_id_fkey"
+            columns: ["primary_category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seller_subscriptions: {
+        Row: {
+          amount_paid: number | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          payment_ref: string | null
+          plan_id: string
+          seller_id: string
+          started_at: string
+          status: Database["public"]["Enums"]["subscription_status"]
+          updated_at: string
+        }
+        Insert: {
+          amount_paid?: number | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          payment_ref?: string | null
+          plan_id: string
+          seller_id: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          updated_at?: string
+        }
+        Update: {
+          amount_paid?: number | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          payment_ref?: string | null
+          plan_id?: string
+          seller_id?: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seller_subscriptions_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_plans: {
+        Row: {
+          boost_multiplier: number | null
+          created_at: string
+          features: Json | null
+          id: string
+          is_active: boolean | null
+          max_leads_per_month: number | null
+          max_products: number | null
+          name: string
+          price_monthly: number
+          price_yearly: number
+          slug: string
+          sort_order: number | null
+          updated_at: string
+        }
+        Insert: {
+          boost_multiplier?: number | null
+          created_at?: string
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          max_leads_per_month?: number | null
+          max_products?: number | null
+          name: string
+          price_monthly?: number
+          price_yearly?: number
+          slug: string
+          sort_order?: number | null
+          updated_at?: string
+        }
+        Update: {
+          boost_multiplier?: number | null
+          created_at?: string
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          max_leads_per_month?: number | null
+          max_products?: number | null
+          name?: string
+          price_monthly?: number
+          price_yearly?: number
+          slug?: string
+          sort_order?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      calculate_buyer_intent: {
+        Args: { p_session_id: string; p_user_id: string }
+        Returns: number
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "seller" | "buyer" | "sales_agent"
+      deal_stage:
+        | "lead"
+        | "contacted"
+        | "quoted"
+        | "negotiation"
+        | "won"
+        | "lost"
+      kyc_status: "pending" | "verified" | "rejected"
+      lead_status:
+        | "new"
+        | "assigned"
+        | "contacted"
+        | "quoted"
+        | "won"
+        | "lost"
+        | "expired"
+      subscription_status: "active" | "expired" | "cancelled" | "trial"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +1374,20 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "seller", "buyer", "sales_agent"],
+      deal_stage: ["lead", "contacted", "quoted", "negotiation", "won", "lost"],
+      kyc_status: ["pending", "verified", "rejected"],
+      lead_status: [
+        "new",
+        "assigned",
+        "contacted",
+        "quoted",
+        "won",
+        "lost",
+        "expired",
+      ],
+      subscription_status: ["active", "expired", "cancelled", "trial"],
+    },
   },
 } as const
