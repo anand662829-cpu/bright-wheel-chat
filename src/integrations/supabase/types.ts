@@ -88,6 +88,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
+          level: number | null
           name: string
           parent_id: string | null
           slug: string
@@ -101,6 +102,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          level?: number | null
           name: string
           parent_id?: string | null
           slug: string
@@ -114,6 +116,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          level?: number | null
           name?: string
           parent_id?: string | null
           slug?: string
@@ -498,6 +501,8 @@ export type Database = {
           referrer: string | null
           session_id: string | null
           user_agent: string | null
+          user_id: string | null
+          view_duration: number | null
           viewer_id: string | null
         }
         Insert: {
@@ -509,6 +514,8 @@ export type Database = {
           referrer?: string | null
           session_id?: string | null
           user_agent?: string | null
+          user_id?: string | null
+          view_duration?: number | null
           viewer_id?: string | null
         }
         Update: {
@@ -520,6 +527,8 @@ export type Database = {
           referrer?: string | null
           session_id?: string | null
           user_agent?: string | null
+          user_id?: string | null
+          view_duration?: number | null
           viewer_id?: string | null
         }
         Relationships: [
@@ -540,18 +549,23 @@ export type Database = {
           created_at: string
           currency: string | null
           description: string | null
+          enquiry_count: number | null
           features: string[] | null
           hsn_code: string | null
           id: string
+          images: Json | null
           is_active: boolean | null
           is_featured: boolean | null
           lead_count: number | null
+          min_order_quantity: number | null
           model: string | null
           moq: number | null
+          moq_unit: string | null
           name: string
           price: number | null
           price_max: number | null
           price_min: number | null
+          price_unit: string | null
           primary_image_url: string | null
           rank_score: number | null
           seller_id: string
@@ -573,18 +587,23 @@ export type Database = {
           created_at?: string
           currency?: string | null
           description?: string | null
+          enquiry_count?: number | null
           features?: string[] | null
           hsn_code?: string | null
           id?: string
+          images?: Json | null
           is_active?: boolean | null
           is_featured?: boolean | null
           lead_count?: number | null
+          min_order_quantity?: number | null
           model?: string | null
           moq?: number | null
+          moq_unit?: string | null
           name: string
           price?: number | null
           price_max?: number | null
           price_min?: number | null
+          price_unit?: string | null
           primary_image_url?: string | null
           rank_score?: number | null
           seller_id: string
@@ -606,18 +625,23 @@ export type Database = {
           created_at?: string
           currency?: string | null
           description?: string | null
+          enquiry_count?: number | null
           features?: string[] | null
           hsn_code?: string | null
           id?: string
+          images?: Json | null
           is_active?: boolean | null
           is_featured?: boolean | null
           lead_count?: number | null
+          min_order_quantity?: number | null
           model?: string | null
           moq?: number | null
+          moq_unit?: string | null
           name?: string
           price?: number | null
           price_max?: number | null
           price_min?: number | null
+          price_unit?: string | null
           primary_image_url?: string | null
           rank_score?: number | null
           seller_id?: string
@@ -659,6 +683,7 @@ export type Database = {
           full_name: string | null
           id: string
           phone: string | null
+          role: string | null
           show_visitor_data: boolean | null
           state: string | null
           updated_at: string
@@ -672,6 +697,7 @@ export type Database = {
           full_name?: string | null
           id: string
           phone?: string | null
+          role?: string | null
           show_visitor_data?: boolean | null
           state?: string | null
           updated_at?: string
@@ -685,6 +711,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           phone?: string | null
+          role?: string | null
           show_visitor_data?: boolean | null
           state?: string | null
           updated_at?: string
@@ -954,7 +981,9 @@ export type Database = {
           address: string | null
           annual_turnover: string | null
           avg_rating: number | null
+          avg_response_time: number | null
           banner_url: string | null
+          business_name: string | null
           business_type: string | null
           certifications: Json | null
           cin: string | null
@@ -981,11 +1010,13 @@ export type Database = {
           slug: string
           social_links: Json | null
           state: string | null
+          status: string | null
           tagline: string | null
           total_reviews: number | null
           trust_score: number | null
           updated_at: string
           user_id: string
+          verification_status: string | null
           website: string | null
           whatsapp: string | null
           year_established: number | null
@@ -995,7 +1026,9 @@ export type Database = {
           address?: string | null
           annual_turnover?: string | null
           avg_rating?: number | null
+          avg_response_time?: number | null
           banner_url?: string | null
+          business_name?: string | null
           business_type?: string | null
           certifications?: Json | null
           cin?: string | null
@@ -1022,11 +1055,13 @@ export type Database = {
           slug: string
           social_links?: Json | null
           state?: string | null
+          status?: string | null
           tagline?: string | null
           total_reviews?: number | null
           trust_score?: number | null
           updated_at?: string
           user_id: string
+          verification_status?: string | null
           website?: string | null
           whatsapp?: string | null
           year_established?: number | null
@@ -1036,7 +1071,9 @@ export type Database = {
           address?: string | null
           annual_turnover?: string | null
           avg_rating?: number | null
+          avg_response_time?: number | null
           banner_url?: string | null
+          business_name?: string | null
           business_type?: string | null
           certifications?: Json | null
           cin?: string | null
@@ -1063,11 +1100,13 @@ export type Database = {
           slug?: string
           social_links?: Json | null
           state?: string | null
+          status?: string | null
           tagline?: string | null
           total_reviews?: number | null
           trust_score?: number | null
           updated_at?: string
           user_id?: string
+          verification_status?: string | null
           website?: string | null
           whatsapp?: string | null
           year_established?: number | null
