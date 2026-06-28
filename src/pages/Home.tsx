@@ -46,7 +46,7 @@ export default function Home() {
       .select("*")
       .eq("level", 1)
       .eq("is_active", true)
-      .order("display_order")
+      .order("sort_order")
       .limit(8);
     setCategories(cats || []);
 
@@ -174,7 +174,7 @@ export default function Home() {
                 asChild
                 className="bg-transparent border-2 border-primary-foreground text-primary-foreground hover:bg-primary-foreground/10"
               >
-                <Link to="/buyer/requirements" className="gap-2">
+                <Link to="/post-requirement" className="gap-2">
                   <MessageSquare className="h-5 w-5" />
                   Post Your Requirement
                 </Link>
