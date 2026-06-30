@@ -14,6 +14,8 @@ import ProductDetail from "./pages/ProductDetail";
 import SellerProfile from "./pages/SellerProfile";
 import Categories from "./pages/Categories";
 import Requirements from "./pages/Requirements";
+import PostRequirement from "./pages/PostRequirement";
+import MatchedLeads from "./pages/seller/MatchedLeads";
 
 // Seller Pages
 import SellerDashboard from "./pages/seller/Dashboard";
