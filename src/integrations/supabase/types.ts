@@ -988,6 +988,7 @@ export type Database = {
       }
       requirements: {
         Row: {
+          attachments: Json
           budget_max: number | null
           budget_min: number | null
           buyer_id: string | null
@@ -1004,9 +1005,11 @@ export type Database = {
           id: string
           is_public: boolean | null
           location: string | null
+          preferred_delivery_date: string | null
           quantity: number | null
           quantity_unit: string | null
           response_count: number
+          size_spec: string | null
           specifications: Json | null
           state: string | null
           status: string | null
@@ -1016,6 +1019,7 @@ export type Database = {
           urgency: string | null
         }
         Insert: {
+          attachments?: Json
           budget_max?: number | null
           budget_min?: number | null
           buyer_id?: string | null
@@ -1032,9 +1036,11 @@ export type Database = {
           id?: string
           is_public?: boolean | null
           location?: string | null
+          preferred_delivery_date?: string | null
           quantity?: number | null
           quantity_unit?: string | null
           response_count?: number
+          size_spec?: string | null
           specifications?: Json | null
           state?: string | null
           status?: string | null
@@ -1044,6 +1050,7 @@ export type Database = {
           urgency?: string | null
         }
         Update: {
+          attachments?: Json
           budget_max?: number | null
           budget_min?: number | null
           buyer_id?: string | null
@@ -1060,9 +1067,11 @@ export type Database = {
           id?: string
           is_public?: boolean | null
           location?: string | null
+          preferred_delivery_date?: string | null
           quantity?: number | null
           quantity_unit?: string | null
           response_count?: number
+          size_spec?: string | null
           specifications?: Json | null
           state?: string | null
           status?: string | null
@@ -1630,12 +1639,43 @@ export type Database = {
         Args: { p_session_id: string; p_user_id: string }
         Returns: number
       }
+      get_matched_requirements_for_seller: {
+        Args: never
+        Returns: {
+          budget_max: number
+          budget_min: number
+          category_id: string
+          category_name: string
+          city: string
+          created_at: string
+          description: string
+          match_score: number
+          preferred_delivery_date: string
+          quantity: number
+          quantity_unit: string
+          requirement_id: string
+          title: string
+          urgency: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      match_sellers_for_requirement: {
+        Args: { p_requirement_id: string }
+        Returns: {
+          business_name: string
+          city: string
+          match_score: number
+          product_count: number
+          seller_id: string
+          slug: string
+          trust_score: number
+        }[]
       }
       route_lead_to_seller: { Args: { p_lead_id: string }; Returns: Json }
       update_deal_stage: {
