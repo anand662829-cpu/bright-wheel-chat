@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
-import { Building2, Menu, X, LogOut, User as UserIcon, LayoutDashboard, Package, FileText, Heart, BarChart3, CreditCard, Users, Settings, Tag, MessageSquare, Shield, Briefcase, UserCog } from "lucide-react";
+import { Building2, Menu, X, LogOut, User as UserIcon, LayoutDashboard, Package, FileText, Heart, BarChart3, CreditCard, Users, Settings, Tag, MessageSquare, Shield, Briefcase, UserCog, Sparkles } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
