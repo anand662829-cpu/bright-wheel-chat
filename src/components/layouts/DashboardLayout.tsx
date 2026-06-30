@@ -157,9 +157,9 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
-        {/* Desktop Sidebar - Fixed position */}
-        <aside className="w-64 border-r bg-card hidden lg:flex lg:flex-col shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+      <div className="flex flex-1">
+        {/* Desktop Sidebar - Fixed position, stays in place on horizontal & vertical scroll */}
+        <aside className="hidden lg:flex lg:flex-col w-64 border-r bg-card fixed left-0 top-16 bottom-0 z-40 overflow-y-auto">
           <div className="p-4 border-b">
             <div className="flex items-center gap-2">
               <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
