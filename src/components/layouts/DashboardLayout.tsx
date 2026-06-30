@@ -255,8 +255,8 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
           </div>
         )}
 
-        {/* Main Content - Scrollable */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">{children}</main>
+        {/* Main Content - offset by fixed sidebar on desktop */}
+        <main className="flex-1 p-4 md:p-6 lg:p-8 lg:ml-64 min-w-0">{children}</main>
       </div>
     </div>
   );
