@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
-import { Building2, Menu, X, LogOut, User as UserIcon, LayoutDashboard, Package, FileText, Heart, BarChart3, CreditCard, Users, Settings, Tag, MessageSquare, Shield, Briefcase, UserCog } from "lucide-react";
+import { Building2, Menu, X, LogOut, User as UserIcon, LayoutDashboard, Package, FileText, Heart, BarChart3, CreditCard, Users, Settings, Tag, MessageSquare, Shield, Briefcase, UserCog, Sparkles } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +31,7 @@ const sellerLinks: SidebarLink[] = [
   { label: "Dashboard", href: "/seller", icon: LayoutDashboard },
   { label: "My Products", href: "/seller/products", icon: Package },
   { label: "Lead Inbox", href: "/seller/leads", icon: MessageSquare },
+  { label: "Matched Leads", href: "/seller/matched-leads", icon: Sparkles },
   { label: "Deal Pipeline", href: "/seller/deals", icon: Briefcase },
   { label: "Analytics", href: "/seller/analytics", icon: BarChart3 },
   { label: "Availability", href: "/seller/availability", icon: UserCog },
@@ -156,9 +157,9 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
-        {/* Desktop Sidebar - Fixed position */}
-        <aside className="w-64 border-r bg-card hidden lg:flex lg:flex-col shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+      <div className="flex flex-1">
+        {/* Desktop Sidebar - Fixed position, stays in place on horizontal & vertical scroll */}
+        <aside className="hidden lg:flex lg:flex-col w-64 border-r bg-card fixed left-0 top-16 bottom-0 z-40 overflow-y-auto">
           <div className="p-4 border-b">
             <div className="flex items-center gap-2">
               <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
@@ -254,8 +255,8 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
           </div>
         )}
 
-        {/* Main Content - Scrollable */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">{children}</main>
+        {/* Main Content - offset by fixed sidebar on desktop */}
+        <main className="flex-1 p-4 md:p-6 lg:p-8 lg:ml-64 min-w-0">{children}</main>
       </div>
     </div>
   );

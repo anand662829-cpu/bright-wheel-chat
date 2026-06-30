@@ -14,6 +14,8 @@ import ProductDetail from "./pages/ProductDetail";
 import SellerProfile from "./pages/SellerProfile";
 import Categories from "./pages/Categories";
 import Requirements from "./pages/Requirements";
+import PostRequirement from "./pages/PostRequirement";
+import MatchedLeads from "./pages/seller/MatchedLeads";
 
 // Seller Pages
 import SellerDashboard from "./pages/seller/Dashboard";
@@ -56,7 +58,7 @@ const App = () => (
           <Route path="/seller-profile/:slug" element={<SellerProfile />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/category/:slug" element={<Search />} />
-          <Route path="/post-requirement" element={<Requirements />} />
+          <Route path="/post-requirement" element={<PostRequirement />} />
           <Route path="/requirements" element={<Requirements />} />
 
           {/* Seller Routes */}
@@ -64,6 +66,7 @@ const App = () => (
           <Route path="/seller/onboarding" element={<SellerOnboarding />} />
           <Route path="/seller/products" element={<MyProducts />} />
           <Route path="/seller/leads" element={<LeadInbox />} />
+          <Route path="/seller/matched-leads" element={<MatchedLeads />} />
           <Route path="/seller/analytics" element={<SellerAnalytics />} />
           <Route path="/seller/subscription" element={<Subscription />} />
           <Route path="/seller/profile" element={<EditProfile />} />
