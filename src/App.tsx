@@ -66,6 +66,7 @@ const App = () => (
           <Route path="/seller/onboarding" element={<SellerOnboarding />} />
           <Route path="/seller/products" element={<MyProducts />} />
           <Route path="/seller/leads" element={<LeadInbox />} />
+          <Route path="/seller/matched-leads" element={<MatchedLeads />} />
           <Route path="/seller/analytics" element={<SellerAnalytics />} />
           <Route path="/seller/subscription" element={<Subscription />} />
           <Route path="/seller/profile" element={<EditProfile />} />
