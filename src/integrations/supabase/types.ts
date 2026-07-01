@@ -1635,6 +1635,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assign_requirement_to_sellers: {
+        Args: { p_requirement_id: string; p_seller_ids: string[] }
+        Returns: Json
+      }
       calculate_buyer_intent: {
         Args: { p_session_id: string; p_user_id: string }
         Returns: number
