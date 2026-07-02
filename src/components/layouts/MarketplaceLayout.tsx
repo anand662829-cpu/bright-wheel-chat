@@ -257,22 +257,26 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
               >
                 Products
               </Link>
-              {user && (
-                <Link
-                  to="/post-requirement"
-                  className="px-4 py-2 rounded-md hover:bg-muted transition-colors"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Post Requirement
-                </Link>
-              )}
+              <Link
+                to="/post-requirement"
+                className="px-4 py-2 rounded-md bg-accent text-accent-foreground font-medium hover:opacity-90 transition-opacity"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Post Requirement
+              </Link>
             </nav>
           </div>
         )}
       </header>
 
       {/* Main Content */}
-      <main>{children}</main>
+      <main className="pb-20 md:pb-0">{children}</main>
+
+      <div className="fixed bottom-0 inset-x-0 z-40 border-t bg-background/95 backdrop-blur p-3 md:hidden">
+        <Button asChild className="w-full h-12 gradient-accent font-semibold">
+          <Link to="/post-requirement">Post Requirement & Get Best Prices</Link>
+        </Button>
+      </div>
 
       {/* Footer */}
       <footer className="border-t bg-card mt-12">
