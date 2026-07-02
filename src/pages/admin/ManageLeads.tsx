@@ -5,12 +5,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
-import { Search, Eye, Phone, MessageSquare, RefreshCw, Download, Filter } from "lucide-react";
+import { Search, Eye, Phone, MessageSquare, RefreshCw, Download, Filter, CheckCircle2, Package, MapPin } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { LeadsFunnel } from "@/components/dashboard/LeadsFunnel";
@@ -21,6 +22,8 @@ const ManageLeads = () => {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLead, setSelectedLead] = useState<any>(null);
+  const [selectedRequirement, setSelectedRequirement] = useState<any>(null);
+  const [selectedSellerIds, setSelectedSellerIds] = useState<string[]>([]);
 
   const { data: leads, isLoading } = useQuery({
     queryKey: ["admin-leads", statusFilter],
@@ -50,10 +53,55 @@ const ManageLeads = () => {
     return (
       lead.buyer?.full_name?.toLowerCase().includes(search) ||
       lead.buyer?.email?.toLowerCase().includes(search) ||
+      lead.guest_name?.toLowerCase().includes(search) ||
+      lead.guest_phone?.toLowerCase().includes(search) ||
       lead.seller_profiles?.business_name?.toLowerCase().includes(search) ||
       lead.products?.name?.toLowerCase().includes(search)
     );
   }) || [];
+
+  const { data: requirements, isLoading: requirementsLoading } = useQuery({
+    queryKey: ["admin-requirements-for-assignment"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("requirements")
+        .select("*, categories(id, name, slug)")
+        .in("status", ["pending_admin", "assigned"])
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  const { data: sellers } = useQuery({
+    queryKey: ["eligible-sellers", selectedRequirement?.category_id],
+    queryFn: async () => {
+      if (!selectedRequirement?.category_id) return [];
+      const [{ data: sellerRows }, { data: productRows }] = await Promise.all([
+        supabase
+          .from("seller_profiles")
+          .select("id, business_name, city, state, trust_score, phone, email, status, verification_status")
+          .eq("status", "approved")
+          .order("trust_score", { ascending: false }),
+        supabase
+          .from("products")
+          .select("seller_id, name, category_id")
+          .eq("category_id", selectedRequirement.category_id)
+          .eq("is_active", true),
+      ]);
+
+      const productMap = new Map<string, any[]>();
+      (productRows || []).forEach((product: any) => {
+        productMap.set(product.seller_id, [...(productMap.get(product.seller_id) || []), product]);
+      });
+
+      return (sellerRows || [])
+        .map((seller: any) => ({ ...seller, matchingProducts: productMap.get(seller.id) || [] }))
+        .sort((a: any, b: any) => (b.matchingProducts.length - a.matchingProducts.length) || ((b.trust_score || 0) - (a.trust_score || 0)));
+    },
+    enabled: !!selectedRequirement?.category_id,
+  });
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
@@ -82,6 +130,28 @@ const ManageLeads = () => {
       } else {
         toast({ title: "Reroute Failed", description: data.error, variant: "destructive" });
       }
+    },
+  });
+
+  const assignRequirement = useMutation({
+    mutationFn: async () => {
+      if (!selectedRequirement?.id) throw new Error("Select a requirement first");
+      if (selectedSellerIds.length === 0) throw new Error("Select at least one seller");
+      const { data, error } = await supabase.rpc("assign_requirement_to_sellers", {
+        p_requirement_id: selectedRequirement.id,
+        p_seller_ids: selectedSellerIds,
+      });
+      if (error) throw error;
+      return data as any;
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["admin-requirements-for-assignment"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-leads"] });
+      toast({ title: "Requirement assigned", description: `${data?.assigned_count || selectedSellerIds.length} seller lead(s) created` });
+      setSelectedSellerIds([]);
+    },
+    onError: (error: any) => {
+      toast({ title: "Assignment failed", description: error.message, variant: "destructive" });
     },
   });
 
