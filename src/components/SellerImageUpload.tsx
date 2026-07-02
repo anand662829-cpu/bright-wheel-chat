@@ -51,12 +51,15 @@ export function SellerImageUpload({ type, currentUrl, onUpload, sellerId }: Sell
 
       if (uploadError) throw uploadError;
 
-      // Get public URL
+      const { data: signedData, error: signedError } = await supabase.storage
+        .from("seller-assets")
+        .createSignedUrl(fileName, 60 * 60 * 24 * 365);
+
       const { data: { publicUrl } } = supabase.storage
         .from("seller-assets")
         .getPublicUrl(fileName);
 
-      onUpload(publicUrl);
+      onUpload(!signedError && signedData?.signedUrl ? signedData.signedUrl : publicUrl);
       toast({ title: "Uploaded!", description: `${type === "logo" ? "Logo" : "Cover image"} updated successfully` });
     } catch (error: any) {
       toast({ title: "Upload failed", description: error.message, variant: "destructive" });
