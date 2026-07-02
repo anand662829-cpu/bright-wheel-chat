@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search as SearchIcon, MapPin, Building2, Shield, Package, IndianRupee, Filter, X, ChevronRight } from "lucide-react";
 import { useIntentTracking } from "@/hooks/useIntentTracking";
+import { EnquiryForm } from "@/components/EnquiryForm";
 
 export default function Search() {
   const [searchParams] = useSearchParams();
@@ -394,9 +395,10 @@ export default function Search() {
                             </div>
                           )}
                           <div className="grid grid-cols-2 gap-2">
-                            <Button size="sm" className="gradient-accent" asChild>
-                              <Link to={`/product/${product.slug || product.id}`}>Get Best Price</Link>
-                            </Button>
+                            <EnquiryForm
+                              product={product}
+                              trigger={<Button size="sm" className="gradient-accent w-full">Get Best Price</Button>}
+                            />
                             <Button size="sm" variant="outline" asChild>
                               <Link to={`/product/${product.slug || product.id}`}>Details</Link>
                             </Button>
