@@ -243,6 +243,101 @@ const ManageLeads = () => {
 
         <Card>
           <CardHeader>
+            <CardTitle>Admin Requirement Assignment</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Public buyer requirements come here first. Select a requirement, choose multiple category-matched sellers, then assign.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="grid lg:grid-cols-2 gap-4">
+              <div className="space-y-3">
+                <h3 className="font-semibold text-sm">Pending / Assigned Requirements</h3>
+                <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+                  {requirementsLoading ? (
+                    <div className="text-sm text-muted-foreground py-6 text-center">Loading requirements...</div>
+                  ) : requirements?.length ? requirements.map((req: any) => (
+                    <button
+                      key={req.id}
+                      type="button"
+                      onClick={() => { setSelectedRequirement(req); setSelectedSellerIds([]); }}
+                      className={`w-full text-left rounded-lg border p-3 transition-colors ${selectedRequirement?.id === req.id ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-medium line-clamp-1">{req.title}</p>
+                          <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{req.description}</p>
+                        </div>
+                        <Badge variant={req.status === "pending_admin" ? "default" : "secondary"} className="shrink-0">
+                          {req.status === "pending_admin" ? "Pending" : "Assigned"}
+                        </Badge>
+                      </div>
+                      <div className="flex flex-wrap gap-3 mt-2 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1"><Package className="h-3 w-3" />{req.categories?.name || "No category"}</span>
+                        <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{req.city || req.location || "No city"}</span>
+                        <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{req.guest_phone || "No mobile"}</span>
+                      </div>
+                    </button>
+                  )) : (
+                    <div className="text-sm text-muted-foreground py-6 text-center">No requirements waiting for assignment.</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-semibold text-sm">Eligible Sellers</h3>
+                  <Button
+                    size="sm"
+                    onClick={() => assignRequirement.mutate()}
+                    disabled={!selectedRequirement || selectedSellerIds.length === 0 || assignRequirement.isPending}
+                    className="gradient-accent"
+                  >
+                    {assignRequirement.isPending ? "Assigning..." : `Assign ${selectedSellerIds.length || ""}`}
+                  </Button>
+                </div>
+                {selectedRequirement ? (
+                  <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+                    {sellers?.length ? sellers.map((seller: any) => {
+                      const selected = selectedSellerIds.includes(seller.id);
+                      return (
+                        <label key={seller.id} className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer ${selected ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
+                          <Checkbox
+                            checked={selected}
+                            onCheckedChange={(checked) => {
+                              setSelectedSellerIds((prev) => checked
+                                ? [...prev, seller.id]
+                                : prev.filter((id) => id !== seller.id)
+                              );
+                            }}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium truncate">{seller.business_name}</p>
+                              {seller.verification_status === "verified" && <CheckCircle2 className="h-4 w-4 text-trust shrink-0" />}
+                            </div>
+                            <p className="text-xs text-muted-foreground">{seller.city || "City not set"} • Trust {seller.trust_score || 0}%</p>
+                            <p className="text-xs text-muted-foreground mt-1">{seller.matchingProducts.length} matching product(s)</p>
+                          </div>
+                        </label>
+                      );
+                    }) : (
+                      <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                        No approved sellers found for this category.
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                    Select a buyer requirement to see matched sellers.
+                  </div>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <div className="flex flex-col md:flex-row gap-4">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
