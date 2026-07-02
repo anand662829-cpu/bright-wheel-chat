@@ -66,7 +66,7 @@ export default function PostRequirement() {
           });
       }
     });
-    supabase.from("categories").select("id,name").eq("is_active", true).order("name")
+    supabase.from("categories").select("id,name,parent_id,level,display_order").eq("is_active", true).order("level").order("display_order").order("name")
       .then(({ data }) => setCategories(data || []));
   }, []);
 
@@ -145,7 +145,7 @@ export default function PostRequirement() {
         title: "Requirement posted!",
         description: "Our team will verify it and route it to the best suppliers.",
       });
-      navigate("/requirements");
+      navigate("/");
     } catch (err: any) {
       toast({ title: "Submission failed", description: err.message, variant: "destructive" });
     } finally {
@@ -193,11 +193,18 @@ export default function PostRequirement() {
                   <Select value={form.category_id} onValueChange={(v) => set("category_id", v)}>
                     <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
                     <SelectContent>
-                      {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                      {categories
+                        .filter((c) => c.level === 1 || !c.parent_id)
+                        .flatMap((parent) => [
+                          <SelectItem key={parent.id} value={parent.id}>{parent.name}</SelectItem>,
+                          ...categories
+                            .filter((sub) => sub.parent_id === parent.id)
+                            .map((sub) => <SelectItem key={sub.id} value={sub.id}>↳ {sub.name}</SelectItem>)
+                        ])}
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>Quantity *</Label>
                     <Input type="number" min="1" value={form.quantity}
@@ -232,7 +239,7 @@ export default function PostRequirement() {
                 <CardTitle className="flex items-center gap-2"><MapPin className="h-5 w-5" /> Delivery & Budget</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>Delivery City *</Label>
                     <Input value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Mumbai" required />
@@ -242,7 +249,7 @@ export default function PostRequirement() {
                     <Input value={form.state} onChange={(e) => set("state", e.target.value)} placeholder="Maharashtra" />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>Preferred Delivery Date</Label>
                     <Input type="date" value={form.preferred_delivery_date}
@@ -260,7 +267,7 @@ export default function PostRequirement() {
                     </Select>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>Budget Min (₹)</Label>
                     <Input type="number" min="0" value={form.budget_min}
@@ -308,7 +315,7 @@ export default function PostRequirement() {
                   <Label>Name *</Label>
                   <Input value={form.guest_name} onChange={(e) => set("guest_name", e.target.value)} required />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>Mobile Number *</Label>
                     <Input inputMode="tel" value={form.guest_phone} onChange={(e) => set("guest_phone", e.target.value)} required />
