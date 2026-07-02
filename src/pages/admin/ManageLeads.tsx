@@ -190,9 +190,9 @@ const ManageLeads = () => {
       ["Date", "Buyer", "Email", "Phone", "Seller", "Product", "Status", "Message"].join(","),
       ...filteredLeads.map((lead: any) => [
         format(new Date(lead.created_at || ""), "yyyy-MM-dd"),
-        lead.buyer?.full_name || "",
-        lead.buyer?.email || "",
-        lead.buyer?.phone || "",
+        lead.buyer?.full_name || lead.guest_name || "Public Buyer",
+        lead.buyer?.email || lead.guest_email || "",
+        lead.buyer?.phone || lead.guest_phone || "",
         lead.seller_profiles?.business_name || "",
         lead.products?.name || "",
         lead.status || "",
@@ -386,8 +386,8 @@ const ManageLeads = () => {
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{lead.buyer?.full_name || "N/A"}</div>
-                          <div className="text-xs text-muted-foreground">{lead.buyer?.email}</div>
+                          <div className="font-medium">{lead.buyer?.full_name || lead.guest_name || "Public Buyer"}</div>
+                          <div className="text-xs text-muted-foreground">{lead.buyer?.email || lead.guest_phone || "No contact"}</div>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -441,9 +441,9 @@ const ManageLeads = () => {
                                   <div className="grid grid-cols-2 gap-4 text-sm">
                                     <div>
                                       <p className="text-muted-foreground">Buyer</p>
-                                      <p className="font-medium">{selectedLead.buyer?.full_name}</p>
-                                      <p>{selectedLead.buyer?.email}</p>
-                                      <p>{selectedLead.buyer?.phone}</p>
+                                      <p className="font-medium">{selectedLead.buyer?.full_name || selectedLead.guest_name || "Public Buyer"}</p>
+                                      <p>{selectedLead.buyer?.email || selectedLead.guest_email}</p>
+                                      <p>{selectedLead.buyer?.phone || selectedLead.guest_phone}</p>
                                     </div>
                                     <div>
                                       <p className="text-muted-foreground">Seller</p>
