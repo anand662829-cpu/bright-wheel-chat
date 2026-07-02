@@ -30,8 +30,7 @@ const schema = z.object({
   preferred_delivery_date: z.string().optional().or(z.literal("")),
   urgency: z.enum(["normal", "urgent", "flexible"]),
   guest_name: z.string().trim().min(2).max(100),
-  guest_email: z.string().trim().email("Invalid email").max(255),
-  guest_phone: z.string().trim().min(7).max(20),
+  guest_phone: z.string().trim().min(7, "Mobile number is required").max(20),
 });
 
 export default function PostRequirement() {
@@ -94,8 +93,11 @@ export default function PostRequirement() {
         toast({ title: "Upload failed", description: error.message, variant: "destructive" });
         continue;
       }
+      const { data: signed } = await supabase.storage
+        .from("requirement-attachments")
+        .createSignedUrl(path, 60 * 60 * 24 * 30);
       const { data: pub } = supabase.storage.from("requirement-attachments").getPublicUrl(path);
-      out.push({ name: file.name, url: pub.publicUrl, size: file.size });
+      out.push({ name: file.name, url: signed?.signedUrl || pub.publicUrl, size: file.size });
     }
     setUploading(false);
     return out;
@@ -130,18 +132,18 @@ export default function PostRequirement() {
         preferred_delivery_date: parsed.data.preferred_delivery_date || null,
         urgency: parsed.data.urgency,
         attachments,
-        status: "open",
-        is_public: true,
+        status: "pending_admin",
+        is_public: false,
         buyer_id: user?.id || null,
         guest_name: parsed.data.guest_name,
-        guest_email: parsed.data.guest_email,
+        guest_email: null,
         guest_phone: parsed.data.guest_phone,
       };
       const { error } = await supabase.from("requirements").insert(payload);
       if (error) throw error;
       toast({
         title: "Requirement posted!",
-        description: "Matched suppliers will respond shortly.",
+        description: "Our team will verify it and route it to the best suppliers.",
       });
       navigate("/requirements");
     } catch (err: any) {
@@ -308,12 +310,8 @@ export default function PostRequirement() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>Email *</Label>
-                    <Input type="email" value={form.guest_email} onChange={(e) => set("guest_email", e.target.value)} required />
-                  </div>
-                  <div>
-                    <Label>Phone *</Label>
-                    <Input value={form.guest_phone} onChange={(e) => set("guest_phone", e.target.value)} required />
+                    <Label>Mobile Number *</Label>
+                    <Input inputMode="tel" value={form.guest_phone} onChange={(e) => set("guest_phone", e.target.value)} required />
                   </div>
                 </div>
               </CardContent>
