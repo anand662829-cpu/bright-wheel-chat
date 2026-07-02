@@ -1,9 +1,8 @@
-import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -14,7 +13,6 @@ import {
 } from "@/components/ui/dialog";
 import { Package, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "react-router-dom";
 
 interface EnquiryFormProps {
   product: {
@@ -35,53 +33,28 @@ export function EnquiryForm({ product, trigger }: EnquiryFormProps) {
   const [form, setForm] = useState({
     name: "",
     phone: "",
-    email: "",
-    quantity: "",
-    unit: "Pieces",
-    message: "",
   });
-
-  // Get current user
-  const { data: currentUser } = useQuery({
-    queryKey: ["current-user-enquiry"],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return null;
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
-      return { ...user, profile };
-    },
-  });
-
-  // Pre-fill form with user data
-  useEffect(() => {
-    if (currentUser?.profile) {
-      setForm((prev) => ({
-        ...prev,
-        name: currentUser.profile?.full_name || "",
-        email: currentUser.email || "",
-        phone: currentUser.profile?.phone || "",
-      }));
-    }
-  }, [currentUser]);
 
   // Submit enquiry
   const submitEnquiry = useMutation({
     mutationFn: async () => {
-      if (!currentUser) throw new Error("Please login to send enquiry");
+      if (form.name.trim().length < 2) throw new Error("Please enter your name");
+      if (form.phone.replace(/\D/g, "").length < 7) throw new Error("Please enter a valid mobile number");
       if (!product.seller_profiles?.id) throw new Error("Seller not found");
       
       const { error } = await supabase.from("leads").insert({
-        buyer_id: currentUser.id,
+        buyer_id: null,
+        guest_name: form.name.trim(),
+        guest_phone: form.phone.trim(),
         seller_id: product.seller_profiles.id,
         product_id: product.id,
-        message: `Product: ${product.name}\n\nName: ${form.name}\nPhone: ${form.phone}\nEmail: ${form.email}\nQuantity: ${form.quantity} ${form.unit}\n\nMessage:\n${form.message}`,
-        quantity: parseInt(form.quantity) || null,
-        quantity_unit: form.unit,
+        message: `Product enquiry: ${product.name}\nName: ${form.name.trim()}\nMobile: ${form.phone.trim()}`,
         status: "new",
+        source: "public_product_enquiry",
+        metadata: {
+          product_name: product.name,
+          seller_name: product.seller_profiles.business_name,
+        },
       });
       if (error) throw error;
 
@@ -97,7 +70,7 @@ export function EnquiryForm({ product, trigger }: EnquiryFormProps) {
         description: `Your enquiry for "${product.name}" has been sent to ${product.seller_profiles?.business_name}. They will contact you soon.` 
       });
       setOpen(false);
-      setForm({ name: "", phone: "", email: "", quantity: "", unit: "Pieces", message: "" });
+      setForm({ name: "", phone: "" });
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -150,50 +123,10 @@ export function EnquiryForm({ product, trigger }: EnquiryFormProps) {
               <Label htmlFor="phone">Phone Number *</Label>
               <Input
                 id="phone"
+                inputMode="tel"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="Enter your phone number"
-              />
-            </div>
-            <div>
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="Enter your email"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="quantity">Quantity Required *</Label>
-                <Input
-                  id="quantity"
-                  type="number"
-                  value={form.quantity}
-                  onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                  placeholder="e.g. 100"
-                />
-              </div>
-              <div>
-                <Label htmlFor="unit">Unit</Label>
-                <Input
-                  id="unit"
-                  value={form.unit}
-                  onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                  placeholder="Pieces, Kg, etc."
-                />
-              </div>
-            </div>
-            <div>
-              <Label htmlFor="message">Additional Requirements</Label>
-              <Textarea
-                id="message"
-                value={form.message}
-                onChange={(e) => setForm({ ...form, message: e.target.value })}
-                placeholder="Describe your specific requirements, preferred specifications, delivery location, timeline, etc."
-                rows={4}
+                placeholder="Enter your mobile number"
               />
             </div>
           </div>
@@ -201,16 +134,10 @@ export function EnquiryForm({ product, trigger }: EnquiryFormProps) {
           <Button
             className="w-full gradient-accent text-lg py-6"
             onClick={() => submitEnquiry.mutate()}
-            disabled={submitEnquiry.isPending || !form.name || !form.phone || !form.quantity}
+            disabled={submitEnquiry.isPending || !form.name || !form.phone}
           >
-            {submitEnquiry.isPending ? "Sending..." : "Submit Enquiry"}
+            {submitEnquiry.isPending ? "Sending..." : "Get Best Price"}
           </Button>
-
-          {!currentUser && (
-            <p className="text-sm text-center text-muted-foreground">
-              Please <Link to="/auth" className="text-primary font-medium hover:underline">sign in</Link> to send enquiry
-            </p>
-          )}
 
           <p className="text-xs text-center text-muted-foreground">
             By submitting, you agree to our Terms of Service and Privacy Policy

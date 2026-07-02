@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { LoginPromptDialog } from "@/components/LoginPromptDialog";
@@ -56,10 +55,6 @@ export default function ProductDetail() {
   const [enquiryForm, setEnquiryForm] = useState({
     name: "",
     phone: "",
-    email: "",
-    quantity: "",
-    unit: "Pieces",
-    message: "",
   });
 
   // Fetch product - try both slug and id
@@ -295,20 +290,24 @@ export default function ProductDetail() {
     mutationFn: async () => {
       if (!product) throw new Error("Product not found");
       
-      const buyerId = currentUser?.id;
-      
-      if (!buyerId) {
-        throw new Error("Please login to send enquiry");
-      }
+      if (enquiryForm.name.trim().length < 2) throw new Error("Please enter your name");
+      if (enquiryForm.phone.replace(/\D/g, "").length < 7) throw new Error("Please enter a valid mobile number");
       
       const { error } = await supabase.from("leads").insert({
-        buyer_id: buyerId,
+        buyer_id: currentUser?.id || null,
+        guest_name: enquiryForm.name.trim(),
+        guest_phone: enquiryForm.phone.trim(),
         seller_id: product.seller_profiles?.id,
         product_id: product.id,
-        message: `Name: ${enquiryForm.name}\nPhone: ${enquiryForm.phone}\nEmail: ${enquiryForm.email}\nQuantity: ${enquiryForm.quantity} ${enquiryForm.unit}\n\n${enquiryForm.message}`,
-        quantity: parseInt(enquiryForm.quantity) || null,
-        quantity_unit: enquiryForm.unit,
+        category_id: product.category_id,
+        message: `Product enquiry: ${product.name}\nName: ${enquiryForm.name.trim()}\nMobile: ${enquiryForm.phone.trim()}`,
         status: "new",
+        source: "public_product_enquiry",
+        metadata: {
+          product_name: product.name,
+          seller_name: product.seller_profiles?.business_name,
+          category_name: product.categories?.name,
+        },
       });
       if (error) throw error;
 
@@ -321,7 +320,7 @@ export default function ProductDetail() {
     onSuccess: () => {
       toast({ title: "Enquiry sent successfully!", description: "The seller will contact you soon." });
       setEnquiryOpen(false);
-      setEnquiryForm({ name: "", phone: "", email: "", quantity: "", unit: "Pieces", message: "" });
+      setEnquiryForm({ name: "", phone: "" });
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -334,7 +333,6 @@ export default function ProductDetail() {
       setEnquiryForm((prev) => ({
         ...prev,
         name: currentUser.profile?.full_name || "",
-        email: currentUser.email || "",
         phone: currentUser.profile?.phone || "",
       }));
     }
@@ -582,7 +580,7 @@ export default function ProductDetail() {
                 <DialogTrigger asChild>
                   <Button size="lg" className="flex-1 gradient-accent hover:opacity-90 text-lg h-14">
                     <MessageSquare className="h-5 w-5 mr-2" />
-                    Send Enquiry
+                    Get Best Price
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-md">
@@ -604,7 +602,7 @@ export default function ProductDetail() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label>Full Name *</Label>
                         <Input
@@ -617,6 +615,7 @@ export default function ProductDetail() {
                       <div className="space-y-2">
                         <Label>Phone *</Label>
                         <Input
+                          inputMode="tel"
                           placeholder="+91 98765 43210"
                           value={enquiryForm.phone}
                           onChange={(e) => setEnquiryForm({ ...enquiryForm, phone: e.target.value })}
@@ -625,60 +624,12 @@ export default function ProductDetail() {
                       </div>
                     </div>
 
-                    <div className="space-y-2">
-                      <Label>Email *</Label>
-                      <Input
-                        type="email"
-                        placeholder="your@email.com"
-                        value={enquiryForm.email}
-                        onChange={(e) => setEnquiryForm({ ...enquiryForm, email: e.target.value })}
-                        required
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label>Quantity</Label>
-                        <Input
-                          type="number"
-                          placeholder="Enter quantity"
-                          value={enquiryForm.quantity}
-                          onChange={(e) => setEnquiryForm({ ...enquiryForm, quantity: e.target.value })}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Unit</Label>
-                        <select
-                          className="w-full h-10 px-3 rounded-md border bg-background"
-                          value={enquiryForm.unit}
-                          onChange={(e) => setEnquiryForm({ ...enquiryForm, unit: e.target.value })}
-                        >
-                          <option>Pieces</option>
-                          <option>Kg</option>
-                          <option>Tons</option>
-                          <option>Liters</option>
-                          <option>Sets</option>
-                          <option>Boxes</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Message</Label>
-                      <Textarea
-                        placeholder="Describe your requirements, specifications, or any questions..."
-                        value={enquiryForm.message}
-                        onChange={(e) => setEnquiryForm({ ...enquiryForm, message: e.target.value })}
-                        rows={4}
-                      />
-                    </div>
-
                     <Button
                       onClick={() => submitEnquiry.mutate()}
-                      disabled={submitEnquiry.isPending || !enquiryForm.name || !enquiryForm.phone || !enquiryForm.email}
+                      disabled={submitEnquiry.isPending || !enquiryForm.name || !enquiryForm.phone}
                       className="w-full gradient-accent"
                     >
-                      {submitEnquiry.isPending ? "Sending..." : "Send Enquiry"}
+                      {submitEnquiry.isPending ? "Sending..." : "Get Best Price"}
                     </Button>
                   </div>
                 </DialogContent>
