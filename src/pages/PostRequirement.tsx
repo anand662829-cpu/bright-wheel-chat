@@ -30,8 +30,7 @@ const schema = z.object({
   preferred_delivery_date: z.string().optional().or(z.literal("")),
   urgency: z.enum(["normal", "urgent", "flexible"]),
   guest_name: z.string().trim().min(2).max(100),
-  guest_email: z.string().trim().email("Invalid email").max(255),
-  guest_phone: z.string().trim().min(7).max(20),
+  guest_phone: z.string().trim().min(7, "Mobile number is required").max(20),
 });
 
 export default function PostRequirement() {
@@ -67,7 +66,7 @@ export default function PostRequirement() {
           });
       }
     });
-    supabase.from("categories").select("id,name").eq("is_active", true).order("name")
+    supabase.from("categories").select("id,name,parent_id,level,display_order").eq("is_active", true).order("level").order("display_order").order("name")
       .then(({ data }) => setCategories(data || []));
   }, []);
 
@@ -94,8 +93,11 @@ export default function PostRequirement() {
         toast({ title: "Upload failed", description: error.message, variant: "destructive" });
         continue;
       }
+      const { data: signed } = await supabase.storage
+        .from("requirement-attachments")
+        .createSignedUrl(path, 60 * 60 * 24 * 30);
       const { data: pub } = supabase.storage.from("requirement-attachments").getPublicUrl(path);
-      out.push({ name: file.name, url: pub.publicUrl, size: file.size });
+      out.push({ name: file.name, url: signed?.signedUrl || pub.publicUrl, size: file.size });
     }
     setUploading(false);
     return out;
@@ -130,20 +132,20 @@ export default function PostRequirement() {
         preferred_delivery_date: parsed.data.preferred_delivery_date || null,
         urgency: parsed.data.urgency,
         attachments,
-        status: "open",
-        is_public: true,
+        status: "pending_admin",
+        is_public: false,
         buyer_id: user?.id || null,
         guest_name: parsed.data.guest_name,
-        guest_email: parsed.data.guest_email,
+        guest_email: null,
         guest_phone: parsed.data.guest_phone,
       };
       const { error } = await supabase.from("requirements").insert(payload);
       if (error) throw error;
       toast({
         title: "Requirement posted!",
-        description: "Matched suppliers will respond shortly.",
+        description: "Our team will verify it and route it to the best suppliers.",
       });
-      navigate("/requirements");
+      navigate("/");
     } catch (err: any) {
       toast({ title: "Submission failed", description: err.message, variant: "destructive" });
     } finally {
@@ -191,11 +193,18 @@ export default function PostRequirement() {
                   <Select value={form.category_id} onValueChange={(v) => set("category_id", v)}>
                     <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
                     <SelectContent>
-                      {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                      {categories
+                        .filter((c) => c.level === 1 || !c.parent_id)
+                        .flatMap((parent) => [
+                          <SelectItem key={parent.id} value={parent.id}>{parent.name}</SelectItem>,
+                          ...categories
+                            .filter((sub) => sub.parent_id === parent.id)
+                            .map((sub) => <SelectItem key={sub.id} value={sub.id}>↳ {sub.name}</SelectItem>)
+                        ])}
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>Quantity *</Label>
                     <Input type="number" min="1" value={form.quantity}
@@ -230,7 +239,7 @@ export default function PostRequirement() {
                 <CardTitle className="flex items-center gap-2"><MapPin className="h-5 w-5" /> Delivery & Budget</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>Delivery City *</Label>
                     <Input value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Mumbai" required />
@@ -240,7 +249,7 @@ export default function PostRequirement() {
                     <Input value={form.state} onChange={(e) => set("state", e.target.value)} placeholder="Maharashtra" />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>Preferred Delivery Date</Label>
                     <Input type="date" value={form.preferred_delivery_date}
@@ -258,7 +267,7 @@ export default function PostRequirement() {
                     </Select>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>Budget Min (₹)</Label>
                     <Input type="number" min="0" value={form.budget_min}
@@ -306,14 +315,10 @@ export default function PostRequirement() {
                   <Label>Name *</Label>
                   <Input value={form.guest_name} onChange={(e) => set("guest_name", e.target.value)} required />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label>Email *</Label>
-                    <Input type="email" value={form.guest_email} onChange={(e) => set("guest_email", e.target.value)} required />
-                  </div>
-                  <div>
-                    <Label>Phone *</Label>
-                    <Input value={form.guest_phone} onChange={(e) => set("guest_phone", e.target.value)} required />
+                    <Label>Mobile Number *</Label>
+                    <Input inputMode="tel" value={form.guest_phone} onChange={(e) => set("guest_phone", e.target.value)} required />
                   </div>
                 </div>
               </CardContent>

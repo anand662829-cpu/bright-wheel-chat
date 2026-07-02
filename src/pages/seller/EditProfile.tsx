@@ -176,14 +176,20 @@ const EditProfile = () => {
 
       if (uploadError) throw uploadError;
 
+      const { data: signedData, error: signedError } = await supabase.storage
+        .from("seller-assets")
+        .createSignedUrl(fileName, 60 * 60 * 24 * 365);
+
       const { data: { publicUrl } } = supabase.storage
         .from("seller-assets")
         .getPublicUrl(fileName);
 
+      const displayUrl = !signedError && signedData?.signedUrl ? signedData.signedUrl : publicUrl;
+
       if (type === "logo") {
-        setFormData({ ...formData, logo_url: publicUrl });
+        setFormData({ ...formData, logo_url: displayUrl });
       } else {
-        setFormData({ ...formData, banner_url: publicUrl });
+        setFormData({ ...formData, banner_url: displayUrl });
       }
 
       toast({ title: `${type === "logo" ? "Logo" : "Banner"} uploaded!` });

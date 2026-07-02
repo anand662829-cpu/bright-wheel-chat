@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
 import { Card, CardContent } from "@/components/ui/card";
-import { Package, ChevronRight } from "lucide-react";
+import { Package, ChevronRight, ShieldCheck, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default function Categories() {
   const [categories, setCategories] = useState<any[]>([]);
@@ -20,29 +21,54 @@ export default function Categories() {
 
   return (
     <MarketplaceLayout>
-      <div className="container mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold mb-8">All Categories</h1>
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="bg-gradient-to-r from-primary/10 via-background to-accent/10 border-b">
+        <div className="container mx-auto px-4 py-8 md:py-12">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-sm text-accent mb-3">
+                <TrendingUp className="h-4 w-4" /> IndiaMART-style supplier categories
+              </div>
+              <h1 className="text-3xl md:text-4xl font-bold mb-2">Browse Products by Category</h1>
+              <p className="text-muted-foreground max-w-2xl">Explore verified suppliers, manufacturers and wholesalers across industrial, construction, textile, food, healthcare and more categories.</p>
+            </div>
+            <Button asChild className="gradient-accent shrink-0">
+              <Link to="/post-requirement">Post Requirement</Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+      <div className="container mx-auto px-4 py-6 md:py-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {parentCategories.map((cat) => {
             const subCats = categories.filter((c) => c.parent_id === cat.id);
             return (
-              <Card key={cat.id}>
-                <CardContent className="p-6">
-                  <Link to={`/category/${cat.slug}`} className="flex items-center gap-3 mb-4">
-                    <Package className="h-6 w-6 text-accent" />
-                    <h2 className="font-semibold text-lg hover:text-accent">{cat.name}</h2>
+              <Card key={cat.id} className="group overflow-hidden hover:shadow-lg transition-all border-2 hover:border-primary/20">
+                <CardContent className="p-4">
+                  <Link to={`/category/${cat.slug}`} className="flex items-start gap-3 mb-3">
+                    <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors shrink-0">
+                      <Package className="h-6 w-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="font-semibold leading-tight hover:text-accent line-clamp-2">{cat.name}</h2>
+                      <p className="text-xs text-muted-foreground mt-1">{subCats.length || 0} subcategories</p>
+                    </div>
                   </Link>
                   {subCats.length > 0 && (
-                    <ul className="space-y-2">
-                      {subCats.slice(0, 5).map((sub) => (
+                    <ul className="grid grid-cols-1 gap-1">
+                      {subCats.slice(0, 7).map((sub) => (
                         <li key={sub.id}>
-                          <Link to={`/category/${sub.slug}`} className="text-sm text-muted-foreground hover:text-foreground flex items-center">
-                            <ChevronRight className="h-4 w-4 mr-1" />{sub.name}
+                          <Link to={`/category/${sub.slug}`} className="text-sm text-muted-foreground hover:text-primary flex items-center py-1 rounded">
+                            <ChevronRight className="h-3.5 w-3.5 mr-1 shrink-0" />
+                            <span className="truncate">{sub.name}</span>
                           </Link>
                         </li>
                       ))}
                     </ul>
                   )}
+                  <div className="mt-4 pt-3 border-t flex items-center justify-between text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5 text-trust" /> Verified sellers</span>
+                    <Link to={`/category/${cat.slug}`} className="text-primary font-medium inline-flex items-center gap-1">View <ChevronRight className="h-3 w-3" /></Link>
+                  </div>
                 </CardContent>
               </Card>
             );

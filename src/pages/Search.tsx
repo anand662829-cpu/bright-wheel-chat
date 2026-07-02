@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search as SearchIcon, MapPin, Building2, Shield, Package, IndianRupee, Filter, X, ChevronRight } from "lucide-react";
 import { useIntentTracking } from "@/hooks/useIntentTracking";
+import { EnquiryForm } from "@/components/EnquiryForm";
 
 export default function Search() {
   const [searchParams] = useSearchParams();
@@ -65,7 +66,7 @@ export default function Search() {
 
   useEffect(() => {
     fetchProducts();
-  }, [query, selectedCategory, priceRange, verifiedOnly, sortBy, selectedLocations]);
+  }, [query, selectedCategory, priceRange, verifiedOnly, sortBy, selectedLocations, categories.length]);
 
   const fetchCategories = async () => {
     const { data } = await supabase.from("categories").select("*").eq("is_active", true).order("name");
@@ -80,7 +81,15 @@ export default function Search() {
       .eq("is_active", true);
 
     if (query) q = q.ilike("name", `%${query}%`);
-    if (selectedCategory !== "all") q = q.eq("category_id", selectedCategory);
+    if (selectedCategory !== "all") {
+      const selectedCat = categories.find((c) => c.id === selectedCategory);
+      const childIds = categories.filter((c) => c.parent_id === selectedCategory).map((c) => c.id);
+      if (selectedCat?.level === 1 && childIds.length > 0) {
+        q = q.in("category_id", [selectedCategory, ...childIds]);
+      } else {
+        q = q.eq("category_id", selectedCategory);
+      }
+    }
     if (priceRange[0] > 0) q = q.gte("price_min", priceRange[0]);
     if (priceRange[1] < 100000) q = q.lte("price_max", priceRange[1]);
     if (verifiedOnly) q = q.eq("seller_profiles.verification_status", "verified");
@@ -323,35 +332,34 @@ export default function Search() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 {products.map((product) => (
-                  <Card key={product.id} className="hover:shadow-md transition-shadow">
-                    <CardContent className="p-4">
-                      <div className="flex gap-4">
-                        <Link to={`/product/${product.slug || product.id}`} className="shrink-0">
-                          <div className="w-24 h-24 bg-muted rounded-lg flex items-center justify-center overflow-hidden">
+                  <Card key={product.id} className="hover:shadow-lg transition-all overflow-hidden border-2 hover:border-primary/20">
+                    <CardContent className="p-0">
+                      <Link to={`/product/${product.slug || product.id}`}>
+                        <div className="aspect-[4/3] bg-muted flex items-center justify-center overflow-hidden">
                             {product.images && (product.images as string[])[0] ? (
                               <img
                                 src={(product.images as string[])[0]}
                                 alt={product.name}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                               />
                             ) : (
-                              <Package className="h-8 w-8 text-muted-foreground" />
+                              <Package className="h-12 w-12 text-muted-foreground" />
                             )}
-                          </div>
-                        </Link>
-                        <div className="flex-1 min-w-0">
+                        </div>
+                      </Link>
+                      <div className="p-4 space-y-3">
                           <Link
                             to={`/product/${product.slug || product.id}`}
-                            className="font-semibold hover:text-primary transition-colors line-clamp-1"
+                            className="font-semibold hover:text-primary transition-colors line-clamp-2 min-h-[2.5rem] block"
                           >
                             {product.name}
                           </Link>
                           <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
                             {product.description}
                           </p>
-                          <div className="flex items-center gap-4 mt-2 text-sm">
+                          <div className="flex flex-wrap items-center gap-2 text-sm">
                             {product.price_min && (
                               <span className="font-medium flex items-center gap-1 text-primary">
                                 <IndianRupee className="h-3 w-3" />
@@ -359,17 +367,18 @@ export default function Search() {
                                 {product.price_max && ` - ${product.price_max.toLocaleString()}`}
                               </span>
                             )}
-                            <span className="text-muted-foreground">
+                            <span className="text-muted-foreground text-xs bg-muted px-2 py-1 rounded-full">
                               MOQ: {product.min_order_quantity} {product.moq_unit}
                             </span>
                           </div>
                           {product.seller_profiles && (
-                            <div className="flex items-center gap-2 mt-2">
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
                               <Link
                                 to={`/seller/${product.seller_profiles.slug || product.seller_profiles.id}`}
-                                className="text-sm text-accent hover:underline"
+                                className="text-sm text-accent hover:underline flex items-center gap-1 min-w-0"
                               >
-                                {product.seller_profiles.business_name}
+                                <Building2 className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">{product.seller_profiles.business_name}</span>
                               </Link>
                               {product.seller_profiles.verification_status === "verified" && (
                                 <Badge variant="secondary" className="text-xs">
@@ -385,12 +394,15 @@ export default function Search() {
                               )}
                             </div>
                           )}
-                        </div>
-                        <div className="shrink-0 flex flex-col gap-2">
-                          <Button size="sm" asChild>
-                            <Link to={`/product/${product.slug || product.id}`}>View Details</Link>
-                          </Button>
-                        </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <EnquiryForm
+                              product={product}
+                              trigger={<Button size="sm" className="gradient-accent w-full">Get Best Price</Button>}
+                            />
+                            <Button size="sm" variant="outline" asChild>
+                              <Link to={`/product/${product.slug || product.id}`}>Details</Link>
+                            </Button>
+                          </div>
                       </div>
                     </CardContent>
                   </Card>
