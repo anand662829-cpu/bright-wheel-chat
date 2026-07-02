@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { LoginPromptDialog } from "@/components/LoginPromptDialog";
 import {
   Dialog,
   DialogContent,
@@ -48,7 +47,6 @@ export default function ProductDetail() {
   const { toast } = useToast();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
-  const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const viewStartTime = useRef<number>(Date.now());
   const hasTrackedView = useRef(false);
   const viewRecordId = useRef<string | null>(null);
@@ -156,7 +154,6 @@ export default function ProductDetail() {
                 .is("user_id", null);
               
               localStorage.removeItem("pending_product_view");
-              setLoginPromptOpen(false);
               refetchUser();
             }
           } catch (e) {
@@ -247,16 +244,6 @@ export default function ProductDetail() {
     
     updatePendingView();
   }, [currentUser?.id, product?.id]);
-
-  // Show login popup after 10 seconds for non-logged users
-  useEffect(() => {
-    if (!currentUser && product) {
-      const timer = setTimeout(() => {
-        setLoginPromptOpen(true);
-      }, 10000);
-      return () => clearTimeout(timer);
-    }
-  }, [currentUser, product]);
 
   // Track view duration on unmount or page change
   useEffect(() => {
@@ -779,14 +766,6 @@ export default function ProductDetail() {
           </section>
         )}
       </div>
-
-      {/* Login Prompt Dialog - preventClose after 10s trigger */}
-      <LoginPromptDialog 
-        open={loginPromptOpen} 
-        onOpenChange={setLoginPromptOpen}
-        productName={product?.name}
-        preventClose={true}
-      />
     </MarketplaceLayout>
   );
 }

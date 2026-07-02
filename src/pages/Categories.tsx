@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
 import { Card, CardContent } from "@/components/ui/card";
-import { Package, ChevronRight, Search, ShieldCheck, TrendingUp } from "lucide-react";
+import { Package, ChevronRight, ShieldCheck, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Categories() {
