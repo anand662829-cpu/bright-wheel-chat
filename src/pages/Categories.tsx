@@ -17,7 +17,16 @@ export default function Categories() {
     fetchCategories();
   }, []);
 
-  const parentCategories = categories.filter((c) => c.level === 1);
+  const parentCategories = categories
+    .filter((c) => c.level === 1)
+    .sort((a, b) => {
+      const aChildren = categories.filter((c) => c.parent_id === a.id).length;
+      const bChildren = categories.filter((c) => c.parent_id === b.id).length;
+      if ((bChildren > 0 ? 1 : 0) !== (aChildren > 0 ? 1 : 0)) {
+        return (bChildren > 0 ? 1 : 0) - (aChildren > 0 ? 1 : 0);
+      }
+      return (a.display_order ?? 999) - (b.display_order ?? 999) || a.name.localeCompare(b.name);
+    });
 
   return (
     <MarketplaceLayout>
