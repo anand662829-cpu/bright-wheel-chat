@@ -200,10 +200,10 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
                   <Button variant="outline" size="sm" asChild className="hidden sm:flex">
                     <Link to="/post-requirement">Post Requirement</Link>
                   </Button>
-                  <Button variant="ghost" size="sm" asChild>
+                  <Button variant="ghost" size="sm" asChild className="hidden sm:flex">
                     <Link to="/auth">Seller Login</Link>
                   </Button>
-                  <Button size="sm" asChild className="gradient-accent">
+                  <Button size="sm" asChild className="gradient-accent hidden sm:flex">
                     <Link to="/auth">Sell on B2B</Link>
                   </Button>
                 </div>
@@ -264,6 +264,15 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
               >
                 Post Requirement
               </Link>
+              {!user && (
+                <Link
+                  to="/auth"
+                  className="px-4 py-2 rounded-md border font-medium hover:bg-muted transition-colors"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Seller Login / Sell on B2B
+                </Link>
+              )}
             </nav>
           </div>
         )}
@@ -283,7 +292,7 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
         <div className="container mx-auto px-4 py-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div>
-              <h4 className="font-semibold mb-4">For Buyers</h4>
+              <h4 className="font-semibold mb-4">For Customers</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><Link to="/search" className="hover:text-foreground">Find Products</Link></li>
                 <li><Link to="/post-requirement" className="hover:text-foreground">Post Requirements</Link></li>

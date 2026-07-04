@@ -13,7 +13,6 @@ import Search from "./pages/Search";
 import ProductDetail from "./pages/ProductDetail";
 import SellerProfile from "./pages/SellerProfile";
 import Categories from "./pages/Categories";
-import Requirements from "./pages/Requirements";
 import PostRequirement from "./pages/PostRequirement";
 import MatchedLeads from "./pages/seller/MatchedLeads";
 
@@ -59,7 +58,7 @@ const App = () => (
           <Route path="/categories" element={<Categories />} />
           <Route path="/category/:slug" element={<Search />} />
           <Route path="/post-requirement" element={<PostRequirement />} />
-          <Route path="/requirements" element={<Requirements />} />
+          <Route path="/requirements" element={<PostRequirement />} />
 
           {/* Seller Routes */}
           <Route path="/seller" element={<SellerDashboard />} />

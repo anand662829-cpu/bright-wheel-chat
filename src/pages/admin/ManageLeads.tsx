@@ -78,6 +78,12 @@ const ManageLeads = () => {
     queryKey: ["eligible-sellers", selectedRequirement?.category_id],
     queryFn: async () => {
       if (!selectedRequirement?.category_id) return [];
+      const { data: categoryRows } = await supabase
+        .from("categories")
+        .select("id,parent_id")
+        .or(`id.eq.${selectedRequirement.category_id},parent_id.eq.${selectedRequirement.category_id}`);
+      const categoryIds = (categoryRows || []).map((c: any) => c.id);
+
       const [{ data: sellerRows }, { data: productRows }] = await Promise.all([
         supabase
           .from("seller_profiles")
@@ -87,7 +93,7 @@ const ManageLeads = () => {
         supabase
           .from("products")
           .select("seller_id, name, category_id")
-          .eq("category_id", selectedRequirement.category_id)
+          .in("category_id", categoryIds.length ? categoryIds : [selectedRequirement.category_id])
           .eq("is_active", true),
       ]);
 

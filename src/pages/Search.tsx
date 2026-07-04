@@ -132,6 +132,16 @@ export default function Search() {
   };
 
   const currentCategory = categories.find((c) => c.id === selectedCategory);
+  const topLevelCategories = categories
+    .filter((c) => c.level === 1)
+    .sort((a, b) => {
+      const aChildren = categories.filter((c) => c.parent_id === a.id).length;
+      const bChildren = categories.filter((c) => c.parent_id === b.id).length;
+      if ((bChildren > 0 ? 1 : 0) !== (aChildren > 0 ? 1 : 0)) {
+        return (bChildren > 0 ? 1 : 0) - (aChildren > 0 ? 1 : 0);
+      }
+      return (a.display_order ?? 999) - (b.display_order ?? 999) || a.name.localeCompare(b.name);
+    });
   const clearFilters = () => {
     setSelectedCategory("all");
     setPriceRange([0, 100000]);
@@ -174,7 +184,7 @@ export default function Search() {
                       >
                         All Categories
                       </button>
-                      {categories.filter(c => c.level === 1).map((parent) => {
+                      {topLevelCategories.map((parent) => {
                         const subCats = categories.filter(c => c.parent_id === parent.id);
                         const isExpanded = expandedCategories.includes(parent.id);
                         
