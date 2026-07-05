@@ -101,6 +101,8 @@ const MyProducts = () => {
 
   const openEditDialog = (product: any) => {
     setEditingProduct(product);
+    const cat = categories?.find((c: any) => c.id === product.category_id);
+    setParentCategoryId(cat?.parent_id || product.category_id || "");
     setFormData({
       name: product.name || "",
       description: product.description || "",
