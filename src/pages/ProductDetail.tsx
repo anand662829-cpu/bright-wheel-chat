@@ -314,7 +314,8 @@ export default function ProductDetail() {
       
       if (enquiryForm.name.trim().length < 2) throw new Error("Please enter your name");
       if (enquiryForm.phone.replace(/\D/g, "").length < 7) throw new Error("Please enter a valid mobile number");
-      
+      if (enquiryForm.city.trim().length < 2) throw new Error("Please enter your city");
+
       const { error } = await supabase.from("leads").insert({
         buyer_id: currentUser?.id || null,
         guest_name: enquiryForm.name.trim(),
@@ -322,18 +323,18 @@ export default function ProductDetail() {
         seller_id: product.seller_profiles?.id,
         product_id: product.id,
         category_id: product.category_id,
-        message: `Product enquiry: ${product.name}\nName: ${enquiryForm.name.trim()}\nMobile: ${enquiryForm.phone.trim()}`,
+        message: `Product enquiry: ${product.name}\nName: ${enquiryForm.name.trim()}\nMobile: ${enquiryForm.phone.trim()}\nCity: ${enquiryForm.city.trim()}`,
         status: "new",
         source: "public_product_enquiry",
         metadata: {
           product_name: product.name,
           seller_name: product.seller_profiles?.business_name,
           category_name: product.categories?.name,
+          buyer_city: enquiryForm.city.trim(),
         },
       });
       if (error) throw error;
 
-      // Increment enquiry count
       await supabase
         .from("products")
         .update({ enquiry_count: (product.enquiry_count || 0) + 1 })
@@ -341,8 +342,15 @@ export default function ProductDetail() {
     },
     onSuccess: () => {
       toast({ title: "Enquiry sent successfully!", description: "The seller will contact you soon." });
+      if (product?.seller_profiles?.id) {
+        unlockSeller(product.seller_profiles.id, {
+          name: enquiryForm.name.trim(),
+          phone: enquiryForm.phone.trim(),
+          city: enquiryForm.city.trim(),
+        });
+      }
       setEnquiryOpen(false);
-      setEnquiryForm({ name: "", phone: "" });
+      setBottomBarExpanded(false);
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
