@@ -38,6 +38,12 @@ import PlatformSettings from "./pages/admin/PlatformSettings";
 import AdminAnalytics from "./pages/admin/Analytics";
 import LeadPricing from "./pages/admin/LeadPricing";
 
+import About from "./pages/About";
+import Contact from "./pages/Contact";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
+import RefundPolicy from "./pages/RefundPolicy";
+
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -59,6 +65,12 @@ const App = () => (
           <Route path="/category/:slug" element={<Search />} />
           <Route path="/post-requirement" element={<PostRequirement />} />
           <Route path="/requirements" element={<PostRequirement />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-of-service" element={<TermsOfService />} />
+          <Route path="/refund-policy" element={<RefundPolicy />} />
+
 
           {/* Seller Routes */}
           <Route path="/seller" element={<SellerDashboard />} />
