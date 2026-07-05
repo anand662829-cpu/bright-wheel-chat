@@ -870,6 +870,51 @@ export default function ProductDetail() {
           </section>
         )}
       </div>
+
+      {/* Mobile sticky Enquire Now bar with swipe-up expand */}
+      <div
+        className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-background border-t shadow-2xl transition-all duration-300"
+        style={{ transform: bottomBarExpanded ? "translateY(0)" : "translateY(0)" }}
+        onTouchStart={(e) => { touchStartY.current = e.touches[0].clientY; }}
+        onTouchEnd={(e) => {
+          if (touchStartY.current == null) return;
+          const dy = touchStartY.current - e.changedTouches[0].clientY;
+          if (dy > 40) setBottomBarExpanded(true);
+          if (dy < -40) setBottomBarExpanded(false);
+          touchStartY.current = null;
+        }}
+      >
+        <div className="flex justify-center py-1.5 cursor-pointer" onClick={() => setBottomBarExpanded(v => !v)}>
+          <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+        </div>
+        {bottomBarExpanded && (
+          <div className="px-4 pb-3 space-y-2 border-b">
+            <div className="flex items-center gap-3">
+              {images[0] ? (
+                <img src={images[0]} alt="" className="w-12 h-12 rounded object-cover" />
+              ) : (
+                <div className="w-12 h-12 rounded bg-muted flex items-center justify-center">
+                  <Package className="h-6 w-6 text-muted-foreground" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-sm line-clamp-1">{product.name}</p>
+                {product.price_min && (
+                  <p className="text-sm font-semibold text-primary flex items-center">
+                    <IndianRupee className="h-3 w-3" />{product.price_min.toLocaleString()}
+                    <span className="text-xs text-muted-foreground ml-1">/ {product.price_unit || "Piece"}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        <div className="p-3">
+          <Button className="w-full h-12 gradient-accent font-semibold text-base" onClick={() => setEnquiryOpen(true)}>
+            <MessageSquare className="h-5 w-5 mr-2" /> Enquire Now
+          </Button>
+        </div>
+      </div>
     </MarketplaceLayout>
   );
 }
