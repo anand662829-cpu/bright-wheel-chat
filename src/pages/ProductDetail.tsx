@@ -48,13 +48,47 @@ export default function ProductDetail() {
   const { toast } = useToast();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [bottomBarExpanded, setBottomBarExpanded] = useState(false);
+  const [unlockedSellers, setUnlockedSellers] = useState<Record<string, { name: string; phone: string; city: string; until: number }>>({});
   const viewStartTime = useRef<number>(Date.now());
   const hasTrackedView = useRef(false);
   const viewRecordId = useRef<string | null>(null);
+  const touchStartY = useRef<number | null>(null);
   const [enquiryForm, setEnquiryForm] = useState({
     name: "",
     phone: "",
+    city: "",
   });
+
+  // Load unlocked sellers from localStorage (30 min TTL per seller)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("bt_unlocked_sellers");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const now = Date.now();
+        const filtered: Record<string, any> = {};
+        Object.entries(parsed).forEach(([k, v]: [string, any]) => {
+          if (v?.until && v.until > now) filtered[k] = v;
+        });
+        setUnlockedSellers(filtered);
+      }
+    } catch {}
+  }, []);
+
+  const unlockSeller = (sellerId: string, info: { name: string; phone: string; city: string }) => {
+    const until = Date.now() + 30 * 60 * 1000;
+    const next = { ...unlockedSellers, [sellerId]: { ...info, until } };
+    setUnlockedSellers(next);
+    localStorage.setItem("bt_unlocked_sellers", JSON.stringify(next));
+  };
+
+  const maskText = (text: string) => {
+    if (!text) return "";
+    const clean = text.trim();
+    if (clean.length <= 4) return clean[0] + "x".repeat(Math.max(0, clean.length - 1));
+    return clean.slice(0, 2) + "x".repeat(Math.max(3, clean.length - 4)) + clean.slice(-2);
+  };
 
   // Fetch product - try both slug and id
   const { data: product, isLoading: productLoading } = useQuery({
