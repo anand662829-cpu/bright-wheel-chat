@@ -38,7 +38,6 @@ const sellerLinks: SidebarLink[] = [
   { label: "Lead Inbox", href: "/seller/leads", icon: MessageSquare },
   { label: "Deal Pipeline", href: "/seller/deals", icon: Target },
   { label: "Analytics", href: "/seller/analytics", icon: BarChart3 },
-  { label: "Availability", href: "/seller/availability", icon: Clock },
   { label: "Subscription", href: "/seller/subscription", icon: CreditCard },
 ];
 
