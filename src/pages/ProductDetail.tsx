@@ -407,10 +407,60 @@ export default function ProductDetail() {
   }
 
   const seller = product.seller_profiles;
+  const isSellerUnlocked = seller?.id ? !!unlockedSellers[seller.id] : false;
+
+  // SEO helpers
+  const seoTitle = `${product.name} — Best Price from ${seller?.business_name || "Verified Supplier"} | BharatTrade`;
+  const seoDescription = (
+    product.description?.slice(0, 155) ||
+    `Buy ${product.name} at wholesale price from ${seller?.business_name || "verified suppliers"} in ${seller?.city || "India"}. Get instant quotes on BharatTrade.`
+  );
+  const seoKeywords = [
+    product.name,
+    product.categories?.name,
+    ...(product.tags || []),
+    seller?.city,
+    seller?.business_name,
+    "wholesale",
+    "B2B",
+    "BharatTrade",
+  ].filter(Boolean).join(", ");
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": product.name,
+    "description": product.description || product.name,
+    "image": images,
+    "sku": product.id,
+    "category": product.categories?.name,
+    "brand": { "@type": "Brand", "name": seller?.business_name || "BharatTrade" },
+    ...(product.price_min && {
+      "offers": {
+        "@type": "Offer",
+        "priceCurrency": "INR",
+        "price": product.price_min,
+        "availability": "https://schema.org/InStock",
+        "seller": { "@type": "Organization", "name": seller?.business_name || "BharatTrade" }
+      }
+    })
+  };
 
   return (
     <MarketplaceLayout>
+      <Helmet>
+        <title>{seoTitle}</title>
+        <meta name="description" content={seoDescription} />
+        <meta name="keywords" content={seoKeywords} />
+        <link rel="canonical" href={`https://sparkle-drive-buddy.lovable.app/product/${product.slug || product.id}`} />
+        <meta property="og:title" content={seoTitle} />
+        <meta property="og:description" content={seoDescription} />
+        <meta property="og:type" content="product" />
+        <meta property="og:url" content={`https://sparkle-drive-buddy.lovable.app/product/${product.slug || product.id}`} />
+        {images[0] && <meta property="og:image" content={images[0]} />}
+        <script type="application/ld+json">{JSON.stringify(productJsonLd)}</script>
+      </Helmet>
       <div className="container mx-auto px-4 py-6">
+
         {/* Breadcrumb */}
         <nav className="text-sm mb-6">
           <ol className="flex items-center gap-2 text-muted-foreground">
