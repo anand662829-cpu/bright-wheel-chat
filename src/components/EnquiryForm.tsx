@@ -18,6 +18,7 @@ interface EnquiryFormProps {
   product: {
     id: string;
     name: string;
+    category_id?: string;
     images?: string[];
     seller_profiles?: {
       id: string;
@@ -25,52 +26,49 @@ interface EnquiryFormProps {
     };
   };
   trigger?: React.ReactNode;
+  onSuccess?: (info: { name: string; phone: string; city: string; sellerId: string }) => void;
 }
 
-export function EnquiryForm({ product, trigger }: EnquiryFormProps) {
+export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({
-    name: "",
-    phone: "",
-  });
+  const [form, setForm] = useState({ name: "", phone: "", city: "" });
 
-  // Submit enquiry
   const submitEnquiry = useMutation({
     mutationFn: async () => {
       if (form.name.trim().length < 2) throw new Error("Please enter your name");
       if (form.phone.replace(/\D/g, "").length < 7) throw new Error("Please enter a valid mobile number");
+      if (form.city.trim().length < 2) throw new Error("Please enter your city");
       if (!product.seller_profiles?.id) throw new Error("Seller not found");
-      
+
       const { error } = await supabase.from("leads").insert({
         buyer_id: null,
         guest_name: form.name.trim(),
         guest_phone: form.phone.trim(),
         seller_id: product.seller_profiles.id,
         product_id: product.id,
-        message: `Product enquiry: ${product.name}\nName: ${form.name.trim()}\nMobile: ${form.phone.trim()}`,
+        category_id: product.category_id || null,
+        message: `Product enquiry: ${product.name}\nName: ${form.name.trim()}\nMobile: ${form.phone.trim()}\nCity: ${form.city.trim()}`,
         status: "new",
         source: "public_product_enquiry",
         metadata: {
           product_name: product.name,
           seller_name: product.seller_profiles.business_name,
+          buyer_city: form.city.trim(),
         },
       });
       if (error) throw error;
-
-      // Increment enquiry count
-      await supabase
-        .from("products")
-        .update({ enquiry_count: 1 })
-        .eq("id", product.id);
     },
     onSuccess: () => {
-      toast({ 
-        title: "Enquiry sent successfully!", 
-        description: `Your enquiry for "${product.name}" has been sent to ${product.seller_profiles?.business_name}. They will contact you soon.` 
+      toast({
+        title: "Enquiry sent successfully!",
+        description: `Your enquiry for "${product.name}" has been sent to ${product.seller_profiles?.business_name}. They will contact you soon.`,
       });
+      if (product.seller_profiles?.id) {
+        onSuccess?.({ name: form.name.trim(), phone: form.phone.trim(), city: form.city.trim(), sellerId: product.seller_profiles.id });
+      }
       setOpen(false);
-      setForm({ name: "", phone: "" });
+      setForm({ name: "", phone: "", city: "" });
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -94,7 +92,6 @@ export function EnquiryForm({ product, trigger }: EnquiryFormProps) {
           <DialogTitle>Send Enquiry</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 mt-4">
-          {/* Product Preview */}
           <div className="p-3 bg-muted rounded-lg flex items-center gap-3">
             {images.length > 0 ? (
               <img src={images[0]} alt="" className="w-14 h-14 object-cover rounded" />
@@ -109,32 +106,25 @@ export function EnquiryForm({ product, trigger }: EnquiryFormProps) {
             </div>
           </div>
 
-          <div className="grid gap-4">
+          <div className="grid gap-3">
             <div>
               <Label htmlFor="name">Your Name *</Label>
-              <Input
-                id="name"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Enter your full name"
-              />
+              <Input id="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Enter your full name" />
             </div>
             <div>
-              <Label htmlFor="phone">Phone Number *</Label>
-              <Input
-                id="phone"
-                inputMode="tel"
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="Enter your mobile number"
-              />
+              <Label htmlFor="phone">Mobile Number *</Label>
+              <Input id="phone" inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 98765 43210" />
+            </div>
+            <div>
+              <Label htmlFor="city">City *</Label>
+              <Input id="city" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="Your city" />
             </div>
           </div>
 
           <Button
             className="w-full gradient-accent text-lg py-6"
             onClick={() => submitEnquiry.mutate()}
-            disabled={submitEnquiry.isPending || !form.name || !form.phone}
+            disabled={submitEnquiry.isPending || !form.name || !form.phone || !form.city}
           >
             {submitEnquiry.isPending ? "Sending..." : "Get Best Price"}
           </Button>

@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Phone, MessageSquare, User, Package, Filter, Search, Calendar } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Phone, MessageSquare, Package, Filter, Search, Calendar, LayoutList, LayoutGrid } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const LeadInbox = () => {
@@ -161,100 +162,134 @@ const LeadInbox = () => {
           })}
         </div>
 
-        {isLoading ? (
-          <div className="text-center py-8">Loading...</div>
-        ) : filteredLeads.length === 0 ? (
-          <Card>
-            <CardContent className="text-center py-12">
-              <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">
-                {leads?.length === 0 ? "No leads yet. Add products to start receiving enquiries!" : "No leads match your filters."}
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-4">
-            {filteredLeads.map((lead: any) => (
-              <Card key={lead.id} className="hover:shadow-md transition-shadow">
-                <CardContent className="p-4">
-                  <div className="flex flex-col md:flex-row gap-4">
-                    {/* Product Image */}
-                    {lead.products && (
-                      <div className="w-20 h-20 rounded-lg bg-muted overflow-hidden shrink-0">
-                        {lead.products.images && (lead.products.images as string[])[0] ? (
-                          <img src={(lead.products.images as string[])[0]} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <Package className="h-8 w-8 text-muted-foreground" />
-                          </div>
-                        )}
-                      </div>
-                    )}
+        <Tabs defaultValue="list" className="w-full">
+          <TabsList>
+            <TabsTrigger value="list"><LayoutList className="h-4 w-4 mr-2" />List View</TabsTrigger>
+            <TabsTrigger value="kanban"><LayoutGrid className="h-4 w-4 mr-2" />Kanban Board</TabsTrigger>
+          </TabsList>
 
-                    {/* Lead Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2 mb-2">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-semibold">{lead.buyer?.full_name || "Unknown Buyer"}</h3>
-                            <Badge className={statusColors[lead.status || "new"]}>{lead.status}</Badge>
-                          </div>
-                          <p className="text-sm text-muted-foreground">{lead.buyer?.email}</p>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <Calendar className="h-3 w-3" />
-                          {new Date(lead.created_at || "").toLocaleDateString()}
-                        </div>
-                      </div>
-
-                      {lead.products && (
-                        <div className="flex items-center gap-2 mb-2">
-                          <Package className="h-4 w-4 text-primary" />
-                          <span className="text-sm font-medium text-primary">{lead.products.name}</span>
-                        </div>
-                      )}
-
-                      {lead.message && (
-                        <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{lead.message}</p>
-                      )}
-
-                      {lead.quantity && (
-                        <Badge variant="outline" className="mb-3">
-                          Quantity: {lead.quantity} {lead.quantity_unit}
-                        </Badge>
-                      )}
-
-                      <div className="flex flex-wrap gap-2 items-center">
-                        {lead.buyer?.phone && (
-                          <Button size="sm" variant="outline" asChild>
-                            <a href={`tel:${lead.buyer.phone}`}>
-                              <Phone className="h-4 w-4 mr-2" /> {lead.buyer.phone}
-                            </a>
-                          </Button>
-                        )}
-                        <Select
-                          value={lead.status || "new"}
-                          onValueChange={(value) => updateStatus.mutate({ id: lead.id, status: value })}
-                        >
-                          <SelectTrigger className="w-40 h-9">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {statuses.map((status) => (
-                              <SelectItem key={status} value={status}>
-                                {status.charAt(0).toUpperCase() + status.slice(1)}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  </div>
+          <TabsContent value="list" className="mt-4">
+            {isLoading ? (
+              <div className="text-center py-8">Loading...</div>
+            ) : filteredLeads.length === 0 ? (
+              <Card>
+                <CardContent className="text-center py-12">
+                  <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">
+                    {leads?.length === 0 ? "No leads yet. Add products to start receiving enquiries!" : "No leads match your filters."}
+                  </p>
                 </CardContent>
               </Card>
-            ))}
-          </div>
-        )}
+            ) : (
+              <div className="grid gap-4">
+                {filteredLeads.map((lead: any) => (
+                  <Card key={lead.id} className="hover:shadow-md transition-shadow">
+                    <CardContent className="p-4">
+                      <div className="flex flex-col md:flex-row gap-4">
+                        {lead.products && (
+                          <div className="w-20 h-20 rounded-lg bg-muted overflow-hidden shrink-0">
+                            {lead.products.images && (lead.products.images as string[])[0] ? (
+                              <img src={(lead.products.images as string[])[0]} alt="" className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <Package className="h-8 w-8 text-muted-foreground" />
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2 mb-2">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h3 className="font-semibold">{lead.buyer?.full_name || lead.guest_name || "Public Buyer"}</h3>
+                                <Badge className={statusColors[lead.status || "new"]}>{lead.status}</Badge>
+                              </div>
+                              <p className="text-sm text-muted-foreground">{lead.buyer?.email || lead.guest_phone}</p>
+                            </div>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <Calendar className="h-3 w-3" />
+                              {new Date(lead.created_at || "").toLocaleDateString()}
+                            </div>
+                          </div>
+                          {lead.products && (
+                            <div className="flex items-center gap-2 mb-2">
+                              <Package className="h-4 w-4 text-primary" />
+                              <span className="text-sm font-medium text-primary">{lead.products.name}</span>
+                            </div>
+                          )}
+                          {lead.message && <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{lead.message}</p>}
+                          {lead.quantity && (
+                            <Badge variant="outline" className="mb-3">Quantity: {lead.quantity} {lead.quantity_unit}</Badge>
+                          )}
+                          <div className="flex flex-wrap gap-2 items-center">
+                            {(lead.buyer?.phone || lead.guest_phone) && (
+                              <Button size="sm" variant="outline" asChild>
+                                <a href={`tel:${lead.buyer?.phone || lead.guest_phone}`}>
+                                  <Phone className="h-4 w-4 mr-2" /> {lead.buyer?.phone || lead.guest_phone}
+                                </a>
+                              </Button>
+                            )}
+                            <Select value={lead.status || "new"} onValueChange={(value) => updateStatus.mutate({ id: lead.id, status: value })}>
+                              <SelectTrigger className="w-40 h-9"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                {statuses.map((status) => (
+                                  <SelectItem key={status} value={status}>{status.charAt(0).toUpperCase() + status.slice(1)}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="kanban" className="mt-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 overflow-x-auto">
+              {statuses.map((status) => {
+                const columnLeads = (leads || []).filter((l: any) => l.status === status);
+                return (
+                  <div key={status} className="bg-muted/40 rounded-lg p-3 min-h-[300px]">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="font-semibold text-sm capitalize">{status}</h3>
+                      <Badge variant="secondary" className="text-xs">{columnLeads.length}</Badge>
+                    </div>
+                    <div className="space-y-2">
+                      {columnLeads.map((lead: any) => (
+                        <Card key={lead.id} className="p-3 hover:shadow-md transition-shadow">
+                          <p className="font-medium text-sm line-clamp-1">{lead.buyer?.full_name || lead.guest_name || "Public Buyer"}</p>
+                          <p className="text-xs text-muted-foreground line-clamp-1">{lead.guest_phone || lead.buyer?.phone || "No phone"}</p>
+                          {lead.products?.name && (
+                            <div className="flex items-center gap-1 mt-2">
+                              <Package className="h-3 w-3 text-primary" />
+                              <span className="text-xs text-primary line-clamp-1">{lead.products.name}</span>
+                            </div>
+                          )}
+                          <div className="mt-3">
+                            <Select value={lead.status || "new"} onValueChange={(value) => updateStatus.mutate({ id: lead.id, status: value })}>
+                              <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                {statuses.map((s) => (
+                                  <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </Card>
+                      ))}
+                      {columnLeads.length === 0 && (
+                        <p className="text-xs text-muted-foreground text-center py-6">No leads</p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
     </DashboardLayout>
   );

@@ -19,6 +19,7 @@ import { ImageUpload } from "@/components/ImageUpload";
 const MyProducts = () => {
   const [open, setOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
+  const [parentCategoryId, setParentCategoryId] = useState<string>("");
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -100,6 +101,8 @@ const MyProducts = () => {
 
   const openEditDialog = (product: any) => {
     setEditingProduct(product);
+    const cat = categories?.find((c: any) => c.id === product.category_id);
+    setParentCategoryId(cat?.parent_id || product.category_id || "");
     setFormData({
       name: product.name || "",
       description: product.description || "",
@@ -271,24 +274,39 @@ const MyProducts = () => {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="space-y-2">
-                      <Label>Category</Label>
+                      <Label>Parent Category *</Label>
                       <Select
-                        value={formData.category_id}
-                        onValueChange={(value) => setFormData({ ...formData, category_id: value })}
+                        value={parentCategoryId}
+                        onValueChange={(value) => { setParentCategoryId(value); setFormData({ ...formData, category_id: "" }); }}
                       >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select Category" />
-                        </SelectTrigger>
+                        <SelectTrigger><SelectValue placeholder="Choose parent" /></SelectTrigger>
                         <SelectContent>
-                          {categories?.map((cat) => (
+                          {categories?.filter((c: any) => !c.parent_id).map((cat: any) => (
                             <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
-
+                    <div className="space-y-2">
+                      <Label>Sub Category</Label>
+                      <Select
+                        value={formData.category_id}
+                        onValueChange={(value) => setFormData({ ...formData, category_id: value })}
+                        disabled={!parentCategoryId}
+                      >
+                        <SelectTrigger><SelectValue placeholder={parentCategoryId ? "Choose sub category" : "Pick parent first"} /></SelectTrigger>
+                        <SelectContent>
+                          {categories?.filter((c: any) => c.parent_id === parentCategoryId).map((cat: any) => (
+                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                          ))}
+                          {parentCategoryId && categories?.filter((c: any) => c.parent_id === parentCategoryId).length === 0 && (
+                            <SelectItem value={parentCategoryId}>Use "{categories?.find((c:any)=>c.id===parentCategoryId)?.name}" directly</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
                     <div className="space-y-2">
                       <Label>Tags (comma separated)</Label>
                       <Input

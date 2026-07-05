@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,13 +48,47 @@ export default function ProductDetail() {
   const { toast } = useToast();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [bottomBarExpanded, setBottomBarExpanded] = useState(false);
+  const [unlockedSellers, setUnlockedSellers] = useState<Record<string, { name: string; phone: string; city: string; until: number }>>({});
   const viewStartTime = useRef<number>(Date.now());
   const hasTrackedView = useRef(false);
   const viewRecordId = useRef<string | null>(null);
+  const touchStartY = useRef<number | null>(null);
   const [enquiryForm, setEnquiryForm] = useState({
     name: "",
     phone: "",
+    city: "",
   });
+
+  // Load unlocked sellers from localStorage (30 min TTL per seller)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("bt_unlocked_sellers");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const now = Date.now();
+        const filtered: Record<string, any> = {};
+        Object.entries(parsed).forEach(([k, v]: [string, any]) => {
+          if (v?.until && v.until > now) filtered[k] = v;
+        });
+        setUnlockedSellers(filtered);
+      }
+    } catch {}
+  }, []);
+
+  const unlockSeller = (sellerId: string, info: { name: string; phone: string; city: string }) => {
+    const until = Date.now() + 30 * 60 * 1000;
+    const next = { ...unlockedSellers, [sellerId]: { ...info, until } };
+    setUnlockedSellers(next);
+    localStorage.setItem("bt_unlocked_sellers", JSON.stringify(next));
+  };
+
+  const maskText = (text: string) => {
+    if (!text) return "";
+    const clean = text.trim();
+    if (clean.length <= 4) return clean[0] + "x".repeat(Math.max(0, clean.length - 1));
+    return clean.slice(0, 2) + "x".repeat(Math.max(3, clean.length - 4)) + clean.slice(-2);
+  };
 
   // Fetch product - try both slug and id
   const { data: product, isLoading: productLoading } = useQuery({
@@ -279,7 +314,8 @@ export default function ProductDetail() {
       
       if (enquiryForm.name.trim().length < 2) throw new Error("Please enter your name");
       if (enquiryForm.phone.replace(/\D/g, "").length < 7) throw new Error("Please enter a valid mobile number");
-      
+      if (enquiryForm.city.trim().length < 2) throw new Error("Please enter your city");
+
       const { error } = await supabase.from("leads").insert({
         buyer_id: currentUser?.id || null,
         guest_name: enquiryForm.name.trim(),
@@ -287,18 +323,18 @@ export default function ProductDetail() {
         seller_id: product.seller_profiles?.id,
         product_id: product.id,
         category_id: product.category_id,
-        message: `Product enquiry: ${product.name}\nName: ${enquiryForm.name.trim()}\nMobile: ${enquiryForm.phone.trim()}`,
+        message: `Product enquiry: ${product.name}\nName: ${enquiryForm.name.trim()}\nMobile: ${enquiryForm.phone.trim()}\nCity: ${enquiryForm.city.trim()}`,
         status: "new",
         source: "public_product_enquiry",
         metadata: {
           product_name: product.name,
           seller_name: product.seller_profiles?.business_name,
           category_name: product.categories?.name,
+          buyer_city: enquiryForm.city.trim(),
         },
       });
       if (error) throw error;
 
-      // Increment enquiry count
       await supabase
         .from("products")
         .update({ enquiry_count: (product.enquiry_count || 0) + 1 })
@@ -306,8 +342,15 @@ export default function ProductDetail() {
     },
     onSuccess: () => {
       toast({ title: "Enquiry sent successfully!", description: "The seller will contact you soon." });
+      if (product?.seller_profiles?.id) {
+        unlockSeller(product.seller_profiles.id, {
+          name: enquiryForm.name.trim(),
+          phone: enquiryForm.phone.trim(),
+          city: enquiryForm.city.trim(),
+        });
+      }
       setEnquiryOpen(false);
-      setEnquiryForm({ name: "", phone: "" });
+      setBottomBarExpanded(false);
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -364,10 +407,60 @@ export default function ProductDetail() {
   }
 
   const seller = product.seller_profiles;
+  const isSellerUnlocked = seller?.id ? !!unlockedSellers[seller.id] : false;
+
+  // SEO helpers
+  const seoTitle = `${product.name} — Best Price from ${seller?.business_name || "Verified Supplier"} | BharatTrade`;
+  const seoDescription = (
+    product.description?.slice(0, 155) ||
+    `Buy ${product.name} at wholesale price from ${seller?.business_name || "verified suppliers"} in ${seller?.city || "India"}. Get instant quotes on BharatTrade.`
+  );
+  const seoKeywords = [
+    product.name,
+    product.categories?.name,
+    ...(product.tags || []),
+    seller?.city,
+    seller?.business_name,
+    "wholesale",
+    "B2B",
+    "BharatTrade",
+  ].filter(Boolean).join(", ");
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": product.name,
+    "description": product.description || product.name,
+    "image": images,
+    "sku": product.id,
+    "category": product.categories?.name,
+    "brand": { "@type": "Brand", "name": seller?.business_name || "BharatTrade" },
+    ...(product.price_min && {
+      "offers": {
+        "@type": "Offer",
+        "priceCurrency": "INR",
+        "price": product.price_min,
+        "availability": "https://schema.org/InStock",
+        "seller": { "@type": "Organization", "name": seller?.business_name || "BharatTrade" }
+      }
+    })
+  };
 
   return (
     <MarketplaceLayout>
+      <Helmet>
+        <title>{seoTitle}</title>
+        <meta name="description" content={seoDescription} />
+        <meta name="keywords" content={seoKeywords} />
+        <link rel="canonical" href={`https://sparkle-drive-buddy.lovable.app/product/${product.slug || product.id}`} />
+        <meta property="og:title" content={seoTitle} />
+        <meta property="og:description" content={seoDescription} />
+        <meta property="og:type" content="product" />
+        <meta property="og:url" content={`https://sparkle-drive-buddy.lovable.app/product/${product.slug || product.id}`} />
+        {images[0] && <meta property="og:image" content={images[0]} />}
+        <script type="application/ld+json">{JSON.stringify(productJsonLd)}</script>
+      </Helmet>
       <div className="container mx-auto px-4 py-6">
+
         {/* Breadcrumb */}
         <nav className="text-sm mb-6">
           <ol className="flex items-center gap-2 text-muted-foreground">
@@ -589,31 +682,24 @@ export default function ProductDetail() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid gap-3">
                       <div className="space-y-2">
                         <Label>Full Name *</Label>
-                        <Input
-                          placeholder="Your name"
-                          value={enquiryForm.name}
-                          onChange={(e) => setEnquiryForm({ ...enquiryForm, name: e.target.value })}
-                          required
-                        />
+                        <Input placeholder="Your name" value={enquiryForm.name} onChange={(e) => setEnquiryForm({ ...enquiryForm, name: e.target.value })} required />
                       </div>
                       <div className="space-y-2">
-                        <Label>Phone *</Label>
-                        <Input
-                          inputMode="tel"
-                          placeholder="+91 98765 43210"
-                          value={enquiryForm.phone}
-                          onChange={(e) => setEnquiryForm({ ...enquiryForm, phone: e.target.value })}
-                          required
-                        />
+                        <Label>Mobile Number *</Label>
+                        <Input inputMode="tel" placeholder="+91 98765 43210" value={enquiryForm.phone} onChange={(e) => setEnquiryForm({ ...enquiryForm, phone: e.target.value })} required />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>City *</Label>
+                        <Input placeholder="Your city" value={enquiryForm.city} onChange={(e) => setEnquiryForm({ ...enquiryForm, city: e.target.value })} required />
                       </div>
                     </div>
 
                     <Button
                       onClick={() => submitEnquiry.mutate()}
-                      disabled={submitEnquiry.isPending || !enquiryForm.name || !enquiryForm.phone}
+                      disabled={submitEnquiry.isPending || !enquiryForm.name || !enquiryForm.phone || !enquiryForm.city}
                       className="w-full gradient-accent"
                     >
                       {submitEnquiry.isPending ? "Sending..." : "Get Best Price"}
@@ -653,9 +739,11 @@ export default function ProductDetail() {
                       <Building2 className="h-10 w-10 text-muted-foreground" />
                     )}
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-lg">{seller.business_name}</h3>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                      <h3 className="font-semibold text-lg tracking-wide">
+                        {isSellerUnlocked ? seller.business_name : maskText(seller.business_name || "")}
+                      </h3>
                       {seller.verification_status === "verified" && (
                         <CheckCircle2 className="h-5 w-5 text-trust" />
                       )}
@@ -664,6 +752,22 @@ export default function ProductDetail() {
                       <MapPin className="h-4 w-4" />
                       {seller.city}, {seller.state}
                     </p>
+                    <div className="flex items-center gap-2 mb-3 text-sm">
+                      <Phone className="h-4 w-4 text-primary" />
+                      <span className="font-medium tracking-wider">
+                        {isSellerUnlocked
+                          ? (unlockedSellers[seller.id]?.phone || "Contact via enquiry")
+                          : "+91 XXXXX-XXXXX"}
+                      </span>
+                    </div>
+                    {!isSellerUnlocked && (
+                      <Button size="sm" onClick={() => setEnquiryOpen(true)} className="gradient-accent mb-3">
+                        <Phone className="h-4 w-4 mr-2" /> Reveal Contact
+                      </Button>
+                    )}
+                    {isSellerUnlocked && (
+                      <Badge className="mb-3 bg-trust text-trust-foreground">Unlocked · 30 min</Badge>
+                    )}
                     <div className="flex flex-wrap gap-2">
                       {seller.business_type && (
                         <Badge variant="outline" className="text-xs">
@@ -765,6 +869,51 @@ export default function ProductDetail() {
             </div>
           </section>
         )}
+      </div>
+
+      {/* Mobile sticky Enquire Now bar with swipe-up expand */}
+      <div
+        className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-background border-t shadow-2xl transition-all duration-300"
+        style={{ transform: bottomBarExpanded ? "translateY(0)" : "translateY(0)" }}
+        onTouchStart={(e) => { touchStartY.current = e.touches[0].clientY; }}
+        onTouchEnd={(e) => {
+          if (touchStartY.current == null) return;
+          const dy = touchStartY.current - e.changedTouches[0].clientY;
+          if (dy > 40) setBottomBarExpanded(true);
+          if (dy < -40) setBottomBarExpanded(false);
+          touchStartY.current = null;
+        }}
+      >
+        <div className="flex justify-center py-1.5 cursor-pointer" onClick={() => setBottomBarExpanded(v => !v)}>
+          <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+        </div>
+        {bottomBarExpanded && (
+          <div className="px-4 pb-3 space-y-2 border-b">
+            <div className="flex items-center gap-3">
+              {images[0] ? (
+                <img src={images[0]} alt="" className="w-12 h-12 rounded object-cover" />
+              ) : (
+                <div className="w-12 h-12 rounded bg-muted flex items-center justify-center">
+                  <Package className="h-6 w-6 text-muted-foreground" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-sm line-clamp-1">{product.name}</p>
+                {product.price_min && (
+                  <p className="text-sm font-semibold text-primary flex items-center">
+                    <IndianRupee className="h-3 w-3" />{product.price_min.toLocaleString()}
+                    <span className="text-xs text-muted-foreground ml-1">/ {product.price_unit || "Piece"}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        <div className="p-3">
+          <Button className="w-full h-12 gradient-accent font-semibold text-base" onClick={() => setEnquiryOpen(true)}>
+            <MessageSquare className="h-5 w-5 mr-2" /> Enquire Now
+          </Button>
+        </div>
       </div>
     </MarketplaceLayout>
   );
