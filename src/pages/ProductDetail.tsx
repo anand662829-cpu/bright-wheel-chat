@@ -682,31 +682,24 @@ export default function ProductDetail() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid gap-3">
                       <div className="space-y-2">
                         <Label>Full Name *</Label>
-                        <Input
-                          placeholder="Your name"
-                          value={enquiryForm.name}
-                          onChange={(e) => setEnquiryForm({ ...enquiryForm, name: e.target.value })}
-                          required
-                        />
+                        <Input placeholder="Your name" value={enquiryForm.name} onChange={(e) => setEnquiryForm({ ...enquiryForm, name: e.target.value })} required />
                       </div>
                       <div className="space-y-2">
-                        <Label>Phone *</Label>
-                        <Input
-                          inputMode="tel"
-                          placeholder="+91 98765 43210"
-                          value={enquiryForm.phone}
-                          onChange={(e) => setEnquiryForm({ ...enquiryForm, phone: e.target.value })}
-                          required
-                        />
+                        <Label>Mobile Number *</Label>
+                        <Input inputMode="tel" placeholder="+91 98765 43210" value={enquiryForm.phone} onChange={(e) => setEnquiryForm({ ...enquiryForm, phone: e.target.value })} required />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>City *</Label>
+                        <Input placeholder="Your city" value={enquiryForm.city} onChange={(e) => setEnquiryForm({ ...enquiryForm, city: e.target.value })} required />
                       </div>
                     </div>
 
                     <Button
                       onClick={() => submitEnquiry.mutate()}
-                      disabled={submitEnquiry.isPending || !enquiryForm.name || !enquiryForm.phone}
+                      disabled={submitEnquiry.isPending || !enquiryForm.name || !enquiryForm.phone || !enquiryForm.city}
                       className="w-full gradient-accent"
                     >
                       {submitEnquiry.isPending ? "Sending..." : "Get Best Price"}
