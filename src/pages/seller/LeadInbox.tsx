@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Phone, MessageSquare, User, Package, Filter, Search, Calendar } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Phone, MessageSquare, Package, Filter, Search, Calendar, LayoutList, LayoutGrid } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const LeadInbox = () => {
