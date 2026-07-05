@@ -739,9 +739,11 @@ export default function ProductDetail() {
                       <Building2 className="h-10 w-10 text-muted-foreground" />
                     )}
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-lg">{seller.business_name}</h3>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                      <h3 className="font-semibold text-lg tracking-wide">
+                        {isSellerUnlocked ? seller.business_name : maskText(seller.business_name || "")}
+                      </h3>
                       {seller.verification_status === "verified" && (
                         <CheckCircle2 className="h-5 w-5 text-trust" />
                       )}
@@ -750,6 +752,22 @@ export default function ProductDetail() {
                       <MapPin className="h-4 w-4" />
                       {seller.city}, {seller.state}
                     </p>
+                    <div className="flex items-center gap-2 mb-3 text-sm">
+                      <Phone className="h-4 w-4 text-primary" />
+                      <span className="font-medium tracking-wider">
+                        {isSellerUnlocked
+                          ? (unlockedSellers[seller.id]?.phone || "Contact via enquiry")
+                          : "+91 XXXXX-XXXXX"}
+                      </span>
+                    </div>
+                    {!isSellerUnlocked && (
+                      <Button size="sm" onClick={() => setEnquiryOpen(true)} className="gradient-accent mb-3">
+                        <Phone className="h-4 w-4 mr-2" /> Reveal Contact
+                      </Button>
+                    )}
+                    {isSellerUnlocked && (
+                      <Badge className="mb-3 bg-trust text-trust-foreground">Unlocked · 30 min</Badge>
+                    )}
                     <div className="flex flex-wrap gap-2">
                       {seller.business_type && (
                         <Badge variant="outline" className="text-xs">
