@@ -384,7 +384,7 @@ export default function Search() {
                           {product.seller_profiles && (
                             <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
                               <Link
-                                to={`/seller/${product.seller_profiles.slug || product.seller_profiles.id}`}
+                                to={`/seller-profile/${product.seller_profiles.slug || product.seller_profiles.id}`}
                                 className="text-sm text-accent hover:underline flex items-center gap-1 min-w-0"
                               >
                                 <Building2 className="h-3.5 w-3.5 shrink-0" />
