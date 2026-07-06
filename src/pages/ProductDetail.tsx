@@ -710,7 +710,7 @@ export default function ProductDetail() {
 
               {seller && (
                 <Button size="lg" variant="outline" asChild className="flex-1 h-14">
-                  <Link to={`/seller/${seller.id}`}>
+                  <Link to={`/seller-profile/${seller.slug || seller.id}`}>
                     <Building2 className="h-5 w-5 mr-2" />
                     View Seller Profile
                   </Link>
