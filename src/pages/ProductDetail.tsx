@@ -710,7 +710,7 @@ export default function ProductDetail() {
 
               {seller && (
                 <Button size="lg" variant="outline" asChild className="flex-1 h-14">
-                  <Link to={`/seller/${seller.id}`}>
+                  <Link to={`/seller-profile/${seller.slug || seller.id}`}>
                     <Building2 className="h-5 w-5 mr-2" />
                     View Seller Profile
                   </Link>
@@ -741,9 +741,12 @@ export default function ProductDetail() {
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <h3 className="font-semibold text-lg tracking-wide">
-                        {isSellerUnlocked ? seller.business_name : maskText(seller.business_name || "")}
-                      </h3>
+                      <Link
+                        to={`/seller-profile/${seller.slug || seller.id}`}
+                        className="font-semibold text-lg tracking-wide hover:text-primary hover:underline"
+                      >
+                        {seller.business_name}
+                      </Link>
                       {seller.verification_status === "verified" && (
                         <CheckCircle2 className="h-5 w-5 text-trust" />
                       )}
