@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -50,6 +52,7 @@ export default function ProductDetail() {
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [bottomBarExpanded, setBottomBarExpanded] = useState(false);
   const [unlockedSellers, setUnlockedSellers] = useState<Record<string, { name: string; phone: string; city: string; until: number }>>({});
+  const [enquiryReceipt, setEnquiryReceipt] = useState<{ id: string; status: string; createdAt: string } | null>(null);
   const viewStartTime = useRef<number>(Date.now());
   const hasTrackedView = useRef(false);
   const viewRecordId = useRef<string | null>(null);
@@ -154,6 +157,26 @@ export default function ProductDetail() {
       return data || [];
     },
     enabled: !!product?.category_id,
+  });
+
+  const { data: sellerProducts } = useQuery({
+    queryKey: ["seller-more-products", product?.seller_id, product?.id],
+    queryFn: async () => {
+      if (!product?.seller_id) return [];
+      const { data } = await supabase
+        .from("products")
+        .select(`
+          *,
+          seller_profiles(id, business_name, city, verification_status, slug)
+        `)
+        .eq("seller_id", product.seller_id)
+        .eq("is_active", true)
+        .neq("id", product.id)
+        .order("created_at", { ascending: false })
+        .limit(12);
+      return data || [];
+    },
+    enabled: !!product?.seller_id,
   });
 
   // Get current user
@@ -311,12 +334,16 @@ export default function ProductDetail() {
   const submitEnquiry = useMutation({
     mutationFn: async () => {
       if (!product) throw new Error("Product not found");
+      if (!product.seller_profiles?.id) throw new Error("Seller profile not available. Please try again shortly.");
       
       if (enquiryForm.name.trim().length < 2) throw new Error("Please enter your name");
       if (enquiryForm.phone.replace(/\D/g, "").length < 7) throw new Error("Please enter a valid mobile number");
       if (enquiryForm.city.trim().length < 2) throw new Error("Please enter your city");
 
-      const { error } = await supabase.from("leads").insert({
+      const sessionId = localStorage.getItem("session_id") || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      localStorage.setItem("session_id", sessionId);
+
+      const { data, error } = await supabase.from("leads").insert({
         buyer_id: currentUser?.id || null,
         guest_name: enquiryForm.name.trim(),
         guest_phone: enquiryForm.phone.trim(),
@@ -331,17 +358,22 @@ export default function ProductDetail() {
           seller_name: product.seller_profiles?.business_name,
           category_name: product.categories?.name,
           buyer_city: enquiryForm.city.trim(),
+          session_id: sessionId,
+          product_slug: product.slug || product.id,
         },
-      });
+      }).select("id,status,created_at").single();
       if (error) throw error;
 
       await supabase
         .from("products")
         .update({ enquiry_count: (product.enquiry_count || 0) + 1 })
         .eq("id", product.id);
+
+      return data;
     },
-    onSuccess: () => {
-      toast({ title: "Enquiry sent successfully!", description: "The seller will contact you soon." });
+    onSuccess: (data) => {
+      setEnquiryReceipt({ id: data.id, status: data.status || "new", createdAt: data.created_at });
+      toast({ title: "Enquiry received", description: `Lead ${data.id.slice(0, 8)} is now in seller and admin inboxes.` });
       if (product?.seller_profiles?.id) {
         unlockSeller(product.seller_profiles.id, {
           name: enquiryForm.name.trim(),
@@ -349,10 +381,10 @@ export default function ProductDetail() {
           city: enquiryForm.city.trim(),
         });
       }
-      setEnquiryOpen(false);
       setBottomBarExpanded(false);
     },
     onError: (error: any) => {
+      setEnquiryReceipt(null);
       toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
@@ -408,12 +440,13 @@ export default function ProductDetail() {
 
   const seller = product.seller_profiles;
   const isSellerUnlocked = seller?.id ? !!unlockedSellers[seller.id] : false;
+  const productUrl = `https://bharattrade.lovable.app/product/${product.slug || product.id}`;
+  const sellerProfileUrl = seller ? `/seller-profile/${seller.slug || seller.id}` : "/search";
 
   // SEO helpers
-  const seoTitle = `${product.name} — Best Price from ${seller?.business_name || "Verified Supplier"} | BharatTrade`;
+  const seoTitle = `${product.name} Price, Supplier & Details | BharatTrade`;
   const seoDescription = (
-    product.description?.slice(0, 155) ||
-    `Buy ${product.name} at wholesale price from ${seller?.business_name || "verified suppliers"} in ${seller?.city || "India"}. Get instant quotes on BharatTrade.`
+    `${product.name}${product.categories?.name ? ` in ${product.categories.name}` : ""} from ${seller?.business_name || "verified suppliers"}${seller?.city ? `, ${seller.city}` : ""}. ${product.description || "Get wholesale price, MOQ, specifications and supplier details on BharatTrade."}`.slice(0, 155)
   );
   const seoKeywords = [
     product.name,
@@ -424,7 +457,19 @@ export default function ProductDetail() {
     "wholesale",
     "B2B",
     "BharatTrade",
+    `${product.name} price`,
+    `${product.name} supplier`,
+    `${product.name} manufacturer`,
   ].filter(Boolean).join(", ");
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://bharattrade.lovable.app/" },
+      ...(product.categories ? [{ "@type": "ListItem", "position": 2, "name": product.categories.name, "item": `https://bharattrade.lovable.app/category/${product.categories.slug}` }] : []),
+      { "@type": "ListItem", "position": product.categories ? 3 : 2, "name": product.name, "item": productUrl },
+    ],
+  };
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -434,9 +479,12 @@ export default function ProductDetail() {
     "sku": product.id,
     "category": product.categories?.name,
     "brand": { "@type": "Brand", "name": seller?.business_name || "BharatTrade" },
+    "url": productUrl,
+    "additionalProperty": Object.entries(specifications).map(([name, value]) => ({ "@type": "PropertyValue", name, value })),
     ...(product.price_min && {
       "offers": {
         "@type": "Offer",
+        "url": productUrl,
         "priceCurrency": "INR",
         "price": product.price_min,
         "availability": "https://schema.org/InStock",
@@ -451,13 +499,17 @@ export default function ProductDetail() {
         <title>{seoTitle}</title>
         <meta name="description" content={seoDescription} />
         <meta name="keywords" content={seoKeywords} />
-        <link rel="canonical" href={`https://sparkle-drive-buddy.lovable.app/product/${product.slug || product.id}`} />
+        <meta name="robots" content="index,follow,max-image-preview:large" />
+        <link rel="canonical" href={productUrl} />
         <meta property="og:title" content={seoTitle} />
         <meta property="og:description" content={seoDescription} />
         <meta property="og:type" content="product" />
-        <meta property="og:url" content={`https://sparkle-drive-buddy.lovable.app/product/${product.slug || product.id}`} />
-        {images[0] && <meta property="og:image" content={images[0]} />}
+        <meta property="og:url" content={productUrl} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={seoTitle} />
+        <meta name="twitter:description" content={seoDescription} />
         <script type="application/ld+json">{JSON.stringify(productJsonLd)}</script>
+        <script type="application/ld+json">{JSON.stringify(breadcrumbJsonLd)}</script>
       </Helmet>
       <div className="container mx-auto px-4 py-6">
 
@@ -656,7 +708,7 @@ export default function ProductDetail() {
 
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 pt-4">
-              <Dialog open={enquiryOpen} onOpenChange={setEnquiryOpen}>
+              <Dialog open={enquiryOpen} onOpenChange={(next) => { setEnquiryOpen(next); if (!next) setEnquiryReceipt(null); }}>
                 <DialogTrigger asChild>
                   <Button size="lg" className="flex-1 gradient-accent hover:opacity-90 text-lg h-14">
                     <MessageSquare className="h-5 w-5 mr-2" />
@@ -668,6 +720,16 @@ export default function ProductDetail() {
                     <DialogTitle>Send Enquiry for {product.name}</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4 mt-4">
+                    {enquiryReceipt && (
+                      <Alert className="border-trust/40 bg-trust/10">
+                        <CheckCircle2 className="h-4 w-4 text-trust" />
+                        <AlertTitle>Enquiry received</AlertTitle>
+                        <AlertDescription>
+                          Status: <span className="font-medium capitalize">{enquiryReceipt.status}</span> · Lead ID: {enquiryReceipt.id.slice(0, 8)}. This lead is visible in seller and admin inboxes.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+
                     <div className="p-3 bg-muted rounded-lg flex items-center gap-3">
                       {images.length > 0 ? (
                         <img src={images[0]} alt="" className="w-12 h-12 object-cover rounded" />
@@ -704,13 +766,18 @@ export default function ProductDetail() {
                     >
                       {submitEnquiry.isPending ? "Sending..." : "Get Best Price"}
                     </Button>
+                    {enquiryReceipt && (
+                      <Button type="button" variant="outline" className="w-full" onClick={() => setEnquiryOpen(false)}>
+                        Done
+                      </Button>
+                    )}
                   </div>
                 </DialogContent>
               </Dialog>
 
               {seller && (
                 <Button size="lg" variant="outline" asChild className="flex-1 h-14">
-                  <Link to={`/seller-profile/${seller.slug || seller.id}`}>
+                  <Link to={sellerProfileUrl}>
                     <Building2 className="h-5 w-5 mr-2" />
                     View Seller Profile
                   </Link>
@@ -742,7 +809,7 @@ export default function ProductDetail() {
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <Link
-                        to={`/seller-profile/${seller.slug || seller.id}`}
+                        to={sellerProfileUrl}
                         className="font-semibold text-lg tracking-wide hover:text-primary hover:underline"
                       >
                         {seller.business_name}
@@ -826,52 +893,65 @@ export default function ProductDetail() {
           </Card>
         )}
 
-        {/* Related Products */}
-        {relatedProducts && relatedProducts.length > 0 && (
-          <section>
-            <h2 className="text-xl font-bold mb-6">Related Products</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {relatedProducts.map((relProduct: any) => (
-                <Link key={relProduct.id} to={`/product/${relProduct.slug}`}>
-                  <Card className="h-full group overflow-hidden hover:shadow-lg transition-shadow">
-                    <div className="aspect-square relative overflow-hidden bg-muted">
-                      {relProduct.images && (relProduct.images as string[]).length > 0 ? (
-                        <img
-                          src={(relProduct.images as string[])[0]}
-                          alt={relProduct.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <Package className="h-12 w-12 text-muted-foreground/30" />
-                        </div>
-                      )}
-                    </div>
-                    <CardContent className="p-3">
-                      <h3 className="font-medium text-sm line-clamp-2 mb-1 group-hover:text-primary transition-colors">
-                        {relProduct.name}
-                      </h3>
-                      {(relProduct.price_min || relProduct.price_max) && (
-                        <div className="flex items-center gap-1 text-sm font-semibold text-primary">
-                          <IndianRupee className="h-3 w-3" />
-                          {relProduct.price_min?.toLocaleString()}
-                        </div>
-                      )}
-                      {relProduct.seller_profiles && (
-                        <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                          {relProduct.seller_profiles.verification_status === "verified" && (
-                            <CheckCircle2 className="h-3 w-3 text-trust" />
+        <Tabs defaultValue="seller-products" className="mb-12">
+          <TabsList className="mb-4">
+            <TabsTrigger value="seller-products">More from this seller</TabsTrigger>
+            <TabsTrigger value="similar-products">Similar products</TabsTrigger>
+          </TabsList>
+          {[
+            { value: "seller-products", items: sellerProducts || [] },
+            { value: "similar-products", items: relatedProducts || [] },
+          ].map((tab) => (
+            <TabsContent key={tab.value} value={tab.value}>
+              {tab.items.length > 0 ? (
+                <div className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory">
+                  {tab.items.map((relProduct: any) => (
+                    <Link key={relProduct.id} to={`/product/${relProduct.slug || relProduct.id}`} className="snap-start min-w-[170px] sm:min-w-[220px] md:min-w-[240px]">
+                      <Card className="h-full group overflow-hidden hover:shadow-lg transition-shadow">
+                        <div className="aspect-square relative overflow-hidden bg-muted">
+                          {relProduct.images && (relProduct.images as string[]).length > 0 ? (
+                            <img
+                              src={(relProduct.images as string[])[0]}
+                              alt={relProduct.name}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Package className="h-12 w-12 text-muted-foreground/30" />
+                            </div>
                           )}
-                          {relProduct.seller_profiles.business_name}
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
+                        </div>
+                        <CardContent className="p-3">
+                          <h3 className="font-medium text-sm line-clamp-2 mb-1 group-hover:text-primary transition-colors">
+                            {relProduct.name}
+                          </h3>
+                          {(relProduct.price_min || relProduct.price_max) && (
+                            <div className="flex items-center gap-1 text-sm font-semibold text-primary">
+                              <IndianRupee className="h-3 w-3" />
+                              {relProduct.price_min?.toLocaleString()}
+                            </div>
+                          )}
+                          {relProduct.seller_profiles && (
+                            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1 line-clamp-1">
+                              {relProduct.seller_profiles.verification_status === "verified" && (
+                                <CheckCircle2 className="h-3 w-3 text-trust" />
+                              )}
+                              {relProduct.seller_profiles.business_name}
+                            </p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <Card>
+                  <CardContent className="py-8 text-center text-muted-foreground">No products to show yet.</CardContent>
+                </Card>
+              )}
+            </TabsContent>
+          ))}
+        </Tabs>
       </div>
 
       {/* Mobile sticky Enquire Now bar with swipe-up expand */}
