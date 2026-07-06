@@ -40,15 +40,12 @@ export default function Home() {
   }, []);
 
   const fetchData = async () => {
-    // Fetch categories
+    // Fetch all active categories (parents + subs)
     const { data: cats } = await supabase
       .from("categories")
       .select("*")
-      .eq("level", 1)
       .eq("is_active", true)
-      .gt("display_order", 0)
-      .order("sort_order")
-      .limit(8);
+      .order("display_order");
     setCategories(cats || []);
 
     // Fetch featured products
