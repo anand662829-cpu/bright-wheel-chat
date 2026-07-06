@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Package, MessageSquare } from "lucide-react";
+import { CheckCircle2, MessageSquare, Package } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface EnquiryFormProps {
@@ -33,6 +34,7 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", city: "" });
+  const [receipt, setReceipt] = useState<{ id: string; status: string; createdAt: string } | null>(null);
 
   const submitEnquiry = useMutation({
     mutationFn: async () => {
@@ -41,7 +43,7 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
       if (form.city.trim().length < 2) throw new Error("Please enter your city");
       if (!product.seller_profiles?.id) throw new Error("Seller not found");
 
-      const { error } = await supabase.from("leads").insert({
+      const { data, error } = await supabase.from("leads").insert({
         buyer_id: null,
         guest_name: form.name.trim(),
         guest_phone: form.phone.trim(),
@@ -56,21 +58,23 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
           seller_name: product.seller_profiles.business_name,
           buyer_city: form.city.trim(),
         },
-      });
+      }).select("id,status,created_at").single();
       if (error) throw error;
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      setReceipt({ id: data.id, status: data.status || "new", createdAt: data.created_at });
       toast({
-        title: "Enquiry sent successfully!",
-        description: `Your enquiry for "${product.name}" has been sent to ${product.seller_profiles?.business_name}. They will contact you soon.`,
+        title: "Enquiry received",
+        description: `Lead ${data.id.slice(0, 8)} is now in seller and admin inboxes.`,
       });
       if (product.seller_profiles?.id) {
         onSuccess?.({ name: form.name.trim(), phone: form.phone.trim(), city: form.city.trim(), sellerId: product.seller_profiles.id });
       }
-      setOpen(false);
       setForm({ name: "", phone: "", city: "" });
     },
     onError: (error: any) => {
+      setReceipt(null);
       toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
@@ -78,7 +82,7 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
   const images = product.images || [];
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setReceipt(null); }}>
       <DialogTrigger asChild>
         {trigger || (
           <Button className="gradient-accent hover:opacity-90">
@@ -92,6 +96,16 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
           <DialogTitle>Send Enquiry</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 mt-4">
+          {receipt && (
+            <Alert className="border-trust/40 bg-trust/10">
+              <CheckCircle2 className="h-4 w-4 text-trust" />
+              <AlertTitle>Enquiry received</AlertTitle>
+              <AlertDescription>
+                Status: <span className="font-medium capitalize">{receipt.status}</span> · Lead ID: {receipt.id.slice(0, 8)}. It is visible in the seller and admin lead inboxes.
+              </AlertDescription>
+            </Alert>
+          )}
+
           <div className="p-3 bg-muted rounded-lg flex items-center gap-3">
             {images.length > 0 ? (
               <img src={images[0]} alt="" className="w-14 h-14 object-cover rounded" />
@@ -128,6 +142,12 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
           >
             {submitEnquiry.isPending ? "Sending..." : "Get Best Price"}
           </Button>
+
+          {receipt && (
+            <Button type="button" variant="outline" className="w-full" onClick={() => setOpen(false)}>
+              Done
+            </Button>
+          )}
 
           <p className="text-xs text-center text-muted-foreground">
             By submitting, you agree to our Terms of Service and Privacy Policy

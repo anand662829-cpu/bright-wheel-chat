@@ -53,7 +53,7 @@ export default function Home() {
       .from("products")
       .select(`
         *,
-        seller_profiles(id, business_name, city, verification_status, logo_url)
+        seller_profiles(id, business_name, city, verification_status, logo_url, slug)
       `)
       .eq("is_active", true)
       .eq("is_featured", true)
@@ -324,8 +324,8 @@ export default function Home() {
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
               {featuredProducts.map((product) => (
-                <Link key={product.id} to={`/product/${product.slug}`}>
-                  <Card className="card-hover h-full group overflow-hidden">
+                <Card key={product.id} className="card-hover h-full group overflow-hidden">
+                  <Link to={`/product/${product.slug || product.id}`} className="block">
                     <div className="aspect-square relative overflow-hidden bg-muted">
                       {product.images && (product.images as any[]).length > 0 ? (
                         <img
@@ -344,10 +344,13 @@ export default function Home() {
                         </Badge>
                       )}
                     </div>
-                    <CardContent className="p-4">
+                  </Link>
+                  <CardContent className="p-4">
+                    <Link to={`/product/${product.slug || product.id}`} className="block">
                       <h3 className="font-semibold text-foreground line-clamp-2 mb-2 group-hover:text-primary transition-colors">
                         {product.name}
                       </h3>
+                    </Link>
                       {(product.price_min || product.price_max) && (
                         <div className="flex items-center gap-1 text-lg font-bold text-primary mb-2">
                           <IndianRupee className="h-4 w-4" />
@@ -357,17 +360,19 @@ export default function Home() {
                         </div>
                       )}
                       {product.seller_profiles && (
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Link
+                          to={`/seller-profile/${product.seller_profiles.slug || product.seller_profiles.id}`}
+                          className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary"
+                        >
                           {product.seller_profiles.verification_status === "verified" && (
                             <CheckCircle2 className="h-3 w-3 text-trust" />
                           )}
                           <span className="truncate">{product.seller_profiles.business_name}</span>
                           {product.seller_profiles.city && <span>• {product.seller_profiles.city}</span>}
-                        </div>
+                        </Link>
                       )}
-                    </CardContent>
-                  </Card>
-                </Link>
+                  </CardContent>
+                </Card>
               ))}
             </div>
           </div>
@@ -390,7 +395,7 @@ export default function Home() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {topSellers.map((seller) => (
-                <Link key={seller.id} to={`/seller/${seller.slug || seller.id}`}>
+                <Link key={seller.id} to={`/seller-profile/${seller.slug || seller.id}`}>
                   <Card className="card-hover h-full group">
                     <CardContent className="p-6">
                       <div className="flex items-start gap-4">
