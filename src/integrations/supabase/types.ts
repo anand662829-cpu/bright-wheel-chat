@@ -1669,6 +1669,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_seller_profile_owner: {
+        Args: { _seller_id: string; _user_id: string }
+        Returns: boolean
+      }
       match_sellers_for_requirement: {
         Args: { p_requirement_id: string }
         Returns: {
@@ -1682,6 +1686,10 @@ export type Database = {
         }[]
       }
       route_lead_to_seller: { Args: { p_lead_id: string }; Returns: Json }
+      seller_has_active_product: {
+        Args: { _seller_id: string }
+        Returns: boolean
+      }
       update_deal_stage: {
         Args: { p_deal_id: string; p_new_stage_id: string; p_notes?: string }
         Returns: Json
