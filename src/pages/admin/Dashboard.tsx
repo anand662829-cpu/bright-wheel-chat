@@ -394,18 +394,18 @@ const AdminDashboard = () => {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div class="grid grid-cols-2 gap-4 text-sm">
                           <div className="flex items-center gap-2">
                             <User className="h-4 w-4 text-muted-foreground" />
-                            <span>{seller.profiles?.full_name || "N/A"}</span>
+                            <span>{seller.contact_name || seller.company_name || "N/A"}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <Mail className="h-4 w-4 text-muted-foreground" />
-                            <span>{seller.profiles?.email || "N/A"}</span>
+                            <span>{seller.email || "N/A"}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <Phone className="h-4 w-4 text-muted-foreground" />
-                            <span>{seller.profiles?.phone || "N/A"}</span>
+                            <span>{seller.phone || "N/A"}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <MapPin className="h-4 w-4 text-muted-foreground" />
