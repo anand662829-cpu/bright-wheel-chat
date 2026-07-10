@@ -69,7 +69,7 @@ const AdminDashboard = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("seller_profiles")
-        .select("*, profiles!seller_profiles_user_id_fkey(full_name, email, phone)")
+        .select("*")
         .eq("status", "pending" as const)
         .order("created_at", { ascending: false })
         .limit(10);
@@ -82,7 +82,7 @@ const AdminDashboard = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("leads")
-        .select("*, seller_profiles(business_name), products(name), profiles!leads_buyer_id_fkey(full_name, email)")
+        .select("*, seller_profiles(business_name), products(name)")
         .order("created_at", { ascending: false })
         .limit(10);
       return data || [];
@@ -303,7 +303,8 @@ const AdminDashboard = () => {
                           <User className="h-5 w-5 text-muted-foreground" />
                         </div>
                         <div>
-                          <p className="font-medium">{lead.profiles?.full_name || "Anonymous"}</p>
+                          <p className="font-medium">{lead.guest_name || "Buyer"}</p>
+                          <p className="text-xs text-muted-foreground">{lead.guest_phone || ""}</p>
                           <p className="text-sm text-muted-foreground line-clamp-1">
                             {lead.products?.name || "General Inquiry"}
                           </p>
@@ -396,15 +397,15 @@ const AdminDashboard = () => {
                         <div className="grid grid-cols-2 gap-4 text-sm">
                           <div className="flex items-center gap-2">
                             <User className="h-4 w-4 text-muted-foreground" />
-                            <span>{seller.profiles?.full_name || "N/A"}</span>
+                            <span>{seller.company_name || seller.business_name || "N/A"}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <Mail className="h-4 w-4 text-muted-foreground" />
-                            <span>{seller.profiles?.email || "N/A"}</span>
+                            <span>{seller.email || "N/A"}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <Phone className="h-4 w-4 text-muted-foreground" />
-                            <span>{seller.profiles?.phone || "N/A"}</span>
+                            <span>{seller.phone || "N/A"}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <MapPin className="h-4 w-4 text-muted-foreground" />

@@ -34,9 +34,11 @@ import ManageSellers from "./pages/admin/ManageSellers";
 import ManageCategories from "./pages/admin/ManageCategories";
 import ManagePlans from "./pages/admin/ManagePlans";
 import ManageLeads from "./pages/admin/ManageLeads";
+import ManageRequirements from "./pages/admin/ManageRequirements";
 import PlatformSettings from "./pages/admin/PlatformSettings";
 import AdminAnalytics from "./pages/admin/Analytics";
 import LeadPricing from "./pages/admin/LeadPricing";
+import ScrollToTop from "./components/ScrollToTop";
 
 import About from "./pages/About";
 import Contact from "./pages/Contact";
@@ -54,6 +56,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <ScrollToTop />
         <Routes>
           {/* Public Routes (anonymous buyers) */}
           <Route path="/" element={<Home />} />
@@ -91,6 +94,7 @@ const App = () => (
           <Route path="/admin/categories" element={<ManageCategories />} />
           <Route path="/admin/plans" element={<ManagePlans />} />
           <Route path="/admin/leads" element={<ManageLeads />} />
+          <Route path="/admin/requirements" element={<ManageRequirements />} />
           <Route path="/admin/pricing" element={<LeadPricing />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/settings" element={<PlatformSettings />} />

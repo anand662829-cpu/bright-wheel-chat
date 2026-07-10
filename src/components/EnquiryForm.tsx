@@ -43,7 +43,7 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
       if (form.city.trim().length < 2) throw new Error("Please enter your city");
       if (!product.seller_profiles?.id) throw new Error("Seller not found");
 
-      const { data, error } = await supabase.from("leads").insert({
+      const { error } = await supabase.from("leads").insert({
         buyer_id: null,
         guest_name: form.name.trim(),
         guest_phone: form.phone.trim(),
@@ -58,9 +58,14 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
           seller_name: product.seller_profiles.business_name,
           buyer_city: form.city.trim(),
         },
-      }).select("id,status,created_at").single();
+      });
+      // Note: anonymous users cannot read leads back (RLS), so we don't chain .select()
       if (error) throw error;
-      return data;
+      return {
+        id: (crypto?.randomUUID?.() || `${Date.now()}`),
+        status: "new",
+        created_at: new Date().toISOString(),
+      };
     },
     onSuccess: (data) => {
       setReceipt({ id: data.id, status: data.status || "new", createdAt: data.created_at });
