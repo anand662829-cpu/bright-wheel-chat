@@ -303,7 +303,8 @@ const AdminDashboard = () => {
                           <User className="h-5 w-5 text-muted-foreground" />
                         </div>
                         <div>
-                          <p className="font-medium">{lead.profiles?.full_name || "Anonymous"}</p>
+                          <p className="font-medium">{lead.guest_name || lead.contact_name || "Buyer"}</p>
+                          <p className="text-xs text-muted-foreground">{lead.guest_phone || lead.contact_phone || ""}</p>
                           <p className="text-sm text-muted-foreground line-clamp-1">
                             {lead.products?.name || "General Inquiry"}
                           </p>
