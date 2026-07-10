@@ -303,8 +303,8 @@ const AdminDashboard = () => {
                           <User className="h-5 w-5 text-muted-foreground" />
                         </div>
                         <div>
-                          <p className="font-medium">{lead.guest_name || lead.contact_name || "Buyer"}</p>
-                          <p className="text-xs text-muted-foreground">{lead.guest_phone || lead.contact_phone || ""}</p>
+                          <p className="font-medium">{lead.guest_name || "Buyer"}</p>
+                          <p className="text-xs text-muted-foreground">{lead.guest_phone || ""}</p>
                           <p className="text-sm text-muted-foreground line-clamp-1">
                             {lead.products?.name || "General Inquiry"}
                           </p>
@@ -397,7 +397,7 @@ const AdminDashboard = () => {
                         <div className="grid grid-cols-2 gap-4 text-sm">
                           <div className="flex items-center gap-2">
                             <User className="h-4 w-4 text-muted-foreground" />
-                            <span>{seller.contact_name || seller.company_name || "N/A"}</span>
+                            <span>{seller.company_name || seller.business_name || "N/A"}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <Mail className="h-4 w-4 text-muted-foreground" />
