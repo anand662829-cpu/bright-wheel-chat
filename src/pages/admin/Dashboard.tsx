@@ -69,7 +69,7 @@ const AdminDashboard = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("seller_profiles")
-        .select("*, profiles!seller_profiles_user_id_fkey(full_name, email, phone)")
+        .select("*")
         .eq("status", "pending" as const)
         .order("created_at", { ascending: false })
         .limit(10);
@@ -82,7 +82,7 @@ const AdminDashboard = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("leads")
-        .select("*, seller_profiles(business_name), products(name), profiles!leads_buyer_id_fkey(full_name, email)")
+        .select("*, seller_profiles(business_name), products(name)")
         .order("created_at", { ascending: false })
         .limit(10);
       return data || [];
