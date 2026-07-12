@@ -383,6 +383,35 @@ const MyProducts = () => {
 
                 <TabsContent value="specs" className="space-y-4 mt-4">
                   <div className="space-y-4">
+                    <div>
+                      <Label className="mb-2 block">Common Specifications</Label>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        Fill the fields relevant to your product. Buyers filter and compare using these.
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {COMMON_SPEC_FIELDS.map((field) => (
+                          <div key={field} className="space-y-1">
+                            <Label className="text-xs">{field}</Label>
+                            <Input
+                              placeholder={`Enter ${field.toLowerCase()}`}
+                              value={formData.specifications[field] || ""}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setFormData((prev) => {
+                                  const specs = { ...prev.specifications };
+                                  if (val) specs[field] = val; else delete specs[field];
+                                  return { ...prev, specifications: specs };
+                                });
+                              }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="border-t pt-4">
+                      <Label className="mb-2 block">Add Custom Specification</Label>
+
                     <div className="flex gap-2">
                       <Input
                         placeholder="Specification name (e.g., Color, Weight)"
