@@ -109,6 +109,49 @@ const ManageLeads = () => {
     enabled: !!selectedRequirement?.category_id,
   });
 
+  // Buyer session pattern: viewed products / category interests for the selected lead's buyer
+  const { data: buyerPattern } = useQuery({
+    queryKey: ["buyer-pattern", selectedLead?.id],
+    queryFn: async () => {
+      if (!selectedLead?.buyer_id) return null;
+      const { data: signals } = await supabase
+        .from("buyer_intent_signals")
+        .select("signal_type, signal_data, weight, created_at")
+        .eq("user_id", selectedLead.buyer_id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      const rows = signals || [];
+      const productIds = [...new Set(rows
+        .map((s: any) => s.signal_data?.product_id)
+        .filter(Boolean))] as string[];
+      const categoryIds = [...new Set(rows
+        .map((s: any) => s.signal_data?.category_id)
+        .filter(Boolean))] as string[];
+      const searches = rows
+        .filter((s: any) => s.signal_type === "search" && s.signal_data?.search_query)
+        .map((s: any) => s.signal_data.search_query);
+
+      const [{ data: products }, { data: categories }] = await Promise.all([
+        productIds.length
+          ? supabase.from("products").select("id, name").in("id", productIds)
+          : Promise.resolve({ data: [] as any[] }),
+        categoryIds.length
+          ? supabase.from("categories").select("id, name").in("id", categoryIds)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+
+      const totalIntent = rows.reduce((sum: number, s: any) => sum + (s.weight || 1), 0);
+      return {
+        viewedProducts: products || [],
+        categoryInterests: categories || [],
+        searches: [...new Set(searches)].slice(0, 8),
+        signalCount: rows.length,
+        totalIntent,
+      };
+    },
+    enabled: !!selectedLead?.buyer_id,
+
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase
