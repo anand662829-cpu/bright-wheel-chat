@@ -61,6 +61,29 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
       });
       // Note: anonymous users cannot read leads back (RLS), so we don't chain .select()
       if (error) throw error;
+
+      // Best-effort seller lead-notification email
+      try {
+        const { data: seller } = await supabase
+          .from("seller_profiles")
+          .select("email, business_name")
+          .eq("id", product.seller_profiles.id)
+          .maybeSingle();
+        if (seller?.email) {
+          supabase.functions.invoke("send-email", {
+            body: {
+              type: "lead",
+              to: seller.email,
+              sellerName: seller.business_name,
+              buyerName: form.name.trim(),
+              buyerPhone: form.phone.trim(),
+              buyerCity: form.city.trim(),
+              productName: product.name,
+            },
+          }).catch(() => {});
+        }
+      } catch (_) { /* ignore email failures */ }
+
       return {
         id: (crypto?.randomUUID?.() || `${Date.now()}`),
         status: "new",
