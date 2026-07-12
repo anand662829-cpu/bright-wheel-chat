@@ -285,7 +285,7 @@ const DealPipeline = () => {
                             {deal.leads?.products?.name || "Untitled Deal"}
                           </h4>
                           <p className="text-xs text-muted-foreground line-clamp-1">
-                            {deal.leads?.profiles?.full_name || "Unknown Buyer"}
+                            {deal.leads?.guest_name || "Public Buyer"}
                           </p>
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-primary">
@@ -335,7 +335,7 @@ const DealPipeline = () => {
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Buyer</p>
-                  <p className="font-medium">{selectedDeal.leads?.profiles?.full_name || "N/A"}</p>
+                  <p className="font-medium">{selectedDeal.leads?.guest_name || "Public Buyer"}</p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Deal Value</p>
