@@ -44,6 +44,8 @@ const DealPipeline = () => {
   const queryClient = useQueryClient();
   const [selectedDeal, setSelectedDeal] = useState<any>(null);
   const [newStageId, setNewStageId] = useState<string>("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newDeal, setNewDeal] = useState<{ leadId: string; value: string }>({ leadId: "", value: "" });
 
   const { data: user } = useQuery({
     queryKey: ["current-user"],
@@ -88,14 +90,26 @@ const DealPipeline = () => {
         .select(`
           *,
           deal_stages(*),
-          leads(
-            *,
-            products(name),
-            profiles!leads_buyer_id_fkey(full_name, email, phone)
-          )
+          leads(*, products(name))
         `)
         .eq("seller_id", sellerProfile.id)
         .order("updated_at", { ascending: false });
+      return data || [];
+    },
+    enabled: !!sellerProfile,
+  });
+
+  // Leads that don't yet have a deal — available to convert
+  const { data: openLeads } = useQuery({
+    queryKey: ["seller-open-leads", sellerProfile?.id],
+    queryFn: async () => {
+      if (!sellerProfile) return [];
+      const { data } = await supabase
+        .from("leads")
+        .select("*, products(name)")
+        .eq("seller_id", sellerProfile.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
       return data || [];
     },
     enabled: !!sellerProfile,
@@ -107,12 +121,36 @@ const DealPipeline = () => {
       if (!selectedDeal) return [];
       const { data } = await supabase
         .from("deal_activities")
-        .select("*, profiles(full_name)")
+        .select("*")
         .eq("deal_id", selectedDeal.id)
         .order("created_at", { ascending: false });
       return data || [];
     },
     enabled: !!selectedDeal,
+  });
+
+  const createDealMutation = useMutation({
+    mutationFn: async ({ leadId, value, stageId }: { leadId: string; value: number; stageId: string }) => {
+      if (!sellerProfile) throw new Error("No seller profile");
+      const { error } = await supabase.from("deal_tracking").insert({
+        seller_id: sellerProfile.id,
+        lead_id: leadId,
+        current_stage_id: stageId || null,
+        deal_value: value || 0,
+        probability: 20,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Deal created from lead!" });
+      queryClient.invalidateQueries({ queryKey: ["seller-deals"] });
+      queryClient.invalidateQueries({ queryKey: ["seller-open-leads"] });
+      setCreateOpen(false);
+      setNewDeal({ leadId: "", value: "" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
   });
 
   const updateStageMutation = useMutation({
@@ -160,6 +198,9 @@ const DealPipeline = () => {
   const lostDeals = deals?.filter((d) => d.deal_stages?.is_lost) || [];
   const activeDeals = deals?.filter((d) => !d.deal_stages?.is_final) || [];
 
+  const dealLeadIds = new Set((deals || []).map((d) => d.lead_id).filter(Boolean));
+  const availableLeads = (openLeads || []).filter((l: any) => !dealLeadIds.has(l.id));
+
   // Group deals by stage for funnel
   const stageGroups = dealStages?.map((stage) => ({
     name: stage.name,
@@ -171,10 +212,65 @@ const DealPipeline = () => {
   return (
     <DashboardLayout role="seller">
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Deal Pipeline</h1>
-          <p className="text-muted-foreground">Track and manage your deals through each stage</p>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Deal Pipeline</h1>
+            <p className="text-muted-foreground">Track and manage your deals through each stage</p>
+          </div>
+          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+            <DialogTrigger asChild>
+              <Button className="gradient-accent">
+                <Plus className="h-4 w-4 mr-1" /> Create Deal from Lead
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Create Deal from Lead</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Select Lead</p>
+                  <Select value={newDeal.leadId} onValueChange={(v) => setNewDeal({ ...newDeal, leadId: v })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a lead to convert" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableLeads.length === 0 && (
+                        <div className="px-3 py-2 text-sm text-muted-foreground">No leads available</div>
+                      )}
+                      {availableLeads.map((lead: any) => (
+                        <SelectItem key={lead.id} value={lead.id}>
+                          {(lead.products?.name || "Enquiry")} — {lead.guest_name || "Public Buyer"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Estimated Deal Value (₹)</p>
+                  <Input
+                    type="number"
+                    placeholder="0"
+                    value={newDeal.value}
+                    onChange={(e) => setNewDeal({ ...newDeal, value: e.target.value })}
+                  />
+                </div>
+                <Button
+                  className="w-full gradient-accent"
+                  disabled={!newDeal.leadId || createDealMutation.isPending}
+                  onClick={() => createDealMutation.mutate({
+                    leadId: newDeal.leadId,
+                    value: parseFloat(newDeal.value) || 0,
+                    stageId: dealStages?.[0]?.id || "",
+                  })}
+                >
+                  {createDealMutation.isPending ? "Creating..." : "Create Deal"}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
+
 
         {/* Metrics Overview */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -247,7 +343,7 @@ const DealPipeline = () => {
                             {deal.leads?.products?.name || "Untitled Deal"}
                           </h4>
                           <p className="text-xs text-muted-foreground line-clamp-1">
-                            {deal.leads?.profiles?.full_name || "Unknown Buyer"}
+                            {deal.leads?.guest_name || "Public Buyer"}
                           </p>
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-primary">
@@ -297,7 +393,7 @@ const DealPipeline = () => {
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Buyer</p>
-                  <p className="font-medium">{selectedDeal.leads?.profiles?.full_name || "N/A"}</p>
+                  <p className="font-medium">{selectedDeal.leads?.guest_name || "Public Buyer"}</p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Deal Value</p>

@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search as SearchIcon, MapPin, Building2, Shield, Package, IndianRupee, Filter, X, ChevronRight } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Search as SearchIcon, MapPin, Building2, Shield, Package, IndianRupee, Filter, X, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useIntentTracking } from "@/hooks/useIntentTracking";
 import { EnquiryForm } from "@/components/EnquiryForm";
 
@@ -152,13 +153,9 @@ export default function Search() {
 
   const hasActiveFilters = selectedCategory !== "all" || priceRange[0] > 0 || priceRange[1] < 100000 || verifiedOnly || selectedLocations.length > 0;
 
-  return (
-    <MarketplaceLayout>
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex flex-col md:flex-row gap-6">
-          {/* Filters Sidebar */}
-          <aside className="w-full md:w-72 shrink-0 space-y-4">
+  const filtersCard = (
             <Card>
+
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-semibold flex items-center gap-2">
@@ -287,7 +284,35 @@ export default function Search() {
                 </div>
               </CardContent>
             </Card>
+  );
+
+  return (
+    <MarketplaceLayout>
+      <div className="container mx-auto px-4 py-8">
+        {/* Mobile filter trigger */}
+        <div className="md:hidden mb-4">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <SlidersHorizontal className="h-4 w-4" />
+                Filters
+                {hasActiveFilters && <span className="ml-1 h-2 w-2 rounded-full bg-primary" />}
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-[85vw] max-w-sm overflow-y-auto">
+              <SheetHeader>
+                <SheetTitle>Filters</SheetTitle>
+              </SheetHeader>
+              <div className="mt-4">{filtersCard}</div>
+            </SheetContent>
+          </Sheet>
+        </div>
+        <div className="flex flex-col md:flex-row gap-6">
+          {/* Filters Sidebar (desktop) */}
+          <aside className="hidden md:block w-full md:w-72 shrink-0 space-y-4">
+            {filtersCard}
           </aside>
+
 
           {/* Results */}
           <div className="flex-1">

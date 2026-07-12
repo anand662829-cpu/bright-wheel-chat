@@ -16,6 +16,13 @@ import { Plus, Eye, Package, Image, Pencil, X, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ImageUpload } from "@/components/ImageUpload";
 
+const COMMON_SPEC_FIELDS = [
+  "Product Type", "Brand", "Material", "Grade / Quality",
+  "Packaging Size", "Packaging Type", "Usage / Application", "Color",
+  "Weight", "Size / Dimensions", "Country of Origin", "Model Number",
+  "Warranty", "Certification", "Shelf Life", "Minimum Order Value",
+];
+
 const MyProducts = () => {
   const [open, setOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
@@ -383,6 +390,35 @@ const MyProducts = () => {
 
                 <TabsContent value="specs" className="space-y-4 mt-4">
                   <div className="space-y-4">
+                    <div>
+                      <Label className="mb-2 block">Common Specifications</Label>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        Fill the fields relevant to your product. Buyers filter and compare using these.
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {COMMON_SPEC_FIELDS.map((field) => (
+                          <div key={field} className="space-y-1">
+                            <Label className="text-xs">{field}</Label>
+                            <Input
+                              placeholder={`Enter ${field.toLowerCase()}`}
+                              value={formData.specifications[field] || ""}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setFormData((prev) => {
+                                  const specs = { ...prev.specifications };
+                                  if (val) specs[field] = val; else delete specs[field];
+                                  return { ...prev, specifications: specs };
+                                });
+                              }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="border-t pt-4">
+                      <Label className="mb-2 block">Add Custom Specification</Label>
+
                     <div className="flex gap-2">
                       <Input
                         placeholder="Specification name (e.g., Color, Weight)"
@@ -398,6 +434,8 @@ const MyProducts = () => {
                         <Plus className="h-4 w-4" />
                       </Button>
                     </div>
+                    </div>
+
 
                     {Object.keys(formData.specifications).length > 0 && (
                       <div className="space-y-2">

@@ -109,6 +109,51 @@ const ManageLeads = () => {
     enabled: !!selectedRequirement?.category_id,
   });
 
+  // Buyer session pattern: viewed products / category interests for the selected lead's buyer
+  const { data: buyerPattern } = useQuery({
+    queryKey: ["buyer-pattern", selectedLead?.id],
+    queryFn: async () => {
+      if (!selectedLead?.buyer_id) return null;
+      const { data: signals } = await supabase
+        .from("buyer_intent_signals")
+        .select("signal_type, signal_data, weight, created_at")
+        .eq("user_id", selectedLead.buyer_id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      const rows = signals || [];
+      const productIds = [...new Set(rows
+        .map((s: any) => s.signal_data?.product_id)
+        .filter(Boolean))] as string[];
+      const categoryIds = [...new Set(rows
+        .map((s: any) => s.signal_data?.category_id)
+        .filter(Boolean))] as string[];
+      const searches = rows
+        .filter((s: any) => s.signal_type === "search" && s.signal_data?.search_query)
+        .map((s: any) => s.signal_data.search_query);
+
+      const [{ data: products }, { data: categories }] = await Promise.all([
+        productIds.length
+          ? supabase.from("products").select("id, name").in("id", productIds)
+          : Promise.resolve({ data: [] as any[] }),
+        categoryIds.length
+          ? supabase.from("categories").select("id, name").in("id", categoryIds)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+
+      const totalIntent = rows.reduce((sum: number, s: any) => sum + (s.weight || 1), 0);
+      return {
+        viewedProducts: products || [],
+        categoryInterests: categories || [],
+        searches: [...new Set(searches)].slice(0, 8),
+        signalCount: rows.length,
+        totalIntent,
+      };
+    },
+    enabled: !!selectedLead?.buyer_id,
+  });
+
+
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase
@@ -478,8 +523,61 @@ const ManageLeads = () => {
                                       <p>{selectedLead.routing_attempts || 0} attempts</p>
                                     </div>
                                   </div>
+
+                                  {/* Buyer Session Pattern */}
+                                  <div className="border-t pt-3">
+                                    <p className="text-sm font-semibold mb-2">Buyer Session Pattern</p>
+                                    {!selectedLead.buyer_id ? (
+                                      <p className="text-xs text-muted-foreground">
+                                        Guest enquiry — no linked browsing history available.
+                                      </p>
+                                    ) : !buyerPattern ? (
+                                      <p className="text-xs text-muted-foreground">Loading activity...</p>
+                                    ) : buyerPattern.signalCount === 0 ? (
+                                      <p className="text-xs text-muted-foreground">No tracked activity for this buyer yet.</p>
+                                    ) : (
+                                      <div className="space-y-3 text-sm">
+                                        <div className="flex gap-4 text-xs text-muted-foreground">
+                                          <span>{buyerPattern.signalCount} signals</span>
+                                          <span>Intent score: <span className="font-medium text-foreground">{buyerPattern.totalIntent}</span></span>
+                                        </div>
+                                        {buyerPattern.categoryInterests.length > 0 && (
+                                          <div>
+                                            <p className="text-muted-foreground text-xs mb-1">Category interests</p>
+                                            <div className="flex flex-wrap gap-1">
+                                              {buyerPattern.categoryInterests.map((c: any) => (
+                                                <Badge key={c.id} variant="secondary">{c.name}</Badge>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        )}
+                                        {buyerPattern.viewedProducts.length > 0 && (
+                                          <div>
+                                            <p className="text-muted-foreground text-xs mb-1">Viewed products</p>
+                                            <ul className="list-disc list-inside text-xs space-y-0.5">
+                                              {buyerPattern.viewedProducts.map((p: any) => (
+                                                <li key={p.id}>{p.name}</li>
+                                              ))}
+                                            </ul>
+                                          </div>
+                                        )}
+                                        {buyerPattern.searches.length > 0 && (
+                                          <div>
+                                            <p className="text-muted-foreground text-xs mb-1">Searched for</p>
+                                            <div className="flex flex-wrap gap-1">
+                                              {buyerPattern.searches.map((s: string, i: number) => (
+                                                <Badge key={i} variant="outline">{s}</Badge>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
                               )}
+
+
                             </DialogContent>
                           </Dialog>
                           <Button 

@@ -46,14 +46,10 @@ const SellerDashboard = () => {
       if (!sellerProfile) return [];
       const { data } = await supabase
         .from("leads")
-        .select(`
-          *,
-          buyer:profiles!leads_buyer_id_fkey(full_name, email, phone),
-          products(name)
-        `)
+        .select(`*, products(name)`)
         .eq("seller_id", sellerProfile.id)
         .order("created_at", { ascending: false })
-        .limit(20);
+        .limit(200);
       return data || [];
     },
     enabled: !!sellerProfile,
@@ -78,7 +74,7 @@ const SellerDashboard = () => {
 
   // Calculate metrics
   const totalProducts = products?.length || 0;
-  const totalLeads = sellerProfile?.total_leads || 0;
+  const totalLeads = leads?.length || sellerProfile?.total_leads || 0;
   const leadsThisMonth = sellerProfile?.leads_used_this_month || 0;
   const leadsLimit = (sellerProfile as any)?.subscription_plans?.leads_per_month || 10;
   const totalViews = products?.reduce((sum, p) => sum + (p.view_count || 0), 0) || 0;
@@ -125,9 +121,9 @@ const SellerDashboard = () => {
   // Recent leads
   const recentLeads = leads?.slice(0, 5).map(l => ({
     id: l.id,
-    buyer_name: l.buyer?.full_name || "Unknown",
-    buyer_email: l.buyer?.email,
-    buyer_phone: l.buyer?.phone,
+    buyer_name: l.guest_name || "Public Buyer",
+    buyer_email: l.guest_email,
+    buyer_phone: l.guest_phone,
     product_name: l.products?.name,
     message: l.message,
     status: l.status || "new",
