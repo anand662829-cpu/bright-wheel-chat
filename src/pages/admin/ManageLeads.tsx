@@ -523,8 +523,58 @@ const ManageLeads = () => {
                                       <p>{selectedLead.routing_attempts || 0} attempts</p>
                                     </div>
                                   </div>
-                                </div>
-                              )}
+
+                                  {/* Buyer Session Pattern */}
+                                  <div className="border-t pt-3">
+                                    <p className="text-sm font-semibold mb-2">Buyer Session Pattern</p>
+                                    {!selectedLead.buyer_id ? (
+                                      <p className="text-xs text-muted-foreground">
+                                        Guest enquiry — no linked browsing history available.
+                                      </p>
+                                    ) : !buyerPattern ? (
+                                      <p className="text-xs text-muted-foreground">Loading activity...</p>
+                                    ) : buyerPattern.signalCount === 0 ? (
+                                      <p className="text-xs text-muted-foreground">No tracked activity for this buyer yet.</p>
+                                    ) : (
+                                      <div className="space-y-3 text-sm">
+                                        <div className="flex gap-4 text-xs text-muted-foreground">
+                                          <span>{buyerPattern.signalCount} signals</span>
+                                          <span>Intent score: <span className="font-medium text-foreground">{buyerPattern.totalIntent}</span></span>
+                                        </div>
+                                        {buyerPattern.categoryInterests.length > 0 && (
+                                          <div>
+                                            <p className="text-muted-foreground text-xs mb-1">Category interests</p>
+                                            <div className="flex flex-wrap gap-1">
+                                              {buyerPattern.categoryInterests.map((c: any) => (
+                                                <Badge key={c.id} variant="secondary">{c.name}</Badge>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        )}
+                                        {buyerPattern.viewedProducts.length > 0 && (
+                                          <div>
+                                            <p className="text-muted-foreground text-xs mb-1">Viewed products</p>
+                                            <ul className="list-disc list-inside text-xs space-y-0.5">
+                                              {buyerPattern.viewedProducts.map((p: any) => (
+                                                <li key={p.id}>{p.name}</li>
+                                              ))}
+                                            </ul>
+                                          </div>
+                                        )}
+                                        {buyerPattern.searches.length > 0 && (
+                                          <div>
+                                            <p className="text-muted-foreground text-xs mb-1">Searched for</p>
+                                            <div className="flex flex-wrap gap-1">
+                                              {buyerPattern.searches.map((s: string, i: number) => (
+                                                <Badge key={i} variant="outline">{s}</Badge>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+
                             </DialogContent>
                           </Dialog>
                           <Button 
