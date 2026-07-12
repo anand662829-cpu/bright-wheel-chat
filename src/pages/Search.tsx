@@ -284,7 +284,35 @@ export default function Search() {
                 </div>
               </CardContent>
             </Card>
+  );
+
+  return (
+    <MarketplaceLayout>
+      <div className="container mx-auto px-4 py-8">
+        {/* Mobile filter trigger */}
+        <div className="md:hidden mb-4">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <SlidersHorizontal className="h-4 w-4" />
+                Filters
+                {hasActiveFilters && <span className="ml-1 h-2 w-2 rounded-full bg-primary" />}
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-[85vw] max-w-sm overflow-y-auto">
+              <SheetHeader>
+                <SheetTitle>Filters</SheetTitle>
+              </SheetHeader>
+              <div className="mt-4">{filtersCard}</div>
+            </SheetContent>
+          </Sheet>
+        </div>
+        <div className="flex flex-col md:flex-row gap-6">
+          {/* Filters Sidebar (desktop) */}
+          <aside className="hidden md:block w-full md:w-72 shrink-0 space-y-4">
+            {filtersCard}
           </aside>
+
 
           {/* Results */}
           <div className="flex-1">
