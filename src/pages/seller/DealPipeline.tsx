@@ -44,6 +44,8 @@ const DealPipeline = () => {
   const queryClient = useQueryClient();
   const [selectedDeal, setSelectedDeal] = useState<any>(null);
   const [newStageId, setNewStageId] = useState<string>("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newDeal, setNewDeal] = useState<{ leadId: string; value: string }>({ leadId: "", value: "" });
 
   const { data: user } = useQuery({
     queryKey: ["current-user"],
