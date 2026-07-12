@@ -46,14 +46,10 @@ const SellerDashboard = () => {
       if (!sellerProfile) return [];
       const { data } = await supabase
         .from("leads")
-        .select(`
-          *,
-          buyer:profiles!leads_buyer_id_fkey(full_name, email, phone),
-          products(name)
-        `)
+        .select(`*, products(name)`)
         .eq("seller_id", sellerProfile.id)
         .order("created_at", { ascending: false })
-        .limit(20);
+        .limit(200);
       return data || [];
     },
     enabled: !!sellerProfile,
