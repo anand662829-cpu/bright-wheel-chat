@@ -88,14 +88,26 @@ const DealPipeline = () => {
         .select(`
           *,
           deal_stages(*),
-          leads(
-            *,
-            products(name),
-            profiles!leads_buyer_id_fkey(full_name, email, phone)
-          )
+          leads(*, products(name))
         `)
         .eq("seller_id", sellerProfile.id)
         .order("updated_at", { ascending: false });
+      return data || [];
+    },
+    enabled: !!sellerProfile,
+  });
+
+  // Leads that don't yet have a deal — available to convert
+  const { data: openLeads } = useQuery({
+    queryKey: ["seller-open-leads", sellerProfile?.id],
+    queryFn: async () => {
+      if (!sellerProfile) return [];
+      const { data } = await supabase
+        .from("leads")
+        .select("*, products(name)")
+        .eq("seller_id", sellerProfile.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
       return data || [];
     },
     enabled: !!sellerProfile,
@@ -107,12 +119,36 @@ const DealPipeline = () => {
       if (!selectedDeal) return [];
       const { data } = await supabase
         .from("deal_activities")
-        .select("*, profiles(full_name)")
+        .select("*")
         .eq("deal_id", selectedDeal.id)
         .order("created_at", { ascending: false });
       return data || [];
     },
     enabled: !!selectedDeal,
+  });
+
+  const createDealMutation = useMutation({
+    mutationFn: async ({ leadId, value, stageId }: { leadId: string; value: number; stageId: string }) => {
+      if (!sellerProfile) throw new Error("No seller profile");
+      const { error } = await supabase.from("deal_tracking").insert({
+        seller_id: sellerProfile.id,
+        lead_id: leadId,
+        current_stage_id: stageId || null,
+        deal_value: value || 0,
+        probability: 20,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Deal created from lead!" });
+      queryClient.invalidateQueries({ queryKey: ["seller-deals"] });
+      queryClient.invalidateQueries({ queryKey: ["seller-open-leads"] });
+      setCreateOpen(false);
+      setNewDeal({ leadId: "", value: "" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
   });
 
   const updateStageMutation = useMutation({
