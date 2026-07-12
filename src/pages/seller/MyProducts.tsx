@@ -16,6 +16,13 @@ import { Plus, Eye, Package, Image, Pencil, X, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ImageUpload } from "@/components/ImageUpload";
 
+const COMMON_SPEC_FIELDS = [
+  "Product Type", "Brand", "Material", "Grade / Quality",
+  "Packaging Size", "Packaging Type", "Usage / Application", "Color",
+  "Weight", "Size / Dimensions", "Country of Origin", "Model Number",
+  "Warranty", "Certification", "Shelf Life", "Minimum Order Value",
+];
+
 const MyProducts = () => {
   const [open, setOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
