@@ -151,6 +151,8 @@ const ManageLeads = () => {
       };
     },
     enabled: !!selectedLead?.buyer_id,
+  });
+
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
