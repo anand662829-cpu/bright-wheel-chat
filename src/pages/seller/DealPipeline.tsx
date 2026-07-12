@@ -209,10 +209,65 @@ const DealPipeline = () => {
   return (
     <DashboardLayout role="seller">
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Deal Pipeline</h1>
-          <p className="text-muted-foreground">Track and manage your deals through each stage</p>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Deal Pipeline</h1>
+            <p className="text-muted-foreground">Track and manage your deals through each stage</p>
+          </div>
+          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+            <DialogTrigger asChild>
+              <Button className="gradient-accent">
+                <Plus className="h-4 w-4 mr-1" /> Create Deal from Lead
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Create Deal from Lead</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Select Lead</p>
+                  <Select value={newDeal.leadId} onValueChange={(v) => setNewDeal({ ...newDeal, leadId: v })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a lead to convert" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableLeads.length === 0 && (
+                        <div className="px-3 py-2 text-sm text-muted-foreground">No leads available</div>
+                      )}
+                      {availableLeads.map((lead: any) => (
+                        <SelectItem key={lead.id} value={lead.id}>
+                          {(lead.products?.name || "Enquiry")} — {lead.guest_name || "Public Buyer"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Estimated Deal Value (₹)</p>
+                  <Input
+                    type="number"
+                    placeholder="0"
+                    value={newDeal.value}
+                    onChange={(e) => setNewDeal({ ...newDeal, value: e.target.value })}
+                  />
+                </div>
+                <Button
+                  className="w-full gradient-accent"
+                  disabled={!newDeal.leadId || createDealMutation.isPending}
+                  onClick={() => createDealMutation.mutate({
+                    leadId: newDeal.leadId,
+                    value: parseFloat(newDeal.value) || 0,
+                    stageId: dealStages?.[0]?.id || "",
+                  })}
+                >
+                  {createDealMutation.isPending ? "Creating..." : "Create Deal"}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
+
 
         {/* Metrics Overview */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
