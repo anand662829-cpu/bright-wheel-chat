@@ -400,8 +400,9 @@ const PlatformSettings = () => {
               </div>
             </CardContent>
           </Card>
-
+        </div>
       </div>
+
     </DashboardLayout>
   );
 };
