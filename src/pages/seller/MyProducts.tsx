@@ -427,6 +427,8 @@ const MyProducts = () => {
                         <Plus className="h-4 w-4" />
                       </Button>
                     </div>
+                    </div>
+
 
                     {Object.keys(formData.specifications).length > 0 && (
                       <div className="space-y-2">
