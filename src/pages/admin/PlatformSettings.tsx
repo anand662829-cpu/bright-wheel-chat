@@ -68,6 +68,28 @@ const PlatformSettings = () => {
   });
 
   const [formValues, setFormValues] = useState<Record<string, any>>({});
+  const [testEmail, setTestEmail] = useState("");
+  const [sendingTest, setSendingTest] = useState(false);
+
+  const sendTestEmail = async () => {
+    if (!testEmail) {
+      toast({ title: "Enter an email address", variant: "destructive" });
+      return;
+    }
+    setSendingTest(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("send-email", {
+        body: { type: "test", to: testEmail },
+      });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      toast({ title: "Test email sent!", description: `Check the inbox of ${testEmail}` });
+    } catch (err: any) {
+      toast({ title: "Failed to send", description: err.message, variant: "destructive" });
+    } finally {
+      setSendingTest(false);
+    }
+  };
 
   // Initialize form values when settings load
   useEffect(() => {
