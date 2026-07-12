@@ -574,6 +574,9 @@ const ManageLeads = () => {
                                       </div>
                                     )}
                                   </div>
+                                </div>
+                              )}
+
 
                             </DialogContent>
                           </Dialog>
