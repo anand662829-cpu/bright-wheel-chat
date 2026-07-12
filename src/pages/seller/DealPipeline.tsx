@@ -198,6 +198,9 @@ const DealPipeline = () => {
   const lostDeals = deals?.filter((d) => d.deal_stages?.is_lost) || [];
   const activeDeals = deals?.filter((d) => !d.deal_stages?.is_final) || [];
 
+  const dealLeadIds = new Set((deals || []).map((d) => d.lead_id).filter(Boolean));
+  const availableLeads = (openLeads || []).filter((l: any) => !dealLeadIds.has(l.id));
+
   // Group deals by stage for funnel
   const stageGroups = dealStages?.map((stage) => ({
     name: stage.name,
