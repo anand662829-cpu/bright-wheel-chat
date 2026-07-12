@@ -360,7 +360,47 @@ const PlatformSettings = () => {
               </div>
             </CardContent>
           </Card>
-        </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Mail className="h-5 w-5" /> Email (Gmail SMTP)
+              </CardTitle>
+              <CardDescription>
+                Automated emails are sent via Gmail SMTP. Welcome emails go out on signup and lead
+                notifications are emailed to sellers when a new enquiry arrives. Send a test below.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="rounded-lg border bg-muted/40 p-4 text-sm space-y-1">
+                <p className="font-medium">Active email templates</p>
+                <ul className="list-disc list-inside text-muted-foreground">
+                  <li>Welcome email — sent when a buyer or seller signs up</li>
+                  <li>New lead alert — sent to the seller when an enquiry is received</li>
+                  <li>SMTP test — verify your configuration</li>
+                </ul>
+              </div>
+              <div className="space-y-2">
+                <Label>Send Test Email</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="email"
+                    placeholder="you@example.com"
+                    value={testEmail}
+                    onChange={(e) => setTestEmail(e.target.value)}
+                  />
+                  <Button onClick={sendTestEmail} disabled={sendingTest}>
+                    {sendingTest ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                    <span className="ml-2">Send Test</span>
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Requires GMAIL_USER and GMAIL_APP_PASSWORD secrets (Gmail app password) to be configured.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
       </div>
     </DashboardLayout>
   );
