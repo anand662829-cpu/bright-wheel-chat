@@ -153,13 +153,9 @@ export default function Search() {
 
   const hasActiveFilters = selectedCategory !== "all" || priceRange[0] > 0 || priceRange[1] < 100000 || verifiedOnly || selectedLocations.length > 0;
 
-  return (
-    <MarketplaceLayout>
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex flex-col md:flex-row gap-6">
-          {/* Filters Sidebar */}
-          <aside className="w-full md:w-72 shrink-0 space-y-4">
+  const filtersCard = (
             <Card>
+
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-semibold flex items-center gap-2">
