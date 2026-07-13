@@ -518,6 +518,10 @@ export default function ProductDetail() {
         <meta property="og:description" content={seoDescription} />
         <meta property="og:type" content="product" />
         <meta property="og:url" content={productUrl} />
+        {images[0] && <meta property="og:image" content={images[0]} />}
+        {images[0] && <meta name="twitter:image" content={images[0]} />}
+        {product.price_min && <meta property="product:price:amount" content={String(product.price_min)} />}
+        {product.price_min && <meta property="product:price:currency" content="INR" />}
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={seoTitle} />
         <meta name="twitter:description" content={seoDescription} />
