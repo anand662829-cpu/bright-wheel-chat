@@ -367,7 +367,121 @@ export default function Search() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+              <>
+              {/* Mobile: IndiaMart-style list layout */}
+              <div className="md:hidden divide-y rounded-lg border bg-card">
+                {products.map((product) => {
+                  const seller = product.seller_profiles;
+                  const specs = (product.specifications && typeof product.specifications === "object")
+                    ? Object.entries(product.specifications as Record<string, any>).filter(([, v]) => v).slice(0, 4)
+                    : [];
+                  const img = product.images && (product.images as string[])[0];
+                  const phone = seller?.phone;
+                  const whatsapp = seller?.whatsapp || seller?.phone;
+                  return (
+                    <div key={product.id} className="p-3">
+                      <div className="flex gap-3">
+                        <Link
+                          to={`/product/${product.slug || product.id}`}
+                          className="w-28 h-28 shrink-0 rounded-md bg-muted overflow-hidden flex items-center justify-center"
+                        >
+                          {img ? (
+                            <img src={img} alt={product.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <Package className="h-8 w-8 text-muted-foreground" />
+                          )}
+                        </Link>
+                        <div className="flex-1 min-w-0">
+                          <Link
+                            to={`/product/${product.slug || product.id}`}
+                            className="font-semibold text-primary leading-snug line-clamp-2 block"
+                          >
+                            {product.name}
+                          </Link>
+                          {product.price_min && (
+                            <div className="mt-1 font-bold flex items-center">
+                              <IndianRupee className="h-3.5 w-3.5" />
+                              {product.price_min.toLocaleString()}
+                              {product.price_max ? ` - ${product.price_max.toLocaleString()}` : ""}
+                              <span className="text-muted-foreground font-normal text-xs ml-1">
+                                /{product.moq_unit || "unit"}
+                              </span>
+                            </div>
+                          )}
+                          <div className="mt-1 space-y-0.5">
+                            {specs.map(([k, v]) => (
+                              <div key={k} className="text-xs text-muted-foreground truncate">
+                                {k}: <span className="font-medium text-foreground">{String(v)}</span>
+                              </div>
+                            ))}
+                            <div className="text-xs text-muted-foreground truncate">
+                              MOQ: <span className="font-medium text-foreground">{product.min_order_quantity} {product.moq_unit}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      {seller && (
+                        <div className="mt-2 pt-2 border-t flex items-center justify-between gap-2">
+                          <Link
+                            to={`/seller-profile/${seller.slug || seller.id}`}
+                            className="min-w-0"
+                          >
+                            <div className="font-medium text-sm truncate flex items-center gap-1">
+                              {seller.business_name}
+                              {seller.verification_status === "verified" && (
+                                <Shield className="h-3 w-3 text-trust shrink-0" />
+                              )}
+                            </div>
+                            <div className="text-xs text-muted-foreground flex items-center gap-2">
+                              {seller.city && (
+                                <span className="flex items-center gap-0.5">
+                                  <MapPin className="h-3 w-3" />{seller.city}
+                                </span>
+                              )}
+                              {seller.avg_rating ? (
+                                <span className="flex items-center gap-0.5">
+                                  <Star className="h-3 w-3 fill-warning text-warning" />
+                                  {Number(seller.avg_rating).toFixed(1)}
+                                  {seller.total_reviews ? ` (${seller.total_reviews})` : ""}
+                                </span>
+                              ) : null}
+                            </div>
+                          </Link>
+                        </div>
+                      )}
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        {whatsapp ? (
+                          <Button size="sm" variant="outline" asChild className="border-success text-success hover:bg-success/10">
+                            <a href={`https://wa.me/${String(whatsapp).replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">
+                              <MessageCircle className="h-4 w-4 mr-1" /> WhatsApp
+                            </a>
+                          </Button>
+                        ) : (
+                          <EnquiryForm
+                            product={product}
+                            trigger={<Button size="sm" variant="outline" className="w-full">Enquire</Button>}
+                          />
+                        )}
+                        {phone ? (
+                          <Button size="sm" asChild className="gradient-accent">
+                            <a href={`tel:${phone}`}>
+                              <Phone className="h-4 w-4 mr-1" /> Call Now
+                            </a>
+                          </Button>
+                        ) : (
+                          <EnquiryForm
+                            product={product}
+                            trigger={<Button size="sm" className="gradient-accent w-full">Get Best Price</Button>}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop grid */}
+              <div className="hidden md:grid grid-cols-2 xl:grid-cols-3 gap-4">
                 {products.map((product) => (
                   <Card key={product.id} className="hover:shadow-lg transition-all overflow-hidden border-2 hover:border-primary/20">
                     <CardContent className="p-0">
@@ -443,6 +557,7 @@ export default function Search() {
                   </Card>
                 ))}
               </div>
+              </>
             )}
           </div>
         </div>
