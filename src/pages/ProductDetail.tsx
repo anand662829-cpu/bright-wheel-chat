@@ -443,10 +443,14 @@ export default function ProductDetail() {
   const productUrl = `https://bharattrade.lovable.app/product/${product.slug || product.id}`;
   const sellerProfileUrl = seller ? `/seller-profile/${seller.slug || seller.id}` : "/search";
 
-  // SEO helpers
-  const seoTitle = `${product.name} Price, Supplier & Details | BharatTrade`;
+  // SEO helpers — auto-deepened like leading B2B marketplaces
+  const priceLabel = product.price_min
+    ? `₹${product.price_min.toLocaleString()}${product.price_max ? ` - ₹${product.price_max.toLocaleString()}` : ""}/${product.moq_unit || "unit"}`
+    : "";
+  const seoTitle = `${product.name}${priceLabel ? ` at ${priceLabel}` : ""}${seller?.city ? ` in ${seller.city}` : ""} | BharatTrade`.slice(0, 60);
+  const specSnippet = Object.entries(specifications).slice(0, 3).map(([k, v]) => `${k}: ${v}`).join(", ");
   const seoDescription = (
-    `${product.name}${product.categories?.name ? ` in ${product.categories.name}` : ""} from ${seller?.business_name || "verified suppliers"}${seller?.city ? `, ${seller.city}` : ""}. ${product.description || "Get wholesale price, MOQ, specifications and supplier details on BharatTrade."}`.slice(0, 155)
+    `Buy ${product.name}${product.categories?.name ? ` (${product.categories.name})` : ""} from ${seller?.business_name || "verified suppliers"}${seller?.city ? `, ${seller.city}` : ""}${priceLabel ? ` at ${priceLabel}` : ""}. ${specSnippet ? specSnippet + ". " : ""}MOQ ${product.min_order_quantity || 1} ${product.moq_unit || "unit"}. Get best price & specifications.`.slice(0, 158)
   );
   const seoKeywords = [
     product.name,
