@@ -31,6 +31,7 @@ import {
 export default function Home() {
   const [categories, setCategories] = useState<any[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
+  const [recentProducts, setRecentProducts] = useState<any[]>([]);
   const [topSellers, setTopSellers] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [stats, setStats] = useState({ sellers: 0, products: 0, buyers: 0, categories: 0 });
