@@ -263,21 +263,21 @@ const LeadInbox = () => {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-3">
                 {filteredLeads.map((lead: any) => (
                   <Card key={lead.id} className="hover:shadow-md transition-shadow overflow-hidden">
                     {lead.products && (
-                      <div className="aspect-[16/9] bg-muted overflow-hidden">
+                      <div className="aspect-square bg-muted overflow-hidden">
                         {lead.products.images && (lead.products.images as string[])[0] ? (
                           <img src={(lead.products.images as string[])[0]} alt="" className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
-                            <Package className="h-10 w-10 text-muted-foreground" />
+                            <Package className="h-8 w-8 text-muted-foreground" />
                           </div>
                         )}
                       </div>
                     )}
-                    <CardContent className="p-4 space-y-3">
+                    <CardContent className="p-3 space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <h3 className="font-semibold truncate">{lead.buyer?.full_name || lead.guest_name || "Public Buyer"}</h3>

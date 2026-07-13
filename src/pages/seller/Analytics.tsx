@@ -145,6 +145,14 @@ const SellerAnalytics = () => {
     ? (reviews.reduce((acc: number, r: any) => acc + r.rating, 0) / reviews.length).toFixed(1) 
     : "N/A";
 
+  // Additional performance metrics
+  const totalLeadsAll = leads?.length || 0;
+  const convertedLeads = leads?.filter((l: any) => l.status === "converted").length || 0;
+  const conversionRate = totalLeadsAll > 0 ? ((convertedLeads / totalLeadsAll) * 100).toFixed(1) : "0";
+  const enquiryRate = totalViews > 0 ? ((totalEnquiries / totalViews) * 100).toFixed(1) : "0";
+  const activeProducts = products?.filter((p: any) => p.is_active).length || 0;
+  const responseRate = (sellerProfile as any)?.response_rate ?? 0;
+
   // Lead funnel data
   const leadsByStatus = leads?.reduce((acc: Record<string, number>, lead: any) => {
     acc[lead.status] = (acc[lead.status] || 0) + 1;
@@ -236,6 +244,37 @@ const SellerAnalytics = () => {
                 title="Avg Rating"
                 value={avgRating}
                 icon={<Star className="h-6 w-6" />}
+                color="accent"
+              />
+            </div>
+
+            {/* Secondary performance metrics */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <MetricCard
+                title="Conversion Rate"
+                value={`${conversionRate}%`}
+                changeLabel={`${convertedLeads}/${totalLeadsAll} leads`}
+                icon={<Users className="h-6 w-6" />}
+                color="success"
+              />
+              <MetricCard
+                title="Enquiry Rate"
+                value={`${enquiryRate}%`}
+                changeLabel="views → enquiries"
+                icon={<MessageSquare className="h-6 w-6" />}
+                color="info"
+              />
+              <MetricCard
+                title="Active Products"
+                value={activeProducts}
+                changeLabel={`of ${products?.length || 0} total`}
+                icon={<Eye className="h-6 w-6" />}
+                color="primary"
+              />
+              <MetricCard
+                title="Response Rate"
+                value={`${responseRate}%`}
+                icon={<Shield className="h-6 w-6" />}
                 color="accent"
               />
             </div>
