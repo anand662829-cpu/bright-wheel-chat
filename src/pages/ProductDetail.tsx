@@ -485,11 +485,11 @@ export default function ProductDetail() {
     "brand": { "@type": "Brand", "name": seller?.business_name || "BharatTrade" },
     "url": productUrl,
     "additionalProperty": Object.entries(specifications).map(([name, value]) => ({ "@type": "PropertyValue", name, value })),
-    ...(seller?.avg_rating && seller?.total_reviews ? {
+    ...((seller as any)?.avg_rating && (seller as any)?.total_reviews ? {
       "aggregateRating": {
         "@type": "AggregateRating",
-        "ratingValue": Number(seller.avg_rating).toFixed(1),
-        "reviewCount": seller.total_reviews,
+        "ratingValue": Number((seller as any).avg_rating).toFixed(1),
+        "reviewCount": (seller as any).total_reviews,
       }
     } : {}),
     ...(product.price_min && {
