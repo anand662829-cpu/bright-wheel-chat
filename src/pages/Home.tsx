@@ -61,6 +61,18 @@ export default function Home() {
       .limit(8);
     setFeaturedProducts(products || []);
 
+    // Fetch recently listed products
+    const { data: recent } = await supabase
+      .from("products")
+      .select(`
+        *,
+        seller_profiles(id, business_name, city, verification_status, logo_url, slug)
+      `)
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .limit(4);
+    setRecentProducts(recent || []);
+
     // Fetch top sellers
     const { data: sellers } = await supabase
       .from("seller_profiles")
