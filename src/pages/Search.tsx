@@ -10,7 +10,7 @@ import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Search as SearchIcon, MapPin, Building2, Shield, Package, IndianRupee, Filter, X, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { Search as SearchIcon, MapPin, Building2, Shield, Package, IndianRupee, Filter, X, ChevronRight, SlidersHorizontal, Star, Phone, MessageCircle } from "lucide-react";
 import { useIntentTracking } from "@/hooks/useIntentTracking";
 import { EnquiryForm } from "@/components/EnquiryForm";
 
