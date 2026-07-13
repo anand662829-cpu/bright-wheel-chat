@@ -1296,16 +1296,20 @@ export type Database = {
           converted_leads: number | null
           country: string | null
           created_at: string
+          deal_success_score: number
           description: string | null
+          dispute_penalty: number
           email: string | null
           employee_count: string | null
           established_year: number | null
           export_countries: string[] | null
+          feedback_score: number
           gst_number: string | null
           gstin: string | null
           id: string
           is_approved: boolean | null
           is_featured: boolean | null
+          kyc_score: number
           kyc_status: Database["public"]["Enums"]["kyc_status"] | null
           leads_used_this_month: number
           logo_url: string | null
@@ -1321,6 +1325,7 @@ export type Database = {
           rejection_reason: string | null
           response_rate: number | null
           response_time_minutes: number | null
+          response_time_score: number
           slug: string | null
           social_links: Json | null
           state: string | null
@@ -1357,16 +1362,20 @@ export type Database = {
           converted_leads?: number | null
           country?: string | null
           created_at?: string
+          deal_success_score?: number
           description?: string | null
+          dispute_penalty?: number
           email?: string | null
           employee_count?: string | null
           established_year?: number | null
           export_countries?: string[] | null
+          feedback_score?: number
           gst_number?: string | null
           gstin?: string | null
           id?: string
           is_approved?: boolean | null
           is_featured?: boolean | null
+          kyc_score?: number
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
           leads_used_this_month?: number
           logo_url?: string | null
@@ -1382,6 +1391,7 @@ export type Database = {
           rejection_reason?: string | null
           response_rate?: number | null
           response_time_minutes?: number | null
+          response_time_score?: number
           slug?: string | null
           social_links?: Json | null
           state?: string | null
@@ -1418,16 +1428,20 @@ export type Database = {
           converted_leads?: number | null
           country?: string | null
           created_at?: string
+          deal_success_score?: number
           description?: string | null
+          dispute_penalty?: number
           email?: string | null
           employee_count?: string | null
           established_year?: number | null
           export_countries?: string[] | null
+          feedback_score?: number
           gst_number?: string | null
           gstin?: string | null
           id?: string
           is_approved?: boolean | null
           is_featured?: boolean | null
+          kyc_score?: number
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
           leads_used_this_month?: number
           logo_url?: string | null
@@ -1443,6 +1457,7 @@ export type Database = {
           rejection_reason?: string | null
           response_rate?: number | null
           response_time_minutes?: number | null
+          response_time_score?: number
           slug?: string | null
           social_links?: Json | null
           state?: string | null
