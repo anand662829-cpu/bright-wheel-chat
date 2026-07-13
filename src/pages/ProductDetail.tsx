@@ -485,12 +485,21 @@ export default function ProductDetail() {
     "brand": { "@type": "Brand", "name": seller?.business_name || "BharatTrade" },
     "url": productUrl,
     "additionalProperty": Object.entries(specifications).map(([name, value]) => ({ "@type": "PropertyValue", name, value })),
+    ...(seller?.avg_rating && seller?.total_reviews ? {
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": Number(seller.avg_rating).toFixed(1),
+        "reviewCount": seller.total_reviews,
+      }
+    } : {}),
     ...(product.price_min && {
       "offers": {
-        "@type": "Offer",
+        "@type": product.price_max ? "AggregateOffer" : "Offer",
         "url": productUrl,
         "priceCurrency": "INR",
-        "price": product.price_min,
+        ...(product.price_max
+          ? { "lowPrice": product.price_min, "highPrice": product.price_max }
+          : { "price": product.price_min }),
         "availability": "https://schema.org/InStock",
         "seller": { "@type": "Organization", "name": seller?.business_name || "BharatTrade" }
       }
