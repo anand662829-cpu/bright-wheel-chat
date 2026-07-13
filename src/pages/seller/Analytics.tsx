@@ -248,6 +248,37 @@ const SellerAnalytics = () => {
               />
             </div>
 
+            {/* Secondary performance metrics */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <MetricCard
+                title="Conversion Rate"
+                value={`${conversionRate}%`}
+                changeLabel={`${convertedLeads}/${totalLeadsAll} leads`}
+                icon={<Users className="h-6 w-6" />}
+                color="success"
+              />
+              <MetricCard
+                title="Enquiry Rate"
+                value={`${enquiryRate}%`}
+                changeLabel="views → enquiries"
+                icon={<MessageSquare className="h-6 w-6" />}
+                color="info"
+              />
+              <MetricCard
+                title="Active Products"
+                value={activeProducts}
+                changeLabel={`of ${products?.length || 0} total`}
+                icon={<Eye className="h-6 w-6" />}
+                color="primary"
+              />
+              <MetricCard
+                title="Response Rate"
+                value={`${responseRate}%`}
+                icon={<Shield className="h-6 w-6" />}
+                color="accent"
+              />
+            </div>
+
             {/* Trust Score & Lead Funnel */}
             <div className="grid md:grid-cols-2 gap-6">
               <Card>
