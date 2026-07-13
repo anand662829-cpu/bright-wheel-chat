@@ -242,6 +242,66 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Recently Listed Products */}
+      {recentProducts.length > 0 && (
+        <section className="py-16 bg-background border-b">
+          <div className="container mx-auto px-4">
+            <div className="flex justify-between items-center mb-8">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-bold mb-2">Recently Listed Products</h2>
+                <p className="text-muted-foreground">Fresh listings from verified suppliers</p>
+              </div>
+              <Button variant="outline" asChild className="hidden md:flex">
+                <Link to="/search" className="gap-2">
+                  View All <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+              {recentProducts.map((product) => (
+                <Card key={product.id} className="card-hover overflow-hidden border-2 hover:border-primary/20">
+                  <Link to={`/product/${product.slug || product.id}`}>
+                    <div className="aspect-[4/3] bg-muted flex items-center justify-center overflow-hidden">
+                      {product.images && (product.images as string[])[0] ? (
+                        <img
+                          src={(product.images as string[])[0]}
+                          alt={product.name}
+                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <Package className="h-12 w-12 text-muted-foreground" />
+                      )}
+                    </div>
+                  </Link>
+                  <CardContent className="p-4 space-y-2">
+                    <Link
+                      to={`/product/${product.slug || product.id}`}
+                      className="font-semibold hover:text-primary transition-colors line-clamp-2 min-h-[2.5rem] block"
+                    >
+                      {product.name}
+                    </Link>
+                    {product.price_min && (
+                      <div className="font-bold text-primary flex items-center">
+                        <IndianRupee className="h-3.5 w-3.5" />
+                        {product.price_min.toLocaleString()}
+                        {product.price_max ? ` - ${product.price_max.toLocaleString()}` : ""}
+                      </div>
+                    )}
+                    {product.seller_profiles && (
+                      <div className="text-xs text-muted-foreground flex items-center gap-1 pt-1 border-t">
+                        <Building2 className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{product.seller_profiles.business_name}</span>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Categories Section */}
       <section className="py-16 bg-background">
         <div className="container mx-auto px-4">
