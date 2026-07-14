@@ -245,7 +245,7 @@ const SellerAnalytics = () => {
               <MetricCard
                 title="Total Enquiries"
                 value={totalEnquiries.toLocaleString()}
-                change={8}
+                change={enquiriesChange}
                 changeLabel="vs last month"
                 icon={<MessageSquare className="h-6 w-6" />}
                 color="success"
