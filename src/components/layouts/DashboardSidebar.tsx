@@ -18,6 +18,7 @@ import {
   Target,
   TrendingUp,
   DollarSign,
+  Sparkles,
 } from "lucide-react";
 
 interface SidebarLink {
