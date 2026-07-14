@@ -237,7 +237,7 @@ const SellerAnalytics = () => {
               <MetricCard
                 title="Total Views"
                 value={totalViews.toLocaleString()}
-                change={12}
+                change={viewsChange}
                 changeLabel="vs last month"
                 icon={<Eye className="h-6 w-6" />}
                 color="primary"
