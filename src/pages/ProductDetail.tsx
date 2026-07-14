@@ -44,6 +44,7 @@ import {
   Mail,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAutoLeadCapture } from "@/hooks/useAutoLeadCapture";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
