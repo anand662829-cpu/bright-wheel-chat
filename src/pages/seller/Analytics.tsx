@@ -73,7 +73,7 @@ const SellerAnalytics = () => {
       if (!sellerProfile) return [];
       const { data } = await supabase
         .from("leads")
-        .select("*, products(name), profiles!leads_buyer_id_fkey(full_name, email)")
+        .select("*, products(name)")
         .eq("seller_id", sellerProfile.id)
         .order("created_at", { ascending: false })
         .limit(100);
