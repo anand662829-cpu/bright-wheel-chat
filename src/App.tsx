@@ -59,6 +59,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <ScrollToTop />
+        <ExitIntentDialog />
         <Routes>
           {/* Public Routes (anonymous buyers) */}
           <Route path="/" element={<Home />} />
