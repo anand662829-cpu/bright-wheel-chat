@@ -199,6 +199,8 @@ const SellerDashboard = () => {
           responseRate={responseRate}
           avgResponseTime={avgResponseTime}
           trustScore={trustScore}
+          viewsChange={viewsChange}
+          conversionChange={conversionChange}
         />
 
         {/* Charts Row */}
