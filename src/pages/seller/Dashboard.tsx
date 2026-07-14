@@ -84,6 +84,30 @@ const SellerDashboard = () => {
   const avgResponseTime = sellerProfile?.avg_response_time || 0;
   const trustScore = sellerProfile?.trust_score || 50;
 
+  // Real month-over-month deltas
+  const now = new Date();
+  const viewsLast30 = productViews?.filter(v => new Date(v.created_at) >= subDays(now, 30)).length || 0;
+  const viewsPrev30 = productViews?.filter(v => {
+    const d = new Date(v.created_at);
+    return d >= subDays(now, 60) && d < subDays(now, 30);
+  }).length || 0;
+  const viewsChange = viewsPrev30 > 0
+    ? Math.round(((viewsLast30 - viewsPrev30) / viewsPrev30) * 100)
+    : (viewsLast30 > 0 ? 100 : 0);
+
+  const leadsLast30 = leads?.filter(l => new Date(l.created_at || "") >= subDays(now, 30)) || [];
+  const leadsPrev30 = leads?.filter(l => {
+    const d = new Date(l.created_at || "");
+    return d >= subDays(now, 60) && d < subDays(now, 30);
+  }) || [];
+  const convRateLast30 = leadsLast30.length > 0
+    ? (leadsLast30.filter(l => l.status === "converted").length / leadsLast30.length) * 100 : 0;
+  const convRatePrev30 = leadsPrev30.length > 0
+    ? (leadsPrev30.filter(l => l.status === "converted").length / leadsPrev30.length) * 100 : 0;
+  const conversionChange = convRatePrev30 > 0
+    ? Math.round(((convRateLast30 - convRatePrev30) / convRatePrev30) * 100)
+    : (convRateLast30 > 0 ? 100 : 0);
+
   // Lead funnel data
   const funnelStages = [
     { name: "New", count: leads?.filter(l => l.status === "new").length || 0, color: "#3b82f6" },
