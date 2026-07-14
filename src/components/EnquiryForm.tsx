@@ -75,10 +75,7 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
         city: form.city.trim(),
         last_seen_at: new Date().toISOString(),
       }, { onConflict: "device_id" }).then(() => {}, () => {});
-      // Note: anonymous users cannot read leads back (RLS), so we don't chain .select()
-      if (error) throw error;
-
-      // Best-effort seller lead-notification email
+      // Best-effort seller lead-notification email — non-blocking for anon insert path
       try {
         const { data: seller } = await supabase
           .from("seller_profiles")
