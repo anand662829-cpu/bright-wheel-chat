@@ -38,7 +38,9 @@ import ManageRequirements from "./pages/admin/ManageRequirements";
 import PlatformSettings from "./pages/admin/PlatformSettings";
 import AdminAnalytics from "./pages/admin/Analytics";
 import LeadPricing from "./pages/admin/LeadPricing";
+import AutoLeads from "./pages/admin/AutoLeads";
 import ScrollToTop from "./components/ScrollToTop";
+import { ExitIntentDialog } from "./components/ExitIntentDialog";
 
 import About from "./pages/About";
 import Contact from "./pages/Contact";
