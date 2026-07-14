@@ -119,7 +119,7 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md w-[calc(100%-1.5rem)] mx-auto rounded-2xl sm:rounded-2xl">
         <DialogHeader>
           <DialogTitle>Send Enquiry</DialogTitle>
         </DialogHeader>
