@@ -372,7 +372,53 @@ const SellerAnalytics = () => {
                 rows={topProductRows}
               />
             </div>
+
+            {/* Lead Income Engine */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <MetricCard
+                title="Total Leads Captured"
+                value={totalLeadsAll.toLocaleString()}
+                changeLabel="all sources"
+                icon={<Users className="h-6 w-6" />}
+                color="primary"
+              />
+              <MetricCard
+                title="Est. Lead Value"
+                value={`₹${estimatedIncome.toLocaleString()}`}
+                changeLabel={`≈ ₹${AVG_LEAD_VALUE}/lead`}
+                icon={<MessageSquare className="h-6 w-6" />}
+                color="info"
+              />
+              <MetricCard
+                title="Won Deal Value"
+                value={`₹${convertedIncome.toLocaleString()}`}
+                changeLabel={`${convertedLeads} converted`}
+                icon={<Star className="h-6 w-6" />}
+                color="success"
+              />
+              <MetricCard
+                title="Pipeline Health"
+                value={`${conversionRate}%`}
+                changeLabel="lead → deal"
+                icon={<Shield className="h-6 w-6" />}
+                color="accent"
+              />
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-6">
+              <DonutChart
+                data={leadSourceDist.length ? leadSourceDist : [{ label: "No leads yet", value: 1, color: "hsl(var(--muted))" }]}
+                title="Lead Sources"
+                centerValue={totalLeadsAll}
+                centerLabel="Leads"
+              />
+              <FunnelChart
+                steps={funnelSteps}
+                title="Income Conversion Path"
+              />
+            </div>
           </TabsContent>
+
 
           <TabsContent value="products" className="mt-6">
             <DataTable
