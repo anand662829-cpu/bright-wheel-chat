@@ -153,6 +153,22 @@ const SellerAnalytics = () => {
   const activeProducts = products?.filter((p: any) => p.is_active).length || 0;
   const responseRate = (sellerProfile as any)?.response_rate ?? 0;
 
+  // Real month-over-month deltas from visitor + lead timestamps
+  const _now = new Date();
+  const _daysAgo = (n: number) => new Date(_now.getTime() - n * 864e5);
+  const viewsLast30 = allVisitors?.filter((v: any) => new Date(v.created_at) >= _daysAgo(30)).length || 0;
+  const viewsPrev30 = allVisitors?.filter((v: any) => {
+    const d = new Date(v.created_at);
+    return d >= _daysAgo(60) && d < _daysAgo(30);
+  }).length || 0;
+  const viewsChange = viewsPrev30 > 0 ? Math.round(((viewsLast30 - viewsPrev30) / viewsPrev30) * 100) : (viewsLast30 > 0 ? 100 : 0);
+  const enqLast30 = leads?.filter((l: any) => new Date(l.created_at) >= _daysAgo(30)).length || 0;
+  const enqPrev30 = leads?.filter((l: any) => {
+    const d = new Date(l.created_at);
+    return d >= _daysAgo(60) && d < _daysAgo(30);
+  }).length || 0;
+  const enquiriesChange = enqPrev30 > 0 ? Math.round(((enqLast30 - enqPrev30) / enqPrev30) * 100) : (enqLast30 > 0 ? 100 : 0);
+
   // Lead funnel data
   const leadsByStatus = leads?.reduce((acc: Record<string, number>, lead: any) => {
     acc[lead.status] = (acc[lead.status] || 0) + 1;
