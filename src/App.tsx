@@ -101,6 +101,7 @@ const App = () => (
           <Route path="/admin/pricing" element={<LeadPricing />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/settings" element={<PlatformSettings />} />
+          <Route path="/admin/auto-leads" element={<AutoLeads />} />
 
           {/* Catch-all */}
           <Route path="*" element={<NotFound />} />
