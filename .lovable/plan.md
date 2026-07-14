@@ -1,80 +1,68 @@
-## Implementation Plan
+# Enquiry Fix, Seller Analytics & Lead Income Engine
 
-### 1) Fix seller media/logo upload immediately
-- Create or align storage usage so product images and seller logos/banners upload to existing buckets instead of missing buckets.
-- Update `ImageUpload`, `SellerImageUpload`, and seller profile/product upload paths to use the existing private `media` bucket with signed URLs, or make the bucket public if product/seller images must display publicly.
-- Add safe upload validation, clearer error messages, and prevent the current “Bucket not found” failure shown in the screenshot.
+## 1. Fix public enquiry submission (root cause)
 
-### 2) Seed many categories and subcategories
-- Add an idempotent category seed migration for IndiaMART-like B2B taxonomy:
-  - Industrial Machinery
-  - Apparel & Textiles
-  - Electronics & Electrical
-  - Chemicals
-  - Construction & Building Materials
-  - Packaging & Printing
-  - Food & Agriculture
-  - Automobile Parts
-  - Medical & Healthcare
-  - Furniture & Hardware
-  - Tools & Equipment
-  - Services
-- Add multiple subcategories under each parent with slugs, descriptions, icons, display order, and active status.
-- Avoid duplicate inserts by slug so the seed can run safely once.
+The screenshot error `new row violates row-level security policy` / `401 Unauthorized` is **not** an RLS problem — the RLS policies are correct (`Anyone can submit lead` allows `anon` INSERT with `WITH CHECK (true)`). The real cause: the `leads` table (and the intent-tracking tables) have **zero Data-API GRANTs**, so PostgREST rejects the anonymous request before RLS is even evaluated.
 
-### 3) Make public buyer enquiry frictionless
-- Replace buyer enquiry forms with a 2-field flow: name and mobile number.
-- Remove login requirement for public buyers on enquiry submission.
-- Store public enquiries as leads with `guest_name`, `guest_phone`, product/category/seller context, and status `new`.
-- Keep optional product/quantity context in metadata/message where available, but do not ask public buyers for email/login.
+Verified via catalog: `leads`, `buyer_intent_signals`, `intent_scores`, and `product_views` have no grants for `anon`/`authenticated`.
 
-### 4) Route posted requirements to admin first
-- Change Post Requirement so public buyers can submit without login.
-- Store new requirements with an admin-review status such as `pending_admin` instead of directly exposing them to sellers.
-- Tighten requirement visibility so sellers do not see unassigned requirements automatically.
-- Admin will see all submitted requirements first.
+**Migration** — add the grants that match existing policies:
+- `leads`: `GRANT INSERT` to `anon`; `GRANT SELECT, INSERT, UPDATE, DELETE` to `authenticated`; `GRANT ALL` to `service_role`.
+- `buyer_intent_signals`, `product_views`: `GRANT INSERT` (+ `SELECT` where policies allow) to `anon`/`authenticated` so visitor tracking works for logged-out users.
+- `intent_scores`: grants matching its policy.
+- Run a guarded sweep for any other public tables missing `authenticated`/`service_role` grants (remix artifact), without touching deliberate revokes.
 
-### 5) Admin assigns requirements/leads to multiple sellers by category
-- Add an admin assignment UI in `ManageLeads` or a new admin requirements section:
-  - filter pending requirements by category/city/status
-  - view buyer contact and requirement details
-  - show eligible sellers for the selected category
-  - allow multiple seller selection
-  - assign selected requirement to selected sellers
-- Use `lead_assignments` and/or generated seller-specific lead rows so assigned sellers receive only admin-approved leads.
-- Update seller lead inbox/matched leads to show assigned leads only, not every open requirement.
+No frontend change needed for the core bug — `EnquiryForm.tsx` already inserts without chaining `.select()`.
 
-### 6) Search and categories IndiaMART-style UI
-- Redesign `/categories` into dense B2B grid cards with parent category columns, subcategory links, counts, and “View all” actions.
-- Redesign `/search` into IndiaMART-like product result cards:
-  - larger product image
-  - supplier name, city, verification/trust badges
-  - price/MOQ
-  - quick “Get Best Price” enquiry CTA
-  - mobile filter drawer instead of a permanent cramped sidebar
-- Keep existing React Router navigation and SEO-friendly slugs.
+## 2. Enquiry dialog — mobile polish
 
-### 7) Mobile UI/UX improvements
-- Improve header actions for mobile: prominent search, post requirement CTA, compact seller login.
-- Make product cards, category grids, dialogs, and dashboard tables responsive.
-- Convert wide admin/seller tables to mobile-friendly cards where needed.
-- Ensure upload dialogs, enquiry forms, and tabs do not overflow on small screens.
+In `EnquiryForm.tsx`, adjust the `DialogContent` so on mobile it has side gaps and rounded corners: `className="max-w-md w-[calc(100%-2rem)] mx-auto rounded-2xl"` (keep desktop look). Ensure buyer-entered name/phone/city are stored in `guest_name`/`guest_phone` + `metadata.buyer_city` (already done) so admin/seller inboxes show real values, never "Anonymous".
 
-### 8) IndiaMART-like lead attraction features
-- Add quick CTAs across public pages: “Get Best Price”, “Post Requirement”, “Call Supplier” where data exists.
-- Add trust/verification badges and supplier location signals in search/product/category cards.
-- Add buyer-friendly copy focused on fast quotes without forcing login.
+## 3. Seller Dashboard — real KPIs (remove hard-coded values)
 
-### Technical Details
-- Database changes will use Supabase migrations only.
-- Storage bucket creation/update will use Supabase storage tools, not SQL bucket writes.
-- Any new public table access will include grants and RLS policies.
-- Sensitive buyer phone data will remain admin/assigned-seller visible only, not public.
-- Existing `types.ts` will not be manually edited; it will be regenerated after approved migrations.
+In `SellerMetricsCards.tsx` the `change={12}` (Product Views) and `change={5}` (Conversion Rate) are hard-coded. Replace with real month-over-month deltas computed in `Dashboard.tsx`:
+- Compute current-30-day vs previous-30-day views from `product_views` and leads from `leads`, pass real `viewsChange` / `conversionChange` percentages into the cards (drop the static numbers).
+- Fix the Analytics query join `profiles!leads_buyer_id_fkey` (fails for guest leads); use a left join / separate fetch so guest leads still count.
 
-### Validation
-- Verify media/logo/product upload no longer shows “Bucket not found”.
-- Verify anonymous enquiry submission works with only name and mobile.
-- Verify anonymous requirement submission lands in admin review and does not appear to sellers until assigned.
-- Verify admin can assign one requirement to multiple category-matched sellers.
-- Verify search/categories and key public pages work on mobile width.
+## 4. Extend seller analytics
+
+In `seller/Analytics.tsx`:
+- Replace remaining hard-coded `change` props (12, 8) with computed deltas.
+- Add a **Revenue / Lead Value** metric card and a **Leads-over-time** trend (reuse `PerformanceChart`/`ZohoStyleChart`).
+- Add **Top Categories by interest** (from `buyer_intent_signals.signal_data.category_id`) and **Source breakdown** (from `leads.source`).
+- Add **Response-time distribution** and **conversion-by-product** table.
+
+## 5. Lead Income Engine (capture → nurture → convert)
+
+A cohesive engine layered on the existing intent tracking (`useIntentTracking`, `buyer_intent_signals`, `intent_scores`):
+
+**Capture**
+- Ensure every high-intent action (product view >30s, call/WhatsApp click, repeated search, RFQ edit) is tracked (hook already supports these — wire any missing call sites on `ProductDetail`, `Search`, `SellerProfile`).
+- Exit-intent / scroll-depth prompt reusing `LoginPromptDialog` to capture name+phone before the visitor leaves.
+
+**Score & segment**
+- Use `calculate_buyer_intent` RPC to bucket visitors into Cold / Warm / Hot; surface the score on the enquiry receipt and to admins.
+
+**Convert & manipulate**
+- Auto-create a `leads` row (source `intent_capture`) when a session crosses a Hot threshold, so sellers get proactive leads, not just form submits.
+- Seller-side "Lead Income" view: pending high-intent visitors, suggested follow-up (call/WhatsApp deep links), and estimated lead value from `lead_pricing_config`.
+
+## 6. Enterprise-level architecture pass
+
+Structural hardening (no behavior regressions):
+- **Data-API grants baseline**: the sweep in step 1 makes every public table reachable with correct least-privilege grants — the main enterprise gap today.
+- **Typed data layer**: consolidate repeated Supabase queries into `src/lib/queries/*` hooks (seller, leads, analytics) so pages share one source of truth and caching.
+- **RLS review**: confirm `leads`, `buyer_intent_signals`, `intent_scores` policies are least-privilege after grants; run the linter and fix flagged issues.
+- **Observability**: standardize error toasts + console logging around Supabase calls; ensure `send-email` failures are non-blocking (already best-effort).
+- **Config**: keep `verify_jwt=false` only for functions that truly need anonymous access.
+
+## Technical notes
+- All DB changes go through one migration (grants + any policy tweaks). Frontend changes are separate and depend on the migration + regenerated types.
+- The enquiry bug is fixed purely by the grants migration; everything else is additive UI/logic.
+
+## Suggested order
+1. Grants migration (unblocks enquiry immediately).
+2. Enquiry dialog mobile polish.
+3. Dashboard/analytics real KPIs.
+4. Lead income engine.
+5. Architecture/query-layer refactor.
