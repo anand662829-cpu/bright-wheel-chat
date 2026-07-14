@@ -169,6 +169,27 @@ const SellerAnalytics = () => {
   }).length || 0;
   const enquiriesChange = enqPrev30 > 0 ? Math.round(((enqLast30 - enqPrev30) / enqPrev30) * 100) : (enqLast30 > 0 ? 100 : 0);
 
+  // Lead income engine: source breakdown + estimated lead value
+  const sourceLabels: Record<string, string> = {
+    public_product_enquiry: "Product Enquiry",
+    intent_capture: "High Intent",
+    admin_requirement_assignment: "RFQ Match",
+  };
+  const sourcePalette = ["hsl(var(--primary))", "hsl(var(--success))", "hsl(var(--info))", "hsl(var(--accent))", "hsl(var(--warning))"];
+  const leadsBySourceMap = (leads || []).reduce((acc: Record<string, number>, l: any) => {
+    const key = l.source || "other";
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+  const leadSourceDist = Object.entries(leadsBySourceMap).map(([k, v], i) => ({
+    label: sourceLabels[k] || k.replace(/_/g, " "),
+    value: v as number,
+    color: sourcePalette[i % sourcePalette.length],
+  }));
+  const AVG_LEAD_VALUE = 250; // estimated value per qualified lead (INR)
+  const estimatedIncome = totalLeadsAll * AVG_LEAD_VALUE;
+  const convertedIncome = convertedLeads * AVG_LEAD_VALUE * 4;
+
   // Lead funnel data
   const leadsByStatus = leads?.reduce((acc: Record<string, number>, lead: any) => {
     acc[lead.status] = (acc[lead.status] || 0) + 1;
