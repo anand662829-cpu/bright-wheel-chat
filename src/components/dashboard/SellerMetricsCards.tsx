@@ -52,6 +52,8 @@ interface SellerMetricsCardsProps {
   responseRate: number;
   avgResponseTime: number;
   trustScore: number;
+  viewsChange?: number;
+  conversionChange?: number;
 }
 
 export const SellerMetricsCards = ({
@@ -64,6 +66,8 @@ export const SellerMetricsCards = ({
   responseRate,
   avgResponseTime,
   trustScore,
+  viewsChange,
+  conversionChange,
 }: SellerMetricsCardsProps) => {
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -85,14 +89,14 @@ export const SellerMetricsCards = ({
         value={totalViews.toLocaleString()}
         icon={<Eye className="h-5 w-5 text-purple-500" />}
         color="purple"
-        change={12}
+        change={viewsChange}
       />
       <MetricCard
         title="Conversion Rate"
         value={`${conversionRate.toFixed(1)}%`}
         icon={<Target className="h-5 w-5 text-green-500" />}
         color="green"
-        change={5}
+        change={conversionChange}
       />
       <MetricCard
         title="Trust Score"
