@@ -63,7 +63,7 @@ const SellerDashboard = () => {
         .from("product_views")
         .select("created_at, product_id")
         .in("product_id", products?.map(p => p.id) || [])
-        .gte("created_at", subDays(new Date(), 30).toISOString());
+        .gte("created_at", subDays(new Date(), 60).toISOString());
       return data || [];
     },
     enabled: !!sellerProfile && !!products?.length,
