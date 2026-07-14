@@ -18,6 +18,7 @@ import {
   Target,
   TrendingUp,
   DollarSign,
+  Sparkles,
 } from "lucide-react";
 
 interface SidebarLink {
@@ -48,6 +49,7 @@ const adminLinks: SidebarLink[] = [
   { label: "Requirements", href: "/admin/requirements", icon: FileText },
   { label: "Lead Pricing", href: "/admin/pricing", icon: DollarSign },
   { label: "All Leads", href: "/admin/leads", icon: MessageSquare },
+  { label: "Auto Leads", href: "/admin/auto-leads", icon: Sparkles },
   { label: "Analytics", href: "/admin/analytics", icon: TrendingUp },
   { label: "Subscription Plans", href: "/admin/plans", icon: CreditCard },
   { label: "Platform Settings", href: "/admin/settings", icon: Settings },

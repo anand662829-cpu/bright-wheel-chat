@@ -38,7 +38,9 @@ import ManageRequirements from "./pages/admin/ManageRequirements";
 import PlatformSettings from "./pages/admin/PlatformSettings";
 import AdminAnalytics from "./pages/admin/Analytics";
 import LeadPricing from "./pages/admin/LeadPricing";
+import AutoLeads from "./pages/admin/AutoLeads";
 import ScrollToTop from "./components/ScrollToTop";
+import { ExitIntentDialog } from "./components/ExitIntentDialog";
 
 import About from "./pages/About";
 import Contact from "./pages/Contact";
@@ -57,6 +59,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <ScrollToTop />
+        <ExitIntentDialog />
         <Routes>
           {/* Public Routes (anonymous buyers) */}
           <Route path="/" element={<Home />} />
@@ -98,6 +101,7 @@ const App = () => (
           <Route path="/admin/pricing" element={<LeadPricing />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/settings" element={<PlatformSettings />} />
+          <Route path="/admin/auto-leads" element={<AutoLeads />} />
 
           {/* Catch-all */}
           <Route path="*" element={<NotFound />} />

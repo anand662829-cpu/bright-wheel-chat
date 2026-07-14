@@ -44,6 +44,7 @@ import {
   Mail,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAutoLeadCapture } from "@/hooks/useAutoLeadCapture";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -226,6 +227,10 @@ export default function ProductDetail() {
 
   // Check if current user is the seller of this product
   const isOwnProduct = currentUser?.id && product?.seller_profiles?.user_id === currentUser.id;
+
+  // Auto lead-capture: 3+ product views in same category, 10s+ each, known device
+  useAutoLeadCapture(product?.id, product?.category_id);
+
 
   // Track product view with user data
   useEffect(() => {

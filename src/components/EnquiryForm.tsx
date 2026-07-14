@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { getDeviceId } from "@/hooks/useDeviceId";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,8 +44,11 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
       if (form.city.trim().length < 2) throw new Error("Please enter your city");
       if (!product.seller_profiles?.id) throw new Error("Seller not found");
 
+      const deviceId = getDeviceId();
+
       const { error } = await supabase.from("leads").insert({
         buyer_id: null,
+        device_id: deviceId,
         guest_name: form.name.trim(),
         guest_phone: form.phone.trim(),
         seller_id: product.seller_profiles.id,
@@ -57,12 +61,21 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
           product_name: product.name,
           seller_name: product.seller_profiles.business_name,
           buyer_city: form.city.trim(),
+          device_id: deviceId,
         },
       });
       // Note: anonymous users cannot read leads back (RLS), so we don't chain .select()
       if (error) throw error;
 
-      // Best-effort seller lead-notification email
+      // Remember visitor identity for auto-lead capture on later visits
+      supabase.from("visitor_devices").upsert({
+        device_id: deviceId,
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        city: form.city.trim(),
+        last_seen_at: new Date().toISOString(),
+      }, { onConflict: "device_id" }).then(() => {}, () => {});
+      // Best-effort seller lead-notification email — non-blocking for anon insert path
       try {
         const { data: seller } = await supabase
           .from("seller_profiles")

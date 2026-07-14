@@ -537,6 +537,7 @@ export type Database = {
           buyer_id: string | null
           category_id: string | null
           created_at: string
+          device_id: string | null
           expected_conversion: number | null
           guest_email: string | null
           guest_name: string | null
@@ -564,6 +565,7 @@ export type Database = {
           buyer_id?: string | null
           category_id?: string | null
           created_at?: string
+          device_id?: string | null
           expected_conversion?: number | null
           guest_email?: string | null
           guest_name?: string | null
@@ -591,6 +593,7 @@ export type Database = {
           buyer_id?: string | null
           category_id?: string | null
           created_at?: string
+          device_id?: string | null
           expected_conversion?: number | null
           guest_email?: string | null
           guest_name?: string | null
@@ -1642,6 +1645,48 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      visitor_devices: {
+        Row: {
+          city: string | null
+          created_at: string
+          device_id: string
+          email: string | null
+          enquiry_count: number
+          first_seen_at: string
+          last_seen_at: string
+          metadata: Json
+          name: string | null
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          city?: string | null
+          created_at?: string
+          device_id: string
+          email?: string | null
+          enquiry_count?: number
+          first_seen_at?: string
+          last_seen_at?: string
+          metadata?: Json
+          name?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          city?: string | null
+          created_at?: string
+          device_id?: string
+          email?: string | null
+          enquiry_count?: number
+          first_seen_at?: string
+          last_seen_at?: string
+          metadata?: Json
+          name?: string | null
+          phone?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
