@@ -41,6 +41,7 @@ import LeadPricing from "./pages/admin/LeadPricing";
 import AutoLeads from "./pages/admin/AutoLeads";
 import ScrollToTop from "./components/ScrollToTop";
 import { ExitIntentDialog } from "./components/ExitIntentDialog";
+import { CookieConsentPrompt } from "./components/CookieConsentPrompt";
 
 import About from "./pages/About";
 import Contact from "./pages/Contact";
@@ -60,6 +61,7 @@ const App = () => (
       <BrowserRouter>
         <ScrollToTop />
         <ExitIntentDialog />
+        <CookieConsentPrompt />
         <Routes>
           {/* Public Routes (anonymous buyers) */}
           <Route path="/" element={<Home />} />

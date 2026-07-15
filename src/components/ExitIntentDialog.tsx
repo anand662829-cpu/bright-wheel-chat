@@ -78,18 +78,20 @@ export function ExitIntentDialog() {
       const deviceId = getDeviceId();
 
       // Upsert visitor identity
-      await supabase.from("visitor_devices").upsert({
-        device_id: deviceId,
-        name: form.name.trim(),
-        phone: form.phone.trim(),
-        email: form.email.trim() || null,
-        last_seen_at: new Date().toISOString(),
-      }, { onConflict: "device_id" });
+      if (deviceId) {
+        await supabase.from("visitor_devices").upsert({
+          device_id: deviceId,
+          name: form.name.trim(),
+          phone: form.phone.trim(),
+          email: form.email.trim() || null,
+          last_seen_at: new Date().toISOString(),
+        }, { onConflict: "device_id" });
+      }
 
       // Create a lead in the auto/exit pipeline
       await supabase.from("leads").insert({
         buyer_id: null,
-        device_id: deviceId,
+        device_id: deviceId || null,
         guest_name: form.name.trim(),
         guest_phone: form.phone.trim(),
         guest_email: form.email.trim() || null,
@@ -97,7 +99,7 @@ export function ExitIntentDialog() {
         message: `Exit-intent lead captured on ${pathname}`,
         status: "new",
         source: "exit_intent",
-        metadata: { captured_path: pathname, device_id: deviceId },
+        metadata: { captured_path: pathname, ...(deviceId ? { device_id: deviceId } : {}) },
       });
 
       toast({ title: "Thanks! We'll be in touch shortly." });
@@ -111,7 +113,7 @@ export function ExitIntentDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-w-md w-[calc(100%-1.5rem)] mx-auto rounded-2xl">
+      <DialogContent className="max-w-md w-[calc(100%-1.5rem)] mx-auto rounded-2xl sm:rounded-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-accent" /> Wait — get the best price!

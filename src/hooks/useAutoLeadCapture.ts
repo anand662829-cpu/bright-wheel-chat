@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { getDeviceId } from "./useDeviceId";
+import { getDeviceId, hasDeviceConsent } from "./useDeviceId";
 
 /**
  * Auto lead-capture engine.
@@ -93,6 +93,7 @@ export function useAutoLeadCapture(productId?: string, categoryId?: string) {
 
   useEffect(() => {
     if (!productId || !categoryId) return;
+    if (!hasDeviceConsent()) return;
     fired.current = false;
     const timer = window.setTimeout(() => {
       if (fired.current) return;
