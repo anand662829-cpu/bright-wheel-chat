@@ -274,7 +274,7 @@ interface FunnelChartProps {
 }
 
 export function FunnelChart({ steps, title }: FunnelChartProps) {
-  const maxValue = Math.max(...steps.map(s => s.value));
+  const maxValue = Math.max(1, ...steps.map(s => s.value));
   
   return (
     <Card>

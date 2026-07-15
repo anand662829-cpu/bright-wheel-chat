@@ -28,6 +28,7 @@ export function useIntentTracking() {
   const userId = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!hasDeviceConsent()) return;
     // Get or create session ID
     const stored = localStorage.getItem("session_id");
     if (stored) {
