@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -47,7 +48,7 @@ const DealPipeline = () => {
   const [createOpen, setCreateOpen] = useState(false);
   const [newDeal, setNewDeal] = useState<{ leadId: string; value: string }>({ leadId: "", value: "" });
 
-  const { data: user } = useQuery({
+  const { data: user, isLoading: userLoading } = useQuery({
     queryKey: ["current-user"],
     queryFn: async () => {
       const { data } = await supabase.auth.getUser();
@@ -55,7 +56,7 @@ const DealPipeline = () => {
     },
   });
 
-  const { data: sellerProfile } = useQuery({
+  const { data: sellerProfile, isLoading: profileLoading } = useQuery({
     queryKey: ["seller-profile", user?.id],
     queryFn: async () => {
       if (!user) return null;
@@ -69,7 +70,7 @@ const DealPipeline = () => {
     enabled: !!user,
   });
 
-  const { data: dealStages } = useQuery({
+  const { data: dealStages, isLoading: stagesLoading } = useQuery({
     queryKey: ["deal-stages"],
     queryFn: async () => {
       const { data } = await supabase
@@ -81,7 +82,7 @@ const DealPipeline = () => {
     },
   });
 
-  const { data: deals } = useQuery({
+  const { data: deals, isLoading: dealsLoading } = useQuery({
     queryKey: ["seller-deals", sellerProfile?.id],
     queryFn: async () => {
       if (!sellerProfile) return [];
@@ -100,7 +101,7 @@ const DealPipeline = () => {
   });
 
   // Leads that don't yet have a deal — available to convert
-  const { data: openLeads } = useQuery({
+  const { data: openLeads, isLoading: leadsLoading } = useQuery({
     queryKey: ["seller-open-leads", sellerProfile?.id],
     queryFn: async () => {
       if (!sellerProfile) return [];
@@ -209,8 +210,42 @@ const DealPipeline = () => {
     color: stage.color,
   })) || [];
 
+  const isPipelineLoading = userLoading || profileLoading || stagesLoading || dealsLoading || leadsLoading;
+
+  const PipelineSkeleton = () => (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-4 w-72 max-w-[70vw]" />
+        </div>
+        <Skeleton className="h-10 w-44" />
+      </div>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-32 rounded-lg" />
+        ))}
+      </div>
+      <Skeleton className="h-64 rounded-lg" />
+      <div className="overflow-x-auto pb-4">
+        <div className="flex min-w-max gap-4">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="w-[280px] shrink-0 space-y-3">
+              <Skeleton className="h-10 rounded-lg" />
+              <Skeleton className="h-28 rounded-lg" />
+              <Skeleton className="h-20 rounded-lg" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <DashboardLayout role="seller">
+      {isPipelineLoading ? (
+        <PipelineSkeleton />
+      ) : (
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -223,7 +258,7 @@ const DealPipeline = () => {
                 <Plus className="h-4 w-4 mr-1" /> Create Deal from Lead
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-lg">
+            <DialogContent className="max-w-lg rounded-2xl sm:rounded-2xl">
               <DialogHeader>
                 <DialogTitle>Create Deal from Lead</DialogTitle>
               </DialogHeader>
@@ -313,11 +348,12 @@ const DealPipeline = () => {
         />
 
         {/* Kanban-style Pipeline */}
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4 overflow-x-auto pb-4">
-          {dealStages?.map((stage) => {
-            const stageDeals = deals?.filter((d) => d.current_stage_id === stage.id) || [];
-            return (
-              <div key={stage.id} className="min-w-[280px]">
+        <div className="overflow-x-auto pb-4">
+          <div className="flex min-w-max gap-4">
+            {dealStages?.map((stage) => {
+              const stageDeals = deals?.filter((d) => d.current_stage_id === stage.id) || [];
+              return (
+                <div key={stage.id} className="w-[280px] shrink-0">
                 <div 
                   className="flex items-center gap-2 mb-3 p-2 rounded-lg"
                   style={{ backgroundColor: `${stage.color}20` }}
@@ -370,15 +406,17 @@ const DealPipeline = () => {
                     </div>
                   )}
                 </div>
-              </div>
-            );
-          })}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
+      )}
 
       {/* Deal Detail Dialog */}
       <Dialog open={!!selectedDeal} onOpenChange={(open) => !open && setSelectedDeal(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl rounded-2xl sm:rounded-2xl">
           <DialogHeader>
             <DialogTitle>Deal Details</DialogTitle>
           </DialogHeader>
