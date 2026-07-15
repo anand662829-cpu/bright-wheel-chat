@@ -21,13 +21,18 @@ import {
   Shield,
   Star,
   Calendar,
+  Activity,
+  Clock,
+  PackageCheck,
+  Timer,
 } from "lucide-react";
 import { format } from "date-fns";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const SellerAnalytics = () => {
   const [activeTab, setActiveTab] = useState("overview");
 
-  const { data: sellerProfile } = useQuery({
+  const { data: sellerProfile, isLoading: profileLoading } = useQuery({
     queryKey: ["seller-profile-analytics"],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -53,7 +58,7 @@ const SellerAnalytics = () => {
     },
   });
 
-  const { data: products } = useQuery({
+  const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ["seller-products-analytics", sellerProfile?.id],
     queryFn: async () => {
       if (!sellerProfile) return [];
@@ -67,7 +72,7 @@ const SellerAnalytics = () => {
     enabled: !!sellerProfile,
   });
 
-  const { data: leads } = useQuery({
+  const { data: leads, isLoading: leadsLoading } = useQuery({
     queryKey: ["seller-leads-analytics", sellerProfile?.id],
     queryFn: async () => {
       if (!sellerProfile) return [];
@@ -82,7 +87,7 @@ const SellerAnalytics = () => {
     enabled: !!sellerProfile,
   });
 
-  const { data: reviews } = useQuery({
+  const { data: reviews, isLoading: reviewsLoading } = useQuery({
     queryKey: ["seller-reviews-analytics", sellerProfile?.id],
     queryFn: async () => {
       if (!sellerProfile) return [];
@@ -96,7 +101,7 @@ const SellerAnalytics = () => {
     enabled: !!sellerProfile,
   });
 
-  const { data: allVisitors } = useQuery({
+  const { data: allVisitors, isLoading: visitorsLoading } = useQuery({
     queryKey: ["seller-all-visitors", sellerProfile?.id],
     queryFn: async () => {
       if (!sellerProfile || !products) return [];
@@ -230,6 +235,77 @@ const SellerAnalytics = () => {
       {p.view_count > 0 ? ((p.enquiry_count || 0) / p.view_count * 100).toFixed(1) : 0}%
     </span>,
   })) || [];
+
+  const productVelocityRows = (products || []).slice(0, 12).map((p: any) => {
+    const productVisits = (allVisitors || []).filter((v: any) => v.product_id === p.id);
+    const productLeads = (leads || []).filter((l: any) => l.product_id === p.id);
+    const qualifiedVisits = productVisits.filter((v: any) => (v.view_duration || 0) >= 10).length;
+    const lastLead = productLeads[0]?.created_at ? format(new Date(productLeads[0].created_at), "MMM d") : "—";
+    return {
+      product: <span className="font-medium">{p.name}</span>,
+      qualified: <span>{qualifiedVisits}</span>,
+      interest: <span>{productVisits.length ? Math.round((qualifiedVisits / productVisits.length) * 100) : 0}%</span>,
+      gap: <span>{Math.max(0, productVisits.length - productLeads.length)} visits</span>,
+      lastLead: <span>{lastLead}</span>,
+    };
+  });
+
+  const productsWithImages = (products || []).filter((p: any) => Array.isArray(p.images) && p.images.length > 0).length;
+  const productsWithPrice = (products || []).filter((p: any) => p.price_min || p.price_max).length;
+  const productsWithSpecs = (products || []).filter((p: any) => p.specifications && Object.keys(p.specifications || {}).length > 0).length;
+  const catalogueCompleteness = (products?.length || 0) > 0
+    ? Math.round(((productsWithImages + productsWithPrice + productsWithSpecs) / ((products?.length || 1) * 3)) * 100)
+    : 0;
+
+  const avgVisitDuration = (allVisitors || []).length > 0
+    ? Math.round((allVisitors || []).reduce((sum: number, v: any) => sum + (v.view_duration || 0), 0) / (allVisitors || []).length)
+    : 0;
+  const qualifiedVisitorCount = (allVisitors || []).filter((v: any) => (v.view_duration || 0) >= 10).length;
+  const uniqueSessions = new Set((allVisitors || []).map((v: any) => v.session_id).filter(Boolean));
+  const repeatSessionCount = Array.from(uniqueSessions).filter((sessionId) => (allVisitors || []).filter((v: any) => v.session_id === sessionId).length > 1).length;
+  const peakHourMap = (allVisitors || []).reduce((acc: Record<string, number>, v: any) => {
+    const hour = format(new Date(v.created_at), "ha");
+    acc[hour] = (acc[hour] || 0) + 1;
+    return acc;
+  }, {});
+  const peakHourRows = Object.entries(peakHourMap)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([hour, visits]) => ({ hour, visits, share: `${allVisitors?.length ? Math.round((visits / allVisitors.length) * 100) : 0}%` }));
+
+  const categoryInterestMap = (allVisitors || []).reduce((acc: Record<string, number>, v: any) => {
+    const key = v.product?.category?.name || "Uncategorised";
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+  const categoryInterestDist = Object.entries(categoryInterestMap).slice(0, 6).map(([label, value], i) => ({
+    label,
+    value: value as number,
+    color: sourcePalette[i % sourcePalette.length],
+  }));
+
+  const isAnalyticsLoading = profileLoading || productsLoading || leadsLoading || reviewsLoading || visitorsLoading;
+
+  const AnalyticsSkeleton = () => (
+    <DashboardLayout role="seller">
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-4 w-80 max-w-[80vw]" />
+        </div>
+        <Skeleton className="h-10 w-96 max-w-full" />
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-32 rounded-lg" />)}
+        </div>
+        <div className="grid gap-6 md:grid-cols-2">
+          <Skeleton className="h-80 rounded-lg" />
+          <Skeleton className="h-80 rounded-lg" />
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+
+  if (isAnalyticsLoading) return <AnalyticsSkeleton />;
 
   return (
     <DashboardLayout role="seller">
@@ -421,30 +497,26 @@ const SellerAnalytics = () => {
 
 
           <TabsContent value="products" className="mt-6">
-            <DataTable
-              title="All Products Performance"
-              columns={[
-                { key: "name", label: "Product Name", width: "30%" },
-                { key: "category", label: "Category" },
-                { key: "views", label: "Views" },
-                { key: "enquiries", label: "Enquiries" },
-                { key: "conversion", label: "Conversion Rate" },
-                { key: "status", label: "Status" },
-              ]}
-              rows={products?.map((p: any) => ({
-                name: <span className="font-medium">{p.name}</span>,
-                category: <Badge variant="outline">{p.categories?.name || "N/A"}</Badge>,
-                views: <span className="flex items-center gap-1"><Eye className="h-3 w-3" />{p.view_count || 0}</span>,
-                enquiries: <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{p.enquiry_count || 0}</span>,
-                conversion: <span className="font-medium text-primary">
-                  {p.view_count > 0 ? ((p.enquiry_count || 0) / p.view_count * 100).toFixed(1) : 0}%
-                </span>,
-                status: p.is_active 
-                  ? <Badge className="bg-success/20 text-success">Active</Badge>
-                  : <Badge variant="secondary">Inactive</Badge>,
-              })) || []}
-              emptyMessage="No products found. Add your first product to see analytics."
-            />
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <MetricCard title="Catalogue Health" value={`${catalogueCompleteness}%`} changeLabel="content readiness" icon={<PackageCheck className="h-6 w-6" />} color="primary" />
+                <MetricCard title="With Images" value={`${productsWithImages}/${products?.length || 0}`} icon={<Eye className="h-6 w-6" />} color="info" />
+                <MetricCard title="With Price" value={`${productsWithPrice}/${products?.length || 0}`} icon={<Activity className="h-6 w-6" />} color="success" />
+                <MetricCard title="With Specs" value={`${productsWithSpecs}/${products?.length || 0}`} icon={<Shield className="h-6 w-6" />} color="accent" />
+              </div>
+              <DataTable
+                title="Product Demand Momentum"
+                columns={[
+                  { key: "product", label: "Product", width: "34%" },
+                  { key: "qualified", label: "Qualified Visits" },
+                  { key: "interest", label: "Interest Depth" },
+                  { key: "gap", label: "Lead Gap" },
+                  { key: "lastLead", label: "Last Lead" },
+                ]}
+                rows={productVelocityRows}
+                emptyMessage="No product demand data yet."
+              />
+            </div>
           </TabsContent>
 
           <TabsContent value="visitors" className="mt-6 space-y-6">
@@ -455,6 +527,31 @@ const SellerAnalytics = () => {
                   categories={categories || []}
                   products={products?.map((p: any) => ({ id: p.id, name: p.name, category_id: p.category_id })) || []}
                 />
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <MetricCard title="Avg Visit Time" value={`${avgVisitDuration}s`} icon={<Timer className="h-6 w-6" />} color="primary" />
+                  <MetricCard title="Qualified Visits" value={qualifiedVisitorCount} changeLabel=">= 10s" icon={<Clock className="h-6 w-6" />} color="success" />
+                  <MetricCard title="Unique Sessions" value={uniqueSessions.size} icon={<Users className="h-6 w-6" />} color="info" />
+                  <MetricCard title="Repeat Sessions" value={repeatSessionCount} icon={<Activity className="h-6 w-6" />} color="accent" />
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6">
+                  <DonutChart
+                    data={categoryInterestDist.length ? categoryInterestDist : [{ label: "No visits yet", value: 1, color: "hsl(var(--muted))" }]}
+                    title="Category Interest Mix"
+                    centerValue={allVisitors?.length || 0}
+                    centerLabel="Visits"
+                  />
+                  <DataTable
+                    title="Peak Visit Hours"
+                    columns={[
+                      { key: "hour", label: "Hour" },
+                      { key: "visits", label: "Visits" },
+                      { key: "share", label: "Share" },
+                    ]}
+                    rows={peakHourRows}
+                    emptyMessage="No hourly visitor pattern yet."
+                  />
+                </div>
                 
                 <DataTable
                   title="Recent Visitors"

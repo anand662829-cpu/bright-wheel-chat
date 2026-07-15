@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAutoLeadCapture } from "@/hooks/useAutoLeadCapture";
+import { DEVICE_CONSENT_EVENT, getDeviceId, hasDeviceConsent } from "@/hooks/useDeviceId";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -63,6 +64,13 @@ export default function ProductDetail() {
     phone: "",
     city: "",
   });
+  const [deviceConsentTick, setDeviceConsentTick] = useState(0);
+
+  useEffect(() => {
+    const onConsent = () => setDeviceConsentTick((tick) => tick + 1);
+    window.addEventListener(DEVICE_CONSENT_EVENT, onConsent);
+    return () => window.removeEventListener(DEVICE_CONSENT_EVENT, onConsent);
+  }, []);
 
   // Load unlocked sellers from localStorage (30 min TTL per seller)
   useEffect(() => {
@@ -236,10 +244,12 @@ export default function ProductDetail() {
   useEffect(() => {
     const trackView = async () => {
       if (product?.id && !hasTrackedView.current) {
+        if (!currentUser?.id && !hasDeviceConsent()) return;
         hasTrackedView.current = true;
         
-        const sessionId = localStorage.getItem("session_id") || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        if (!localStorage.getItem("session_id")) {
+        const storedSessionId = hasDeviceConsent() ? localStorage.getItem("session_id") : null;
+        const sessionId = storedSessionId || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        if (hasDeviceConsent() && !storedSessionId) {
           localStorage.setItem("session_id", sessionId);
         }
 
@@ -252,20 +262,22 @@ export default function ProductDetail() {
           }));
         }
 
-        // Insert product view record
-        const { data: viewData } = await supabase
-          .from("product_views")
-          .insert({
-            product_id: product.id,
-            user_id: currentUser?.id || null,
-            session_id: sessionId,
-            view_duration: 0,
-          })
-          .select("id")
-          .single();
-
-        if (viewData) {
-          viewRecordId.current = viewData.id;
+        // Insert product view record. Anonymous inserts intentionally do not read the row back.
+        const viewPayload = {
+          product_id: product.id,
+          user_id: currentUser?.id || null,
+          session_id: sessionId,
+          view_duration: 0,
+        };
+        if (currentUser?.id) {
+          const { data: viewData } = await supabase
+            .from("product_views")
+            .insert(viewPayload)
+            .select("id")
+            .single();
+          if (viewData) viewRecordId.current = viewData.id;
+        } else {
+          await supabase.from("product_views").insert(viewPayload);
         }
 
         // Update view count on products table
@@ -277,7 +289,7 @@ export default function ProductDetail() {
     };
     
     trackView();
-  }, [product?.id, currentUser?.id]);
+  }, [product?.id, currentUser?.id, deviceConsentTick]);
 
   // Update view with user data when user logs in
   useEffect(() => {
@@ -345,11 +357,14 @@ export default function ProductDetail() {
       if (enquiryForm.phone.replace(/\D/g, "").length < 7) throw new Error("Please enter a valid mobile number");
       if (enquiryForm.city.trim().length < 2) throw new Error("Please enter your city");
 
-      const sessionId = localStorage.getItem("session_id") || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      localStorage.setItem("session_id", sessionId);
+      const deviceId = getDeviceId();
+      const storedSessionId = hasDeviceConsent() ? localStorage.getItem("session_id") : null;
+      const sessionId = storedSessionId || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      if (hasDeviceConsent() && !storedSessionId) localStorage.setItem("session_id", sessionId);
 
-      const { data, error } = await supabase.from("leads").insert({
+      const { error } = await supabase.from("leads").insert({
         buyer_id: currentUser?.id || null,
+        device_id: deviceId || null,
         guest_name: enquiryForm.name.trim(),
         guest_phone: enquiryForm.phone.trim(),
         seller_id: product.seller_profiles?.id,
@@ -364,17 +379,32 @@ export default function ProductDetail() {
           category_name: product.categories?.name,
           buyer_city: enquiryForm.city.trim(),
           session_id: sessionId,
+          ...(deviceId ? { device_id: deviceId } : {}),
           product_slug: product.slug || product.id,
         },
-      }).select("id,status,created_at").single();
+      });
       if (error) throw error;
+
+      if (deviceId) {
+        supabase.from("visitor_devices").upsert({
+          device_id: deviceId,
+          name: enquiryForm.name.trim(),
+          phone: enquiryForm.phone.trim(),
+          city: enquiryForm.city.trim(),
+          last_seen_at: new Date().toISOString(),
+        }, { onConflict: "device_id" }).then(() => {}, () => {});
+      }
 
       await supabase
         .from("products")
         .update({ enquiry_count: (product.enquiry_count || 0) + 1 })
         .eq("id", product.id);
 
-      return data;
+      return {
+        id: crypto?.randomUUID?.() || `${Date.now()}`,
+        status: "new",
+        created_at: new Date().toISOString(),
+      };
     },
     onSuccess: (data) => {
       setEnquiryReceipt({ id: data.id, status: data.status || "new", createdAt: data.created_at });
@@ -737,7 +767,7 @@ export default function ProductDetail() {
                     Get Best Price
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-md">
+                <DialogContent className="max-w-md rounded-2xl sm:rounded-2xl">
                   <DialogHeader>
                     <DialogTitle>Send Enquiry for {product.name}</DialogTitle>
                   </DialogHeader>

@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { getDeviceId } from "./useDeviceId";
+import { DEVICE_CONSENT_EVENT, getDeviceId, hasDeviceConsent } from "./useDeviceId";
 
 /**
  * Auto lead-capture engine.
@@ -90,9 +90,17 @@ async function tryAutoCreateLead(categoryId: string, productIds: string[]) {
  */
 export function useAutoLeadCapture(productId?: string, categoryId?: string) {
   const fired = useRef(false);
+  const [consented, setConsented] = useState(hasDeviceConsent());
+
+  useEffect(() => {
+    const onConsent = () => setConsented(hasDeviceConsent());
+    window.addEventListener(DEVICE_CONSENT_EVENT, onConsent);
+    return () => window.removeEventListener(DEVICE_CONSENT_EVENT, onConsent);
+  }, []);
 
   useEffect(() => {
     if (!productId || !categoryId) return;
+    if (!consented) return;
     fired.current = false;
     const timer = window.setTimeout(() => {
       if (fired.current) return;
@@ -115,5 +123,5 @@ export function useAutoLeadCapture(productId?: string, categoryId?: string) {
     }, QUALIFY_MS);
 
     return () => window.clearTimeout(timer);
-  }, [productId, categoryId]);
+  }, [productId, categoryId, consented]);
 }

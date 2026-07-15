@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { hasDeviceConsent } from "@/hooks/useDeviceId";
 
 type SignalType = 
   | 'search' 
@@ -27,6 +28,7 @@ export function useIntentTracking() {
   const userId = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!hasDeviceConsent()) return;
     // Get or create session ID
     const stored = localStorage.getItem("session_id");
     if (stored) {
@@ -58,6 +60,7 @@ export function useIntentTracking() {
     weight: number = 1
   ) => {
     try {
+      if (!hasDeviceConsent()) return;
       await supabase.from("buyer_intent_signals").insert({
         user_id: userId.current,
         session_id: sessionId.current,

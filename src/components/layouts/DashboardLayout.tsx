@@ -47,6 +47,7 @@ const adminLinks: SidebarLink[] = [
   { label: "Categories", href: "/admin/categories", icon: Tag },
   { label: "Subscription Plans", href: "/admin/plans", icon: CreditCard },
   { label: "All Leads", href: "/admin/leads", icon: MessageSquare },
+  { label: "Auto Leads", href: "/admin/auto-leads", icon: Sparkles },
   { label: "Platform Settings", href: "/admin/settings", icon: Settings },
 ];
 
@@ -112,9 +113,9 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col pt-16">
       {/* Top Header */}
-      <header className="sticky top-0 z-50 h-16 border-b bg-card flex items-center px-4 shrink-0">
+      <header className="fixed inset-x-0 top-0 z-50 h-16 border-b bg-card flex items-center px-4 shrink-0">
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-4">
             <Button
@@ -131,9 +132,7 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
             </Link>
           </div>
 
-          <div className="flex items-center gap-4">
-            {title && <h1 className="text-lg font-semibold hidden md:block">{title}</h1>}
-          </div>
+          <div className="flex items-center gap-4" />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -208,7 +207,7 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-40 lg:hidden">
             <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
-            <aside className="absolute left-0 top-16 bottom-0 w-64 bg-card border-r animate-slide-in-left overflow-y-auto">
+            <aside className="absolute left-0 top-16 bottom-0 w-64 bg-card border-r overflow-y-auto">
               <div className="p-4 border-b">
                 <div className="flex items-center gap-2">
                   <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
