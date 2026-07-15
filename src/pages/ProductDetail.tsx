@@ -45,7 +45,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAutoLeadCapture } from "@/hooks/useAutoLeadCapture";
-import { getDeviceId, hasDeviceConsent } from "@/hooks/useDeviceId";
+import { DEVICE_CONSENT_EVENT, getDeviceId, hasDeviceConsent } from "@/hooks/useDeviceId";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -64,6 +64,13 @@ export default function ProductDetail() {
     phone: "",
     city: "",
   });
+  const [deviceConsentTick, setDeviceConsentTick] = useState(0);
+
+  useEffect(() => {
+    const onConsent = () => setDeviceConsentTick((tick) => tick + 1);
+    window.addEventListener(DEVICE_CONSENT_EVENT, onConsent);
+    return () => window.removeEventListener(DEVICE_CONSENT_EVENT, onConsent);
+  }, []);
 
   // Load unlocked sellers from localStorage (30 min TTL per seller)
   useEffect(() => {
@@ -282,7 +289,7 @@ export default function ProductDetail() {
     };
     
     trackView();
-  }, [product?.id, currentUser?.id]);
+  }, [product?.id, currentUser?.id, deviceConsentTick]);
 
   // Update view with user data when user logs in
   useEffect(() => {
