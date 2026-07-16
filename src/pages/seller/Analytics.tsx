@@ -11,7 +11,6 @@ import {
   FunnelChart,
   DataTable 
 } from "@/components/analytics/ZohoStyleChart";
-import { ProductVisitors } from "@/components/ProductVisitors";
 import { ProductVisitorsExport } from "@/components/ProductVisitorsExport";
 import { Badge } from "@/components/ui/badge";
 import { 
