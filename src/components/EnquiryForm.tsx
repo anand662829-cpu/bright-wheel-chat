@@ -5,7 +5,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Dialog,
   DialogContent,
@@ -13,8 +12,30 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { CheckCircle2, MessageSquare, Package } from "lucide-react";
+import { MessageSquare, Package } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+const playSuccessTone = () => {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.42);
+    gain.connect(ctx.destination);
+    [523.25, 659.25, 783.99].forEach((freq, index) => {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      osc.start(ctx.currentTime + index * 0.08);
+      osc.stop(ctx.currentTime + 0.34 + index * 0.04);
+    });
+    window.setTimeout(() => ctx.close().catch(() => {}), 700);
+  } catch {}
+};
 
 interface EnquiryFormProps {
   product: {
@@ -107,9 +128,10 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
     },
     onSuccess: (data) => {
       setReceipt({ id: data.id, status: data.status || "new", createdAt: data.created_at });
+      playSuccessTone();
       toast({
         title: "Enquiry received",
-        description: `Lead ${data.id.slice(0, 8)} is now in seller and admin inboxes.`,
+        description: "The seller will contact you shortly.",
       });
       if (product.seller_profiles?.id) {
         onSuccess?.({ name: form.name.trim(), phone: form.phone.trim(), city: form.city.trim(), sellerId: product.seller_profiles.id });
@@ -136,18 +158,25 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
       </DialogTrigger>
       <DialogContent className="max-w-md w-[calc(100%-1.5rem)] mx-auto rounded-2xl sm:rounded-2xl">
         <DialogHeader>
-          <DialogTitle>Send Enquiry</DialogTitle>
+          <DialogTitle>{receipt ? "Enquiry Sent" : "Send Enquiry"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 mt-4">
-          {receipt && (
-            <Alert className="border-trust/40 bg-trust/10">
-              <CheckCircle2 className="h-4 w-4 text-trust" />
-              <AlertTitle>Enquiry received</AlertTitle>
-              <AlertDescription>
-                Status: <span className="font-medium capitalize">{receipt.status}</span> · Lead ID: {receipt.id.slice(0, 8)}. It is visible in the seller and admin lead inboxes.
-              </AlertDescription>
-            </Alert>
-          )}
+          {receipt ? (
+            <div className="py-6 text-center space-y-4">
+              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-trust/10 text-trust">
+                <svg viewBox="0 0 96 96" className="h-20 w-20" fill="none" aria-hidden="true">
+                  <circle cx="48" cy="48" r="40" stroke="currentColor" strokeWidth="6" opacity="0.22" />
+                  <path d="M30 49.5 42.5 62 68 34" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-foreground">Enquiry sent successfully</h3>
+                <p className="mt-1 text-sm text-muted-foreground">The seller will contact you shortly.</p>
+              </div>
+              <Button type="button" className="w-full" onClick={() => setOpen(false)}>Done</Button>
+            </div>
+          ) : (
+          <>
 
           <div className="p-3 bg-muted rounded-lg flex items-center gap-3">
             {images.length > 0 ? (
@@ -183,18 +212,14 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
             onClick={() => submitEnquiry.mutate()}
             disabled={submitEnquiry.isPending || !form.name || !form.phone || !form.city}
           >
-            {submitEnquiry.isPending ? "Sending..." : "Get Best Price"}
+            {submitEnquiry.isPending ? "Sending..." : "Enquire Now"}
           </Button>
-
-          {receipt && (
-            <Button type="button" variant="outline" className="w-full" onClick={() => setOpen(false)}>
-              Done
-            </Button>
-          )}
 
           <p className="text-xs text-center text-muted-foreground">
             By submitting, you agree to our Terms of Service and Privacy Policy
           </p>
+          </>
+          )}
         </div>
       </DialogContent>
     </Dialog>

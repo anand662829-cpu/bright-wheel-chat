@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { format, subDays, startOfMonth, endOfMonth } from "date-fns";
+import { format, subDays } from "date-fns";
 import {
   LineChart,
   Line,
@@ -36,6 +36,8 @@ import {
   ArrowDownRight,
   Building2,
   Calendar,
+  Clock,
+  Activity,
 } from "lucide-react";
 
 const COLORS = ["#3b82f6", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
@@ -137,6 +139,75 @@ const AdminAnalytics = () => {
     },
   });
 
+  const { data: visitorAnalytics } = useQuery({
+    queryKey: ["admin-visitor-analytics", dateRange],
+    queryFn: async () => {
+      const startIso = startDate.toISOString();
+      const [{ data: pageViews }, { data: productViews }, { data: products }] = await Promise.all([
+        supabase
+          .from("visitor_page_views" as any)
+          .select("*, products(name), seller_profiles(business_name), categories(name)")
+          .gte("created_at", startIso)
+          .order("created_at", { ascending: false })
+          .limit(2000),
+        supabase
+          .from("product_views")
+          .select("*, products(name, seller_id, seller_profiles(business_name), categories(name))")
+          .gte("created_at", startIso)
+          .order("created_at", { ascending: false })
+          .limit(2000),
+        supabase
+          .from("products")
+          .select("id, name, view_count, enquiry_count, seller_profiles(business_name), categories(name)")
+          .eq("is_active", true)
+          .order("view_count", { ascending: false })
+          .limit(20),
+      ]);
+
+      const pageRows = (pageViews || []) as any[];
+      const productRows = (productViews || []) as any[];
+      const sessions = new Set([...pageRows, ...productRows].map((v: any) => v.session_id).filter(Boolean));
+      const devices = new Set(pageRows.map((v: any) => v.device_id).filter(Boolean));
+      const productPageRows = pageRows.filter((v: any) => v.page_type === "product");
+      const profileRows = pageRows.filter((v: any) => v.page_type === "seller_profile");
+      const leadIntentSessions = Array.from(sessions).filter((sid: any) => {
+        const pCount = productPageRows.filter((v: any) => v.session_id === sid).length;
+        const totalTime = pageRows.filter((v: any) => v.session_id === sid).reduce((sum: number, v: any) => sum + (v.duration_seconds || 0), 0);
+        return pCount >= 3 || totalTime >= 30;
+      }).length;
+
+      const categoryMap = [...pageRows, ...productRows].reduce((acc: Record<string, number>, v: any) => {
+        const name = v.categories?.name || v.products?.categories?.name || "Uncategorised";
+        acc[name] = (acc[name] || 0) + 1;
+        return acc;
+      }, {});
+      const sellerMap = pageRows.reduce((acc: Record<string, number>, v: any) => {
+        const name = v.seller_profiles?.business_name || "Unknown seller";
+        acc[name] = (acc[name] || 0) + 1;
+        return acc;
+      }, {});
+      const hourMap = [...pageRows, ...productRows].reduce((acc: Record<string, number>, v: any) => {
+        const h = format(new Date(v.created_at), "ha");
+        acc[h] = (acc[h] || 0) + 1;
+        return acc;
+      }, {});
+
+      return {
+        totalPageViews: pageRows.length,
+        productViews: productRows.length + productPageRows.length,
+        profileViews: profileRows.length,
+        uniqueSessions: sessions.size,
+        knownDevices: devices.size,
+        leadIntentSessions,
+        categoryRows: Object.entries(categoryMap).sort((a: any, b: any) => b[1] - a[1]).slice(0, 10),
+        sellerRows: Object.entries(sellerMap).sort((a: any, b: any) => b[1] - a[1]).slice(0, 10),
+        hourRows: Object.entries(hourMap).sort((a: any, b: any) => b[1] - a[1]).slice(0, 8),
+        topProducts: products || [],
+        recentRows: pageRows.slice(0, 25),
+      };
+    },
+  });
+
   // Top sellers by leads
   const { data: topSellers } = useQuery({
     queryKey: ["admin-top-sellers"],
@@ -234,6 +305,7 @@ const AdminAnalytics = () => {
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="leads">Lead Analytics</TabsTrigger>
             <TabsTrigger value="sellers">Seller Performance</TabsTrigger>
+            <TabsTrigger value="visitors">Visitor Analytics</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
@@ -424,6 +496,77 @@ const AdminAnalytics = () => {
               </Card>
             </div>
           </TabsContent>
+
+
+          <TabsContent value="visitors" className="space-y-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+              <MetricCard title="Tracked Page Views" value={visitorAnalytics?.totalPageViews || 0} icon={<Eye className="h-5 w-5" />} color="primary" />
+              <MetricCard title="Product Visits" value={visitorAnalytics?.productViews || 0} icon={<Package className="h-5 w-5" />} color="info" />
+              <MetricCard title="Company Views" value={visitorAnalytics?.profileViews || 0} icon={<Building2 className="h-5 w-5" />} color="accent" />
+              <MetricCard title="Unique Sessions" value={visitorAnalytics?.uniqueSessions || 0} icon={<Users className="h-5 w-5" />} color="success" />
+              <MetricCard title="Known Devices" value={visitorAnalytics?.knownDevices || 0} icon={<Activity className="h-5 w-5" />} color="warning" />
+              <MetricCard title="High Intent" value={visitorAnalytics?.leadIntentSessions || 0} icon={<Target className="h-5 w-5" />} color="success" />
+            </div>
+
+            <div className="grid lg:grid-cols-2 gap-6">
+              <DataTable
+                title="Top Visitor Categories"
+                columns={[{ key: "category", label: "Category" }, { key: "views", label: "Views" }, { key: "share", label: "Share" }]}
+                rows={(visitorAnalytics?.categoryRows || []).map(([category, views]: any) => ({
+                  category,
+                  views,
+                  share: `${visitorAnalytics?.totalPageViews ? Math.round((views / visitorAnalytics.totalPageViews) * 100) : 0}%`,
+                }))}
+                emptyMessage="No category visitor data yet."
+              />
+              <DataTable
+                title="Company Profile Attention"
+                columns={[{ key: "seller", label: "Seller" }, { key: "views", label: "Profile/Page views" }]}
+                rows={(visitorAnalytics?.sellerRows || []).map(([seller, views]: any) => ({ seller, views }))}
+                emptyMessage="No seller profile visits yet."
+              />
+            </div>
+
+            <div className="grid lg:grid-cols-2 gap-6">
+              <DataTable
+                title="Peak Visitor Hours"
+                columns={[{ key: "hour", label: "Hour" }, { key: "views", label: "Views" }]}
+                rows={(visitorAnalytics?.hourRows || []).map(([hour, views]: any) => ({ hour, views }))}
+                emptyMessage="No hourly visitor data yet."
+              />
+              <DataTable
+                title="Top Products by Stored Views"
+                columns={[{ key: "product", label: "Product" }, { key: "seller", label: "Seller" }, { key: "views", label: "Views" }, { key: "enquiries", label: "Enquiries" }]}
+                rows={(visitorAnalytics?.topProducts || []).map((p: any) => ({
+                  product: p.name,
+                  seller: p.seller_profiles?.business_name || "—",
+                  views: p.view_count || 0,
+                  enquiries: p.enquiry_count || 0,
+                }))}
+                emptyMessage="No products tracked yet."
+              />
+            </div>
+
+            <DataTable
+              title="Recent Platform Visitor Events"
+              columns={[
+                { key: "when", label: "When" },
+                { key: "type", label: "Page" },
+                { key: "seller", label: "Seller" },
+                { key: "product", label: "Product" },
+                { key: "duration", label: "Duration" },
+              ]}
+              rows={(visitorAnalytics?.recentRows || []).map((v: any) => ({
+                when: format(new Date(v.created_at), "MMM d, HH:mm"),
+                type: <Badge variant="outline">{String(v.page_type).replace("_", " ")}</Badge>,
+                seller: v.seller_profiles?.business_name || "—",
+                product: v.products?.name || "—",
+                duration: `${v.duration_seconds || 0}s`,
+              }))}
+              emptyMessage="No visitor events yet."
+            />
+          </TabsContent>
+
         </Tabs>
       </div>
     </DashboardLayout>

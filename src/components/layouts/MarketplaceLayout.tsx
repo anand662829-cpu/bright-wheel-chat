@@ -32,9 +32,10 @@ import { useToast } from "@/hooks/use-toast";
 interface MarketplaceLayoutProps {
   children: React.ReactNode;
   showSearch?: boolean;
+  hideMobileCta?: boolean;
 }
 
-export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLayoutProps) {
+export function MarketplaceLayout({ children, showSearch = true, hideMobileCta = false }: MarketplaceLayoutProps) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -208,11 +209,13 @@ export function MarketplaceLayout({ children, showSearch = true }: MarketplaceLa
       <main className="pb-20 md:pb-0 flex-1">{children}</main>
 
       {/* Sticky mobile CTA */}
-      <div className="fixed bottom-0 inset-x-0 z-40 border-t bg-background/95 backdrop-blur p-3 md:hidden">
-        <Button asChild className="w-full h-12 gradient-accent font-semibold">
-          <Link to="/post-requirement">Post Requirement & Get Best Prices</Link>
-        </Button>
-      </div>
+      {!hideMobileCta && (
+        <div className="fixed bottom-0 inset-x-0 z-40 border-t bg-background/95 backdrop-blur p-3 md:hidden">
+          <Button asChild className="w-full h-12 gradient-accent font-semibold">
+            <Link to="/search">Enquire Now</Link>
+          </Button>
+        </div>
+      )}
 
       {/* Footer */}
       <footer className="border-t bg-card mt-12">

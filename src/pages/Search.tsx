@@ -459,7 +459,7 @@ export default function Search() {
                         ) : (
                           <EnquiryForm
                             product={product}
-                            trigger={<Button size="sm" variant="outline" className="w-full">Enquire</Button>}
+                            trigger={<Button size="sm" variant="outline" className="w-full">Enquire Now</Button>}
                           />
                         )}
                         {phone ? (
@@ -471,7 +471,7 @@ export default function Search() {
                         ) : (
                           <EnquiryForm
                             product={product}
-                            trigger={<Button size="sm" className="gradient-accent w-full">Get Best Price</Button>}
+                            trigger={<Button size="sm" className="gradient-accent w-full">Enquire Now</Button>}
                           />
                         )}
                       </div>
@@ -546,7 +546,7 @@ export default function Search() {
                           <div className="grid grid-cols-2 gap-2">
                             <EnquiryForm
                               product={product}
-                              trigger={<Button size="sm" className="gradient-accent w-full">Get Best Price</Button>}
+                              trigger={<Button size="sm" className="gradient-accent w-full">Enquire Now</Button>}
                             />
                             <Button size="sm" variant="outline" asChild>
                               <Link to={`/product/${product.slug || product.id}`}>Details</Link>
