@@ -1690,6 +1690,79 @@ export type Database = {
         }
         Relationships: []
       }
+      visitor_page_views: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          device_id: string | null
+          duration_seconds: number
+          id: string
+          metadata: Json
+          page_path: string | null
+          page_type: string
+          product_id: string | null
+          referrer: string | null
+          seller_id: string | null
+          session_id: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          device_id?: string | null
+          duration_seconds?: number
+          id?: string
+          metadata?: Json
+          page_path?: string | null
+          page_type: string
+          product_id?: string | null
+          referrer?: string | null
+          seller_id?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          device_id?: string | null
+          duration_seconds?: number
+          id?: string
+          metadata?: Json
+          page_path?: string | null
+          page_type?: string
+          product_id?: string | null
+          referrer?: string | null
+          seller_id?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visitor_page_views_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visitor_page_views_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visitor_page_views_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1745,14 +1818,49 @@ export type Database = {
           trust_score: number
         }[]
       }
+      record_product_view: {
+        Args: {
+          p_product_id: string
+          p_referrer?: string
+          p_session_id?: string
+          p_user_agent?: string
+          p_user_id?: string
+        }
+        Returns: string
+      }
+      record_visitor_page_view: {
+        Args: {
+          p_category_id?: string
+          p_device_id?: string
+          p_metadata?: Json
+          p_page_path?: string
+          p_page_type: string
+          p_product_id?: string
+          p_referrer?: string
+          p_seller_id?: string
+          p_session_id?: string
+          p_user_agent?: string
+          p_user_id?: string
+        }
+        Returns: string
+      }
       route_lead_to_seller: { Args: { p_lead_id: string }; Returns: Json }
       seller_has_active_product: {
         Args: { _seller_id: string }
         Returns: boolean
       }
+      sync_product_view_counts: { Args: never; Returns: undefined }
       update_deal_stage: {
         Args: { p_deal_id: string; p_new_stage_id: string; p_notes?: string }
         Returns: Json
+      }
+      update_product_view_duration: {
+        Args: { p_duration: number; p_view_id: string }
+        Returns: undefined
+      }
+      update_visitor_page_view_duration: {
+        Args: { p_duration: number; p_view_id: string }
+        Returns: undefined
       }
     }
     Enums: {
