@@ -46,18 +46,6 @@ const SellerAnalytics = () => {
     },
   });
 
-  const { data: viewerDataEnabled } = useQuery({
-    queryKey: ["viewer-data-setting"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("platform_settings")
-        .select("value")
-        .eq("key", "enable_viewer_data_for_sellers")
-        .maybeSingle();
-      return data?.value === true;
-    },
-  });
-
   const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ["seller-products-analytics", sellerProfile?.id],
     queryFn: async () => {
@@ -130,6 +118,21 @@ const SellerAnalytics = () => {
       return visitorsWithProducts;
     },
     enabled: !!sellerProfile && !!products && products.length > 0,
+  });
+
+  const { data: pageViews = [], isLoading: pageViewsLoading } = useQuery({
+    queryKey: ["seller-page-views", sellerProfile?.id],
+    queryFn: async () => {
+      if (!sellerProfile) return [];
+      const { data } = await supabase
+        .from("visitor_page_views" as any)
+        .select("*")
+        .eq("seller_id", sellerProfile.id)
+        .order("created_at", { ascending: false })
+        .limit(1000);
+      return data || [];
+    },
+    enabled: !!sellerProfile,
   });
 
   const { data: categories } = useQuery({
@@ -284,7 +287,52 @@ const SellerAnalytics = () => {
     color: sourcePalette[i % sourcePalette.length],
   }));
 
-  const isAnalyticsLoading = profileLoading || productsLoading || leadsLoading || reviewsLoading || visitorsLoading;
+  const profileViews = (pageViews as any[]).filter((v: any) => v.page_type === "seller_profile");
+  const productPageViews = (pageViews as any[]).filter((v: any) => v.page_type === "product");
+  const profileToProductSessions = new Set(
+    profileViews
+      .map((v: any) => v.session_id)
+      .filter((sid: string) => sid && productPageViews.some((p: any) => p.session_id === sid))
+  );
+  const productViewRows = (products || []).slice(0, 12).map((p: any) => {
+    const pageHits = productPageViews.filter((v: any) => v.product_id === p.id);
+    const dbHits = (allVisitors || []).filter((v: any) => v.product_id === p.id);
+    const unique = new Set([...pageHits, ...dbHits].map((v: any) => v.session_id).filter(Boolean)).size;
+    const avgDepth = pageHits.length
+      ? Math.round(pageHits.reduce((sum: number, v: any) => sum + (v.duration_seconds || 0), 0) / pageHits.length)
+      : 0;
+    return {
+      product: <span className="font-medium">{p.name}</span>,
+      pageViews: pageHits.length || dbHits.length || 0,
+      uniqueSessions: unique || "—",
+      avgDepth: avgDepth ? `${avgDepth}s` : "—",
+      enquiries: (leads || []).filter((l: any) => l.product_id === p.id).length,
+    };
+  });
+  const profileVisitRows = profileViews.slice(0, 20).map((v: any) => ({
+    when: format(new Date(v.created_at), "MMM d, HH:mm"),
+    session: v.session_id ? `${String(v.session_id).slice(0, 10)}…` : "—",
+    duration: `${v.duration_seconds || 0}s`,
+    path: v.page_path || "/seller-profile",
+    next: productPageViews.some((p: any) => p.session_id && p.session_id === v.session_id)
+      ? <Badge className="bg-success/20 text-success">Viewed products</Badge>
+      : <Badge variant="secondary">Profile only</Badge>,
+  }));
+  const visitorJourneyRows = Array.from(new Set((pageViews as any[]).map((v: any) => v.session_id).filter(Boolean)))
+    .slice(0, 20)
+    .map((sid: any) => {
+      const journey = (pageViews as any[]).filter((v: any) => v.session_id === sid).sort((a: any, b: any) => +new Date(a.created_at) - +new Date(b.created_at));
+      const productSteps = journey.filter((v: any) => v.page_type === "product").length;
+      return {
+        session: `${String(sid).slice(0, 10)}…`,
+        firstTouch: journey[0]?.page_type === "seller_profile" ? "Company profile" : "Product page",
+        productPages: productSteps,
+        totalTime: `${journey.reduce((sum: number, v: any) => sum + (v.duration_seconds || 0), 0)}s`,
+        lastSeen: journey[0]?.created_at ? format(new Date(journey[journey.length - 1].created_at), "MMM d, HH:mm") : "—",
+      };
+    });
+
+  const isAnalyticsLoading = profileLoading || productsLoading || leadsLoading || reviewsLoading || visitorsLoading || pageViewsLoading;
 
   const AnalyticsSkeleton = () => (
     <DashboardLayout role="seller">
@@ -520,7 +568,6 @@ const SellerAnalytics = () => {
           </TabsContent>
 
           <TabsContent value="visitors" className="mt-6 space-y-6">
-            {viewerDataEnabled ? (
               <>
                 <ProductVisitorsExport 
                   visitors={allVisitors || []}
@@ -553,6 +600,52 @@ const SellerAnalytics = () => {
                   />
                 </div>
                 
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <MetricCard title="Company Profile Views" value={profileViews.length} icon={<Building2 className="h-6 w-6" />} color="primary" />
+                  <MetricCard title="Product Page Visits" value={productPageViews.length} icon={<PackageCheck className="h-6 w-6" />} color="info" />
+                  <MetricCard title="Profile → Product" value={profileToProductSessions.size} changeLabel="sessions" icon={<Activity className="h-6 w-6" />} color="success" />
+                  <MetricCard title="Known Visitor Sessions" value={new Set((pageViews as any[]).map((v: any) => v.device_id).filter(Boolean)).size} icon={<Users className="h-6 w-6" />} color="accent" />
+                </div>
+
+                <div className="grid lg:grid-cols-2 gap-6">
+                  <DataTable
+                    title="Company Profile Visit Pattern"
+                    columns={[
+                      { key: "when", label: "When" },
+                      { key: "session", label: "Session" },
+                      { key: "duration", label: "Duration" },
+                      { key: "next", label: "Next action" },
+                    ]}
+                    rows={profileVisitRows}
+                    emptyMessage="No company profile visits tracked yet."
+                  />
+                  <DataTable
+                    title="Product Page Visit Analysis"
+                    columns={[
+                      { key: "product", label: "Product", width: "34%" },
+                      { key: "pageViews", label: "Page views" },
+                      { key: "uniqueSessions", label: "Sessions" },
+                      { key: "avgDepth", label: "Avg time" },
+                      { key: "enquiries", label: "Leads" },
+                    ]}
+                    rows={productViewRows}
+                    emptyMessage="No product page visits yet."
+                  />
+                </div>
+
+                <DataTable
+                  title="Visitor Journey Paths"
+                  columns={[
+                    { key: "session", label: "Session" },
+                    { key: "firstTouch", label: "First touch" },
+                    { key: "productPages", label: "Product pages" },
+                    { key: "totalTime", label: "Total time" },
+                    { key: "lastSeen", label: "Last seen" },
+                  ]}
+                  rows={visitorJourneyRows}
+                  emptyMessage="No journey paths yet."
+                />
+
                 <DataTable
                   title="Recent Visitors"
                   columns={[
@@ -575,18 +668,6 @@ const SellerAnalytics = () => {
                   })) || []}
                 />
               </>
-            ) : (
-              <Card>
-                <CardContent className="py-16 text-center">
-                  <Eye className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Visitor Data Not Available</h3>
-                  <p className="text-muted-foreground max-w-md mx-auto">
-                    Detailed visitor data is currently disabled by the platform administrator. 
-                    Contact support for more information.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
           </TabsContent>
         </Tabs>
       </div>

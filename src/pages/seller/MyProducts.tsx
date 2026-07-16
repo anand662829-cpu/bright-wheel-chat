@@ -69,7 +69,17 @@ const MyProducts = () => {
         .select("*, categories(name)")
         .eq("seller_id", sellerProfile.id)
         .order("created_at", { ascending: false });
-      return data || [];
+      const rows = data || [];
+      if (rows.length === 0) return rows;
+      const { data: viewRows } = await supabase
+        .from("product_views")
+        .select("product_id")
+        .in("product_id", rows.map((p: any) => p.id));
+      const counts = (viewRows || []).reduce((acc: Record<string, number>, row: any) => {
+        acc[row.product_id] = (acc[row.product_id] || 0) + 1;
+        return acc;
+      }, {});
+      return rows.map((p: any) => ({ ...p, view_count: Math.max(p.view_count || 0, counts[p.id] || 0) }));
     },
     enabled: !!sellerProfile,
   });
