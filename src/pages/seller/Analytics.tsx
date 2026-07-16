@@ -25,6 +25,7 @@ import {
   Clock,
   PackageCheck,
   Timer,
+  Building2,
 } from "lucide-react";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,12 +32,29 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { getDeviceId, hasDeviceConsent } from "@/hooks/useDeviceId";
+
+const getEphemeralSessionId = () => {
+  if (typeof window === "undefined") return `session_${Date.now()}`;
+  try {
+    const existing = sessionStorage.getItem("bt_ephemeral_session_id");
+    if (existing) return existing;
+    const next = `session_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    sessionStorage.setItem("bt_ephemeral_session_id", next);
+    return next;
+  } catch {
+    return `session_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+  }
+};
 
 export default function SellerProfile() {
   const { slug } = useParams<{ slug: string }>();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("products");
+  const pageViewRecordId = useRef<string | null>(null);
+  const viewStartTime = useRef(Date.now());
+  const hasTrackedProfileView = useRef(false);
 
   // Fetch seller profile - try both slug and id
   const { data: seller, isLoading: sellerLoading } = useQuery({
@@ -122,6 +139,49 @@ export default function SellerProfile() {
   });
 
   const isBuyer = currentUser?.profile?.role === "buyer";
+
+  useEffect(() => {
+    const trackProfileView = async () => {
+      if (!seller?.id || hasTrackedProfileView.current) return;
+      hasTrackedProfileView.current = true;
+      const sessionId = hasDeviceConsent()
+        ? (localStorage.getItem("session_id") || getEphemeralSessionId())
+        : getEphemeralSessionId();
+      if (hasDeviceConsent() && !localStorage.getItem("session_id")) localStorage.setItem("session_id", sessionId);
+      const { data } = await supabase.rpc("record_visitor_page_view" as any, {
+        p_page_type: "seller_profile",
+        p_page_path: window.location.pathname,
+        p_product_id: null,
+        p_seller_id: seller.id,
+        p_category_id: null,
+        p_user_id: currentUser?.id || null,
+        p_device_id: hasDeviceConsent() ? getDeviceId() || null : null,
+        p_session_id: sessionId,
+        p_referrer: document.referrer || null,
+        p_user_agent: navigator.userAgent || null,
+        p_metadata: { seller_name: seller.business_name },
+      });
+      if (data) pageViewRecordId.current = String(data);
+    };
+    trackProfileView();
+  }, [seller?.id, currentUser?.id]);
+
+  useEffect(() => {
+    const updateDuration = () => {
+      if (!pageViewRecordId.current) return;
+      const duration = Math.floor((Date.now() - viewStartTime.current) / 1000);
+      supabase.rpc("update_visitor_page_view_duration" as any, {
+        p_view_id: pageViewRecordId.current,
+        p_duration: duration,
+      });
+    };
+    const onVisibility = () => { if (document.visibilityState === "hidden") updateDuration(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      updateDuration();
+    };
+  }, [seller?.id]);
 
   // Check if saved
   const { data: isSaved } = useQuery({
