@@ -42,10 +42,59 @@ import {
   Users,
   Factory,
   Mail,
+  TrendingUp,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAutoLeadCapture } from "@/hooks/useAutoLeadCapture";
 import { DEVICE_CONSENT_EVENT, getDeviceId, hasDeviceConsent } from "@/hooks/useDeviceId";
+
+const getEphemeralSessionId = () => {
+  if (typeof window === "undefined") return `session_${Date.now()}`;
+  const key = "bt_ephemeral_session_id";
+  try {
+    const existing = sessionStorage.getItem(key);
+    if (existing) return existing;
+    const next = `session_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    sessionStorage.setItem(key, next);
+    return next;
+  } catch {
+    return `session_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+  }
+};
+
+const playSuccessTone = () => {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+    gain.connect(ctx.destination);
+    [523.25, 659.25, 783.99].forEach((freq, index) => {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      osc.start(ctx.currentTime + index * 0.08);
+      osc.stop(ctx.currentTime + 0.36 + index * 0.04);
+    });
+    window.setTimeout(() => ctx.close().catch(() => {}), 700);
+  } catch {}
+};
+
+const getProductNudge = (product: any) => {
+  const seed = String(product?.id || product?.slug || product?.name || "").split("").reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  const createdAt = product?.created_at ? new Date(product.created_at).getTime() : 0;
+  const daysOld = createdAt ? Math.floor((Date.now() - createdAt) / 86400000) : 999;
+  if (product?.is_featured) return { label: "Priority supplier", detail: "Fast quote window", icon: Star, tone: "accent" };
+  if ((product?.enquiry_count || 0) >= 5) return { label: "High enquiry item", detail: `${product.enquiry_count} buyers asked recently`, icon: Zap, tone: "warning" };
+  if (daysOld <= 14 && seed % 2 === 0) return { label: "New stock alert", detail: "Recently listed", icon: Clock, tone: "info" };
+  if ((product?.view_count || 0) >= 20 && seed % 3 === 0) return { label: "Trending in category", detail: `${product.view_count} product views`, icon: TrendingUp, tone: "primary" };
+  if (seed % 5 === 0) return { label: "Bulk-ready supplier", detail: "MOQ available", icon: Truck, tone: "success" };
+  return null;
+};
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -58,6 +107,7 @@ export default function ProductDetail() {
   const viewStartTime = useRef<number>(Date.now());
   const hasTrackedView = useRef(false);
   const viewRecordId = useRef<string | null>(null);
+  const pageViewRecordId = useRef<string | null>(null);
   const touchStartY = useRef<number | null>(null);
   const [enquiryForm, setEnquiryForm] = useState({
     name: "",
@@ -240,54 +290,50 @@ export default function ProductDetail() {
   useAutoLeadCapture(product?.id, product?.category_id);
 
 
-  // Track product view with user data
+  // Track product and page views for all visitors; device_id is only attached after consent.
   useEffect(() => {
     const trackView = async () => {
-      if (product?.id && !hasTrackedView.current) {
-        if (!currentUser?.id && !hasDeviceConsent()) return;
-        hasTrackedView.current = true;
-        
-        const storedSessionId = hasDeviceConsent() ? localStorage.getItem("session_id") : null;
-        const sessionId = storedSessionId || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        if (hasDeviceConsent() && !storedSessionId) {
-          localStorage.setItem("session_id", sessionId);
-        }
+      if (!product?.id || hasTrackedView.current) return;
+      hasTrackedView.current = true;
 
-        // Store pending view in localStorage if user is not logged in
-        if (!currentUser?.id) {
-          localStorage.setItem("pending_product_view", JSON.stringify({
-            product_id: product.id,
-            session_id: sessionId,
-            start_time: Date.now(),
-          }));
-        }
+      const sessionId = hasDeviceConsent()
+        ? (localStorage.getItem("session_id") || getEphemeralSessionId())
+        : getEphemeralSessionId();
+      if (hasDeviceConsent() && !localStorage.getItem("session_id")) localStorage.setItem("session_id", sessionId);
 
-        // Insert product view record. Anonymous inserts intentionally do not read the row back.
-        const viewPayload = {
+      if (!currentUser?.id && hasDeviceConsent()) {
+        localStorage.setItem("pending_product_view", JSON.stringify({
           product_id: product.id,
-          user_id: currentUser?.id || null,
           session_id: sessionId,
-          view_duration: 0,
-        };
-        if (currentUser?.id) {
-          const { data: viewData } = await supabase
-            .from("product_views")
-            .insert(viewPayload)
-            .select("id")
-            .single();
-          if (viewData) viewRecordId.current = viewData.id;
-        } else {
-          await supabase.from("product_views").insert(viewPayload);
-        }
-
-        // Update view count on products table
-        await supabase
-          .from("products")
-          .update({ view_count: (product.view_count || 0) + 1 })
-          .eq("id", product.id);
+          start_time: Date.now(),
+        }));
       }
+
+      const { data: viewId, error: viewError } = await supabase.rpc("record_product_view" as any, {
+        p_product_id: product.id,
+        p_user_id: currentUser?.id || null,
+        p_session_id: sessionId,
+        p_referrer: document.referrer || null,
+        p_user_agent: navigator.userAgent || null,
+      });
+      if (!viewError && viewId) viewRecordId.current = String(viewId);
+
+      const { data: pageViewId } = await supabase.rpc("record_visitor_page_view" as any, {
+        p_page_type: "product",
+        p_page_path: window.location.pathname,
+        p_product_id: product.id,
+        p_seller_id: product.seller_id || seller?.id || null,
+        p_category_id: product.category_id || null,
+        p_user_id: currentUser?.id || null,
+        p_device_id: hasDeviceConsent() ? getDeviceId() || null : null,
+        p_session_id: sessionId,
+        p_referrer: document.referrer || null,
+        p_user_agent: navigator.userAgent || null,
+        p_metadata: { product_name: product.name, seller_name: seller?.business_name || null },
+      });
+      if (pageViewId) pageViewRecordId.current = String(pageViewId);
     };
-    
+
     trackView();
   }, [product?.id, currentUser?.id, deviceConsentTick]);
 
@@ -323,12 +369,18 @@ export default function ProductDetail() {
   // Track view duration on unmount or page change
   useEffect(() => {
     const updateViewDuration = async () => {
+      const duration = Math.floor((Date.now() - viewStartTime.current) / 1000);
       if (product?.id && viewRecordId.current) {
-        const duration = Math.floor((Date.now() - viewStartTime.current) / 1000);
-        await supabase
-          .from("product_views")
-          .update({ view_duration: duration })
-          .eq("id", viewRecordId.current);
+        await supabase.rpc("update_product_view_duration" as any, {
+          p_view_id: viewRecordId.current,
+          p_duration: duration,
+        });
+      }
+      if (pageViewRecordId.current) {
+        await supabase.rpc("update_visitor_page_view_duration" as any, {
+          p_view_id: pageViewRecordId.current,
+          p_duration: duration,
+        });
       }
     };
 
@@ -408,7 +460,8 @@ export default function ProductDetail() {
     },
     onSuccess: (data) => {
       setEnquiryReceipt({ id: data.id, status: data.status || "new", createdAt: data.created_at });
-      toast({ title: "Enquiry received", description: `Lead ${data.id.slice(0, 8)} is now in seller and admin inboxes.` });
+      playSuccessTone();
+      toast({ title: "Enquiry received", description: "The seller will contact you shortly." });
       if (product?.seller_profiles?.id) {
         unlockSeller(product.seller_profiles.id, {
           name: enquiryForm.name.trim(),
@@ -475,8 +528,9 @@ export default function ProductDetail() {
 
   const seller = product.seller_profiles;
   const isSellerUnlocked = seller?.id ? !!unlockedSellers[seller.id] : false;
-  const productUrl = `https://bharattrade.lovable.app/product/${product.slug || product.id}`;
+  const productUrl = `https://carwash-chatter.lovable.app/product/${product.slug || product.id}`;
   const sellerProfileUrl = seller ? `/seller-profile/${seller.slug || seller.id}` : "/search";
+  const productNudge = getProductNudge(product);
 
   // SEO helpers — auto-deepened like leading B2B marketplaces
   const priceLabel = product.price_min
@@ -485,8 +539,8 @@ export default function ProductDetail() {
   const seoTitle = `${product.name}${priceLabel ? ` at ${priceLabel}` : ""}${seller?.city ? ` in ${seller.city}` : ""} | BharatTrade`.slice(0, 60);
   const specSnippet = Object.entries(specifications).slice(0, 3).map(([k, v]) => `${k}: ${v}`).join(", ");
   const seoDescription = (
-    `Buy ${product.name}${product.categories?.name ? ` (${product.categories.name})` : ""} from ${seller?.business_name || "verified suppliers"}${seller?.city ? `, ${seller.city}` : ""}${priceLabel ? ` at ${priceLabel}` : ""}. ${specSnippet ? specSnippet + ". " : ""}MOQ ${product.min_order_quantity || 1} ${product.moq_unit || "unit"}. Get best price & specifications.`.slice(0, 158)
-  );
+    `Buy ${product.name}${product.categories?.name ? ` (${product.categories.name})` : ""} from ${seller?.business_name || "verified suppliers"}${seller?.city ? `, ${seller.city}` : ""}${priceLabel ? ` at ${priceLabel}` : ""}. ${specSnippet ? specSnippet + ". " : ""}MOQ ${product.min_order_quantity || 1} ${product.moq_unit || "unit"}. Enquire now for price, specs and delivery.`
+  ).slice(0, 158);
   const seoKeywords = [
     product.name,
     product.categories?.name,
@@ -541,17 +595,47 @@ export default function ProductDetail() {
     })
   };
 
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": `Where can I buy ${product.name}?`,
+        "acceptedAnswer": { "@type": "Answer", "text": `${product.name} is listed by ${seller?.business_name || "a verified supplier"}${seller?.city ? ` in ${seller.city}` : ""}. Use Enquire Now to request current price, MOQ and delivery terms.` }
+      },
+      {
+        "@type": "Question",
+        "name": `What is the minimum order quantity for ${product.name}?`,
+        "acceptedAnswer": { "@type": "Answer", "text": `Minimum order quantity is ${product.min_order_quantity || 1} ${product.moq_unit || product.price_unit || "unit"}.` }
+      }
+    ]
+  };
+
+  const webPageJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": seoTitle,
+    "url": productUrl,
+    "description": seoDescription,
+    "isPartOf": { "@type": "WebSite", "name": "BharatTrade", "url": "https://carwash-chatter.lovable.app/" },
+    "about": { "@type": "Product", "name": product.name },
+    "primaryImageOfPage": images[0] ? { "@type": "ImageObject", "url": images[0] } : undefined
+  };
+
   return (
-    <MarketplaceLayout>
+    <MarketplaceLayout hideMobileCta>
       <Helmet>
         <title>{seoTitle}</title>
         <meta name="description" content={seoDescription} />
         <meta name="keywords" content={seoKeywords} />
-        <meta name="robots" content="index,follow,max-image-preview:large" />
+        <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
+        <meta name="author" content={seller?.business_name || "BharatTrade"} />
         <link rel="canonical" href={productUrl} />
         <meta property="og:title" content={seoTitle} />
         <meta property="og:description" content={seoDescription} />
         <meta property="og:type" content="product" />
+        <meta property="og:site_name" content="BharatTrade" />
         <meta property="og:url" content={productUrl} />
         {images[0] && <meta property="og:image" content={images[0]} />}
         {images[0] && <meta name="twitter:image" content={images[0]} />}
@@ -562,6 +646,8 @@ export default function ProductDetail() {
         <meta name="twitter:description" content={seoDescription} />
         <script type="application/ld+json">{JSON.stringify(productJsonLd)}</script>
         <script type="application/ld+json">{JSON.stringify(breadcrumbJsonLd)}</script>
+        <script type="application/ld+json">{JSON.stringify(faqJsonLd)}</script>
+        <script type="application/ld+json">{JSON.stringify(webPageJsonLd)}</script>
       </Helmet>
       <div className="container mx-auto px-4 py-6">
 
@@ -669,6 +755,21 @@ export default function ProductDetail() {
                 )}
               </div>
               
+              {productNudge && (() => {
+                const NudgeIcon = productNudge.icon;
+                return (
+                  <div className="mb-3 inline-flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm shadow-sm">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-accent">
+                      <NudgeIcon className="h-4 w-4" />
+                    </span>
+                    <span>
+                      <span className="block font-semibold text-foreground">{productNudge.label}</span>
+                      <span className="block text-xs text-muted-foreground">{productNudge.detail}</span>
+                    </span>
+                  </div>
+                );
+              })()}
+
               <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-4">{product.name}</h1>
               
               {/* Price */}
@@ -764,23 +865,30 @@ export default function ProductDetail() {
                 <DialogTrigger asChild>
                   <Button size="lg" className="flex-1 gradient-accent hover:opacity-90 text-lg h-14">
                     <MessageSquare className="h-5 w-5 mr-2" />
-                    Get Best Price
+                    Enquire Now
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-md rounded-2xl sm:rounded-2xl">
                   <DialogHeader>
-                    <DialogTitle>Send Enquiry for {product.name}</DialogTitle>
+                    <DialogTitle>{enquiryReceipt ? "Enquiry Sent" : `Send Enquiry for ${product.name}`}</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4 mt-4">
-                    {enquiryReceipt && (
-                      <Alert className="border-trust/40 bg-trust/10">
-                        <CheckCircle2 className="h-4 w-4 text-trust" />
-                        <AlertTitle>Enquiry received</AlertTitle>
-                        <AlertDescription>
-                          Status: <span className="font-medium capitalize">{enquiryReceipt.status}</span> · Lead ID: {enquiryReceipt.id.slice(0, 8)}. This lead is visible in seller and admin inboxes.
-                        </AlertDescription>
-                      </Alert>
-                    )}
+                    {enquiryReceipt ? (
+                      <div className="py-6 text-center space-y-4">
+                        <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-trust/10 text-trust">
+                          <svg viewBox="0 0 96 96" className="h-20 w-20" fill="none" aria-hidden="true">
+                            <circle cx="48" cy="48" r="40" stroke="currentColor" strokeWidth="6" opacity="0.22" />
+                            <path d="M30 49.5 42.5 62 68 34" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </div>
+                        <div>
+                          <h3 className="text-xl font-bold text-foreground">Enquiry sent successfully</h3>
+                          <p className="mt-1 text-sm text-muted-foreground">The seller will contact you shortly.</p>
+                        </div>
+                        <Button type="button" className="w-full" onClick={() => setEnquiryOpen(false)}>Done</Button>
+                      </div>
+                    ) : (
+                    <>
 
                     <div className="p-3 bg-muted rounded-lg flex items-center gap-3">
                       {images.length > 0 ? (
@@ -816,12 +924,9 @@ export default function ProductDetail() {
                       disabled={submitEnquiry.isPending || !enquiryForm.name || !enquiryForm.phone || !enquiryForm.city}
                       className="w-full gradient-accent"
                     >
-                      {submitEnquiry.isPending ? "Sending..." : "Get Best Price"}
+                      {submitEnquiry.isPending ? "Sending..." : "Enquire Now"}
                     </Button>
-                    {enquiryReceipt && (
-                      <Button type="button" variant="outline" className="w-full" onClick={() => setEnquiryOpen(false)}>
-                        Done
-                      </Button>
+                    </>
                     )}
                   </div>
                 </DialogContent>
@@ -958,9 +1063,9 @@ export default function ProductDetail() {
               {tab.items.length > 0 ? (
                 <div className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory">
                   {tab.items.map((relProduct: any) => (
-                    <Link key={relProduct.id} to={`/product/${relProduct.slug || relProduct.id}`} className="snap-start min-w-[170px] sm:min-w-[220px] md:min-w-[240px]">
+                    <Link key={relProduct.id} to={`/product/${relProduct.slug || relProduct.id}`} className="snap-start min-w-[140px] sm:min-w-[170px] md:min-w-[190px]">
                       <Card className="h-full group overflow-hidden hover:shadow-lg transition-shadow">
-                        <div className="aspect-square relative overflow-hidden bg-muted">
+                        <div className="aspect-[4/3] relative overflow-hidden bg-muted">
                           {relProduct.images && (relProduct.images as string[]).length > 0 ? (
                             <img
                               src={(relProduct.images as string[])[0]}
