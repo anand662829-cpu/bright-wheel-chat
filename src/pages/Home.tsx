@@ -227,7 +227,7 @@ export default function Home() {
             {[
               { label: "Verified Sellers", value: stats.sellers || "500+", icon: Building2, color: "text-primary" },
               { label: "Products Listed", value: stats.products || "10,000+", icon: Package, color: "text-accent" },
-              { label: "Requirements Posted", value: stats.buyers || "5,000+", icon: Users, color: "text-trust" },
+              { label: "Requirements Posted", value: stats.buyers, icon: Users, color: "text-trust" },
               { label: "Categories", value: stats.categories || "100+", icon: Factory, color: "text-info" },
             ].map((stat, i) => (
               <div key={i} className="text-center animate-count-up" style={{ animationDelay: `${i * 0.1}s` }}>
