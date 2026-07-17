@@ -30,7 +30,7 @@ import DealPipeline from "./pages/seller/DealPipeline";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/Dashboard";
-import ManageUsers from "./pages/admin/ManageUsers";
+import SellerDetail from "./pages/admin/SellerDetail";
 import ManageSellers from "./pages/admin/ManageSellers";
 import ManageCategories from "./pages/admin/ManageCategories";
 import ManagePlans from "./pages/admin/ManagePlans";
@@ -95,8 +95,8 @@ const App = () => (
 
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/users" element={<ManageUsers />} />
           <Route path="/admin/sellers" element={<ManageSellers />} />
+          <Route path="/admin/sellers/:id" element={<SellerDetail />} />
           <Route path="/admin/categories" element={<ManageCategories />} />
           <Route path="/admin/plans" element={<ManagePlans />} />
           <Route path="/admin/leads" element={<ManageLeads />} />
