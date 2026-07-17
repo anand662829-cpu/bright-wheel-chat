@@ -71,7 +71,7 @@ const App = () => (
           <Route path="/product/:slug" element={<ProductDetail />} />
           <Route path="/seller-profile/:slug" element={<SellerProfile />} />
           <Route path="/categories" element={<Categories />} />
-          <Route path="/category/:slug" element={<Search />} />
+          <Route path="/category/:slug" element={<CategoryPage />} />
           <Route path="/post-requirement" element={<PostRequirement />} />
           <Route path="/requirements" element={<PostRequirement />} />
           <Route path="/about" element={<About />} />
