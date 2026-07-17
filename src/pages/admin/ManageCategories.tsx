@@ -175,6 +175,15 @@ const ManageCategories = () => {
                     ))}
                   </SelectContent>
                 </Select>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-medium"><ImageIcon className="h-4 w-4" /> Category Image</div>
+                  <ImageUpload
+                    images={formData.image_url ? [formData.image_url] : []}
+                    onImagesChange={(imgs) => setFormData({ ...formData, image_url: imgs[0] || "" })}
+                    maxImages={1}
+                    folder="categories"
+                  />
+                </div>
                 <Button
                   className="w-full"
                   onClick={() => {
