@@ -1,26 +1,35 @@
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardLayout } from "@/components/layouts/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Sparkles, LogOut, Phone, Mail, MapPin } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sparkles, LogOut, Phone, Mail, MapPin, Eye, Smartphone, Search, TrendingUp } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 /**
  * Auto-Captured Leads: unified inbox for auto-pattern-match leads
- * and exit-intent captures.
+ * and exit-intent captures, plus device intelligence.
  */
 export default function AutoLeads() {
+  const [search, setSearch] = useState("");
+  const [sourceFilter, setSourceFilter] = useState<"all" | "auto_capture" | "exit_intent">("all");
+  const [selectedLead, setSelectedLead] = useState<any>(null);
+
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ["admin-auto-leads"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("leads")
-        .select("*, categories(name), seller_profiles(business_name)")
+        .select("*, categories(name), seller_profiles(business_name, slug)")
         .in("source", ["auto_capture", "exit_intent"])
         .order("created_at", { ascending: false })
-        .limit(200);
+        .limit(300);
       if (error) throw error;
       return data || [];
     },
@@ -33,13 +42,34 @@ export default function AutoLeads() {
         .from("visitor_devices")
         .select("*")
         .order("last_seen_at", { ascending: false })
-        .limit(100);
+        .limit(200);
       return data || [];
     },
   });
 
+  const filtered = useMemo(() => {
+    return leads.filter((l: any) => {
+      if (sourceFilter !== "all" && l.source !== sourceFilter) return false;
+      if (search) {
+        const q = search.toLowerCase();
+        return [l.guest_name, l.guest_phone, l.guest_email, l.categories?.name, l.metadata?.captured_path]
+          .filter(Boolean).some((v: any) => String(v).toLowerCase().includes(q));
+      }
+      return true;
+    });
+  }, [leads, sourceFilter, search]);
+
   const autoCount = leads.filter((l: any) => l.source === "auto_capture").length;
   const exitCount = leads.filter((l: any) => l.source === "exit_intent").length;
+  const convRate = devices.length ? ((leads.length / devices.length) * 100).toFixed(1) : "0";
+
+  // Top categories by auto lead volume
+  const catCounts: Record<string, number> = {};
+  leads.forEach((l: any) => {
+    const name = l.categories?.name || "Unknown";
+    catCounts[name] = (catCounts[name] || 0) + 1;
+  });
+  const topCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
   return (
     <DashboardLayout role="admin">
@@ -54,83 +84,147 @@ export default function AutoLeads() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Pattern-Match Leads</CardTitle></CardHeader>
-            <CardContent><div className="text-3xl font-bold">{autoCount}</div></CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground flex items-center gap-2"><LogOut className="h-4 w-4" />Exit-Intent Leads</CardTitle></CardHeader>
-            <CardContent><div className="text-3xl font-bold">{exitCount}</div></CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Known Devices</CardTitle></CardHeader>
-            <CardContent><div className="text-3xl font-bold">{devices.length}</div></CardContent>
-          </Card>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Card><CardHeader className="pb-2"><CardTitle className="text-xs text-muted-foreground">Pattern-Match</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{autoCount}</div></CardContent></Card>
+          <Card><CardHeader className="pb-2"><CardTitle className="text-xs text-muted-foreground flex items-center gap-1"><LogOut className="h-3 w-3" />Exit-Intent</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{exitCount}</div></CardContent></Card>
+          <Card><CardHeader className="pb-2"><CardTitle className="text-xs text-muted-foreground flex items-center gap-1"><Smartphone className="h-3 w-3" />Known Devices</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{devices.length}</div></CardContent></Card>
+          <Card><CardHeader className="pb-2"><CardTitle className="text-xs text-muted-foreground flex items-center gap-1"><TrendingUp className="h-3 w-3" />Device→Lead</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{convRate}%</div></CardContent></Card>
         </div>
 
-        <Card>
-          <CardHeader><CardTitle>Recent Auto Leads</CardTitle></CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <p className="text-sm text-muted-foreground">Loading…</p>
-            ) : leads.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No auto-captured leads yet.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>When</TableHead>
-                      <TableHead>Source</TableHead>
-                      <TableHead>Visitor</TableHead>
-                      <TableHead>Category / Products</TableHead>
-                      <TableHead>Seller</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {leads.map((l: any) => {
-                      const meta = l.metadata || {};
-                      const visited = meta.visited_products || [];
-                      return (
-                        <TableRow key={l.id}>
-                          <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                            {formatDistanceToNow(new Date(l.created_at), { addSuffix: true })}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={l.source === "exit_intent" ? "secondary" : "default"}>
-                              {l.source === "exit_intent" ? "Exit-Intent" : "Pattern"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-sm font-medium">{l.guest_name || "—"}</div>
-                            <div className="text-xs text-muted-foreground flex flex-col gap-0.5">
-                              {l.guest_phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{l.guest_phone}</span>}
-                              {l.guest_email && <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{l.guest_email}</span>}
-                              {meta.visitor_city && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{meta.visitor_city}</span>}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-sm">{l.categories?.name || "—"}</div>
-                            {visited.length > 0 && (
-                              <div className="text-xs text-muted-foreground">{visited.length} products viewed</div>
-                            )}
-                            {meta.captured_path && (
-                              <div className="text-xs text-muted-foreground truncate max-w-[220px]">on {meta.captured_path}</div>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm">{l.seller_profiles?.business_name || "—"}</TableCell>
-                          <TableCell><Badge variant="outline" className="capitalize">{l.status}</Badge></TableCell>
+        {topCats.length > 0 && (
+          <Card>
+            <CardHeader><CardTitle className="text-sm">Top categories driving auto leads</CardTitle></CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              {topCats.map(([name, n]) => (
+                <Badge key={name} variant="secondary">{name} · {n}</Badge>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+
+        <Tabs defaultValue="leads">
+          <TabsList>
+            <TabsTrigger value="leads">Auto Leads ({leads.length})</TabsTrigger>
+            <TabsTrigger value="devices">Devices ({devices.length})</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="leads">
+            <Card>
+              <CardHeader>
+                <div className="flex flex-col md:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input placeholder="Search name, phone, email, category…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+                  </div>
+                  <div className="flex gap-2">
+                    {(["all", "auto_capture", "exit_intent"] as const).map((s) => (
+                      <Button key={s} size="sm" variant={sourceFilter === s ? "default" : "outline"} onClick={() => setSourceFilter(s)}>
+                        {s === "all" ? "All" : s === "auto_capture" ? "Pattern" : "Exit-Intent"}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p>
+                  : filtered.length === 0 ? <p className="text-sm text-muted-foreground">No matching leads.</p>
+                  : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader><TableRow>
+                        <TableHead>When</TableHead><TableHead>Source</TableHead><TableHead>Visitor</TableHead>
+                        <TableHead>Category / Activity</TableHead><TableHead>Seller</TableHead><TableHead></TableHead>
+                      </TableRow></TableHeader>
+                      <TableBody>
+                        {filtered.map((l: any) => {
+                          const meta = l.metadata || {};
+                          const visited = meta.visited_products || [];
+                          return (
+                            <TableRow key={l.id}>
+                              <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDistanceToNow(new Date(l.created_at), { addSuffix: true })}</TableCell>
+                              <TableCell><Badge variant={l.source === "exit_intent" ? "secondary" : "default"}>{l.source === "exit_intent" ? "Exit-Intent" : "Pattern"}</Badge></TableCell>
+                              <TableCell>
+                                <div className="text-sm font-medium">{l.guest_name || "—"}</div>
+                                <div className="text-xs text-muted-foreground flex flex-col gap-0.5">
+                                  {l.guest_phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{l.guest_phone}</span>}
+                                  {l.guest_email && <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{l.guest_email}</span>}
+                                  {meta.visitor_city && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{meta.visitor_city}</span>}
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <div className="text-sm">{l.categories?.name || "—"}</div>
+                                {visited.length > 0 && <div className="text-xs text-muted-foreground">{visited.length} products viewed</div>}
+                                {meta.captured_path && <div className="text-xs text-muted-foreground truncate max-w-[240px]">on {meta.captured_path}</div>}
+                              </TableCell>
+                              <TableCell className="text-sm">{l.seller_profiles?.business_name || "—"}</TableCell>
+                              <TableCell><Button size="sm" variant="ghost" onClick={() => setSelectedLead(l)}><Eye className="h-4 w-4" /></Button></TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="devices">
+            <Card>
+              <CardHeader><CardTitle>Known Devices</CardTitle></CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader><TableRow>
+                      <TableHead>Device ID</TableHead><TableHead>Contact</TableHead><TableHead>First seen</TableHead><TableHead>Last seen</TableHead><TableHead>Enquiries</TableHead>
+                    </TableRow></TableHeader>
+                    <TableBody>
+                      {devices.map((d: any) => (
+                        <TableRow key={d.id}>
+                          <TableCell className="font-mono text-xs">{String(d.device_id || "").slice(0, 14)}…</TableCell>
+                          <TableCell><div className="text-sm">{d.name || "—"}</div><div className="text-xs text-muted-foreground">{d.phone || d.email || "—"}</div></TableCell>
+                          <TableCell className="text-xs text-muted-foreground">{d.first_seen_at ? formatDistanceToNow(new Date(d.first_seen_at), { addSuffix: true }) : "—"}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground">{d.last_seen_at ? formatDistanceToNow(new Date(d.last_seen_at), { addSuffix: true }) : "—"}</TableCell>
+                          <TableCell>{d.enquiry_count || 0}</TableCell>
                         </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+
+        <Dialog open={!!selectedLead} onOpenChange={(o) => !o && setSelectedLead(null)}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader><DialogTitle>Auto Lead Detail</DialogTitle></DialogHeader>
+            {selectedLead && (
+              <div className="space-y-3 text-sm">
+                <div className="grid grid-cols-2 gap-2">
+                  <div><strong>Name:</strong> {selectedLead.guest_name || "—"}</div>
+                  <div><strong>Phone:</strong> {selectedLead.guest_phone || "—"}</div>
+                  <div><strong>Email:</strong> {selectedLead.guest_email || "—"}</div>
+                  <div><strong>Source:</strong> {selectedLead.source}</div>
+                  <div><strong>Category:</strong> {selectedLead.categories?.name || "—"}</div>
+                  <div><strong>Status:</strong> {selectedLead.status}</div>
+                </div>
+                {selectedLead.message && <div><strong>Message:</strong><p className="text-muted-foreground">{selectedLead.message}</p></div>}
+                {selectedLead.metadata?.visited_products?.length > 0 && (
+                  <div>
+                    <strong>Visited products:</strong>
+                    <ul className="mt-1 text-muted-foreground list-disc pl-5">
+                      {selectedLead.metadata.visited_products.slice(0, 20).map((p: any, i: number) => (
+                        <li key={i}>{p.name || p.slug || p.product_id} {p.duration_seconds ? `· ${p.duration_seconds}s` : ""}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {selectedLead.device_id && <div className="font-mono text-xs text-muted-foreground">device: {selectedLead.device_id}</div>}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );
