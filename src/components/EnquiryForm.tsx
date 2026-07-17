@@ -56,7 +56,7 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", city: "" });
-  const [receipt, setReceipt] = useState<{ id: string; status: string; createdAt: string } | null>(null);
+  const [receipt, setReceipt] = useState<{ name: string; phone: string; city: string } | null>(null);
 
   const submitEnquiry = useMutation({
     mutationFn: async () => {
