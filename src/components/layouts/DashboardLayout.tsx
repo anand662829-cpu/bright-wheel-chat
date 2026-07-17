@@ -43,7 +43,6 @@ const sellerLinks: SidebarLink[] = [
 const adminLinks: SidebarLink[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Manage Sellers", href: "/admin/sellers", icon: Briefcase },
-  { label: "Manage Sellers", href: "/admin/sellers", icon: Briefcase },
   { label: "Categories", href: "/admin/categories", icon: Tag },
   { label: "Subscription Plans", href: "/admin/plans", icon: CreditCard },
   { label: "All Leads", href: "/admin/leads", icon: MessageSquare },
