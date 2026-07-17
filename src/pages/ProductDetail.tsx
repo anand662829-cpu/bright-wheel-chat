@@ -102,7 +102,7 @@ export default function ProductDetail() {
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [bottomBarExpanded, setBottomBarExpanded] = useState(false);
   const [unlockedSellers, setUnlockedSellers] = useState<Record<string, { name: string; phone: string; city: string; until: number }>>({});
-  const [enquiryReceipt, setEnquiryReceipt] = useState<{ id: string; status: string; createdAt: string } | null>(null);
+  const [enquiryReceipt, setEnquiryReceipt] = useState<{ name: string; phone: string; city: string } | null>(null);
   const viewStartTime = useRef<number>(Date.now());
   const hasTrackedView = useRef(false);
   const viewRecordId = useRef<string | null>(null);
