@@ -382,11 +382,9 @@ export default function Home() {
                           <Package className="h-16 w-16 text-muted-foreground/30" />
                         </div>
                       )}
-                      {product.is_featured && (
-                        <Badge className="absolute top-2 left-2 bg-accent text-accent-foreground">
-                          <Star className="h-3 w-3 mr-1" /> Featured
-                        </Badge>
-                      )}
+                      <div className="absolute top-2 left-2">
+                        <UrgencyBadgeStack product={product} count={1} size="xs" />
+                      </div>
                     </div>
                   </Link>
                   <CardContent className="p-4">
