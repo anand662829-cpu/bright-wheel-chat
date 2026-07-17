@@ -260,9 +260,9 @@ export default function Home() {
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
               {recentProducts.map((product) => (
-                <Card key={product.id} className="card-hover overflow-hidden border-2 hover:border-primary/20">
+                <Card key={product.id} className="card-hover overflow-hidden border-2 hover:border-primary/20 relative">
                   <Link to={`/product/${product.slug || product.id}`}>
-                    <div className="aspect-[4/3] bg-muted flex items-center justify-center overflow-hidden">
+                    <div className="aspect-[4/3] bg-muted flex items-center justify-center overflow-hidden relative">
                       {product.images && (product.images as string[])[0] ? (
                         <img
                           src={(product.images as string[])[0]}
@@ -273,6 +273,9 @@ export default function Home() {
                       ) : (
                         <Package className="h-12 w-12 text-muted-foreground" />
                       )}
+                      <div className="absolute top-2 left-2">
+                        <UrgencyBadgeStack product={product} count={1} size="xs" />
+                      </div>
                     </div>
                   </Link>
                   <CardContent className="p-4 space-y-2">
