@@ -46,7 +46,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAutoLeadCapture } from "@/hooks/useAutoLeadCapture";
-import { DEVICE_CONSENT_EVENT, getDeviceId, hasDeviceConsent } from "@/hooks/useDeviceId";
+import { DEVICE_CONSENT_EVENT, getDeviceId, ensureDeviceId, hasDeviceConsent } from "@/hooks/useDeviceId";
 
 const getEphemeralSessionId = () => {
   if (typeof window === "undefined") return `session_${Date.now()}`;
@@ -409,10 +409,10 @@ export default function ProductDetail() {
       if (enquiryForm.phone.replace(/\D/g, "").length < 7) throw new Error("Please enter a valid mobile number");
       if (enquiryForm.city.trim().length < 2) throw new Error("Please enter your city");
 
-      const deviceId = getDeviceId();
-      const storedSessionId = hasDeviceConsent() ? localStorage.getItem("session_id") : null;
+      const deviceId = ensureDeviceId();
+      const storedSessionId = localStorage.getItem("session_id");
       const sessionId = storedSessionId || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      if (hasDeviceConsent() && !storedSessionId) localStorage.setItem("session_id", sessionId);
+      if (!storedSessionId) localStorage.setItem("session_id", sessionId);
 
       const { error } = await supabase.from("leads").insert({
         buyer_id: currentUser?.id || null,
@@ -438,14 +438,16 @@ export default function ProductDetail() {
       if (error) throw error;
 
       if (deviceId) {
-        supabase.from("visitor_devices").upsert({
+        const { error: vdErr } = await supabase.from("visitor_devices").upsert({
           device_id: deviceId,
           name: enquiryForm.name.trim(),
           phone: enquiryForm.phone.trim(),
           city: enquiryForm.city.trim(),
           last_seen_at: new Date().toISOString(),
-        }, { onConflict: "device_id" }).then(() => {}, () => {});
+        }, { onConflict: "device_id" });
+        if (vdErr) console.warn("visitor_devices upsert failed", vdErr);
       }
+
 
       await supabase
         .from("products")

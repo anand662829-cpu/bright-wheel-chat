@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { getDeviceId } from "@/hooks/useDeviceId";
+import { ensureDeviceId } from "@/hooks/useDeviceId";
 import { Sparkles } from "lucide-react";
 
 const SHOWN_KEY = "bt_exit_intent_shown_v1";
@@ -75,7 +75,7 @@ export function ExitIntentDialog() {
 
     setSubmitting(true);
     try {
-      const deviceId = getDeviceId();
+      const deviceId = ensureDeviceId();
 
       // Upsert visitor identity
       if (deviceId) {
