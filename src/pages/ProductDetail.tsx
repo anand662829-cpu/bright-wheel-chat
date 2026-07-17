@@ -770,6 +770,7 @@ export default function ProductDetail() {
                 );
               })()}
 
+              <UrgencyBadgeStack product={product} count={3} size="sm" className="mb-3" />
               <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-4">{product.name}</h1>
               
               {/* Price */}
