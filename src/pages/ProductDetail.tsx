@@ -458,7 +458,7 @@ export default function ProductDetail() {
       };
     },
     onSuccess: (data) => {
-      setEnquiryReceipt({ id: data.id, status: data.status || "new", createdAt: data.created_at });
+      setEnquiryReceipt({ name: enquiryForm.name.trim(), phone: enquiryForm.phone.trim(), city: enquiryForm.city.trim() });
       playSuccessTone();
       toast({ title: "Enquiry received", description: "The seller will contact you shortly." });
       if (product?.seller_profiles?.id) {
