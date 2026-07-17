@@ -12,8 +12,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Edit, Trash2, ChevronRight, FolderTree, Tag } from "lucide-react";
+import { Plus, Edit, Trash2, ChevronRight, FolderTree, Tag, Image as ImageIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { ImageUpload } from "@/components/ImageUpload";
 
 const ManageCategories = () => {
   const [open, setOpen] = useState(false);
@@ -24,6 +25,7 @@ const ManageCategories = () => {
     description: "",
     icon: "",
     parent_id: "",
+    image_url: "",
   });
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -50,6 +52,7 @@ const ManageCategories = () => {
         description: data.description || null,
         icon: data.icon || null,
         parent_id: data.parent_id || null,
+        image_url: data.image_url || null,
         level: data.parent_id ? 2 : 1,
       });
       if (error) throw error;
@@ -70,6 +73,7 @@ const ManageCategories = () => {
         description: data.description || null,
         icon: data.icon || null,
         parent_id: data.parent_id || null,
+        image_url: data.image_url || null,
       }).eq("id", id);
       if (error) throw error;
     },
@@ -104,7 +108,7 @@ const ManageCategories = () => {
   });
 
   const resetForm = () => {
-    setFormData({ name: "", slug: "", description: "", icon: "", parent_id: "" });
+    setFormData({ name: "", slug: "", description: "", icon: "", parent_id: "", image_url: "" });
   };
 
   const openEditDialog = (category: any) => {
@@ -115,6 +119,7 @@ const ManageCategories = () => {
       description: category.description || "",
       icon: category.icon || "",
       parent_id: category.parent_id || "",
+      image_url: category.image_url || "",
     });
     setOpen(true);
   };
@@ -170,6 +175,15 @@ const ManageCategories = () => {
                     ))}
                   </SelectContent>
                 </Select>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-medium"><ImageIcon className="h-4 w-4" /> Category Image</div>
+                  <ImageUpload
+                    images={formData.image_url ? [formData.image_url] : []}
+                    onImagesChange={(imgs) => setFormData({ ...formData, image_url: imgs[0] || "" })}
+                    maxImages={1}
+                    folder="categories"
+                  />
+                </div>
                 <Button
                   className="w-full"
                   onClick={() => {

@@ -1,0 +1,205 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import { supabase } from "@/integrations/supabase/client";
+import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Package, ChevronRight, IndianRupee, Building2, ArrowRight, ShieldCheck } from "lucide-react";
+import { UrgencyBadgeStack } from "@/lib/urgencyBadges";
+
+export default function CategoryPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const [category, setCategory] = useState<any>(null);
+  const [parent, setParent] = useState<any>(null);
+  const [subs, setSubs] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoading(true);
+      if (!slug) return;
+      const { data: cat } = await supabase.from("categories").select("*").eq("slug", slug).eq("is_active", true).maybeSingle();
+      if (!active || !cat) { setLoading(false); return; }
+      setCategory(cat);
+
+      // If it's a subcategory, load parent info for breadcrumb
+      let parentCat: any = null;
+      if (cat.parent_id) {
+        const { data } = await supabase.from("categories").select("*").eq("id", cat.parent_id).maybeSingle();
+        parentCat = data;
+        setParent(parentCat);
+      } else {
+        setParent(null);
+      }
+
+      // Subcategories (direct children)
+      const { data: children } = await supabase
+        .from("categories").select("*")
+        .eq("parent_id", cat.id).eq("is_active", true)
+        .order("display_order").order("name");
+      setSubs(children || []);
+
+      // Products under this category OR any of its subcategories
+      const catIds = [cat.id, ...(children || []).map(c => c.id)];
+      const { data: prods } = await supabase
+        .from("products")
+        .select(`*, seller_profiles(id, business_name, city, verification_status, logo_url, slug)`)
+        .in("category_id", catIds)
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(60);
+      setProducts(prods || []);
+      setLoading(false);
+    })();
+    return () => { active = false; };
+  }, [slug]);
+
+  const title = category ? `${category.name} — Suppliers, Manufacturers & Products | BharatTrade` : "Category | BharatTrade";
+  const desc = category ? `Browse verified suppliers and products under ${category.name}. Compare prices, view catalogs and send enquiries.` : "";
+
+  return (
+    <MarketplaceLayout>
+      <Helmet>
+        <title>{title}</title>
+        <meta name="description" content={desc} />
+      </Helmet>
+
+      {/* Header */}
+      <div className="bg-gradient-to-r from-primary/10 via-background to-accent/10 border-b">
+        <div className="container mx-auto px-4 py-6 md:py-10">
+          <nav className="text-xs md:text-sm mb-3 text-muted-foreground flex items-center gap-1 flex-wrap">
+            <Link to="/" className="hover:text-foreground">Home</Link>
+            <ChevronRight className="h-3 w-3" />
+            <Link to="/categories" className="hover:text-foreground">Categories</Link>
+            {parent && (
+              <>
+                <ChevronRight className="h-3 w-3" />
+                <Link to={`/category/${parent.slug}`} className="hover:text-foreground">{parent.name}</Link>
+              </>
+            )}
+            {category && (
+              <>
+                <ChevronRight className="h-3 w-3" />
+                <span className="text-foreground font-medium">{category.name}</span>
+              </>
+            )}
+          </nav>
+          <div className="flex items-start gap-4">
+            <div className="h-14 w-14 md:h-16 md:w-16 rounded-2xl overflow-hidden bg-primary/10 flex items-center justify-center shrink-0 border">
+              {category?.image_url ? (
+                <img src={category.image_url} alt={category.name} className="w-full h-full object-cover" />
+              ) : (
+                <Package className="h-8 w-8 text-primary" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-2xl md:text-3xl font-bold">{category?.name || "Category"}</h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                {subs.length} subcategories · {products.length} products
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-6 md:py-8 space-y-10">
+        {/* Subcategories grid */}
+        {subs.length > 0 && (
+          <section>
+            <h2 className="text-lg md:text-xl font-semibold mb-3">Subcategories</h2>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 md:gap-4">
+              {subs.map(sub => (
+                <Link key={sub.id} to={`/category/${sub.slug}`} className="group text-center">
+                  <div className="aspect-square rounded-xl overflow-hidden border bg-card group-hover:border-primary/40 group-hover:shadow-md transition-all flex items-center justify-center">
+                    {sub.image_url ? (
+                      <img src={sub.image_url} alt={sub.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" loading="lazy" />
+                    ) : (
+                      <Package className="h-8 w-8 text-primary/60" />
+                    )}
+                  </div>
+                  <p className="text-xs md:text-sm font-medium mt-1.5 line-clamp-2 group-hover:text-primary">{sub.name}</p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Products */}
+        <section>
+          <div className="flex items-end justify-between mb-4">
+            <h2 className="text-lg md:text-xl font-semibold">Products in {category?.name || "this category"}</h2>
+            <Button asChild variant="outline" size="sm" className="hidden md:inline-flex">
+              <Link to={`/search?category=${category?.slug || ""}`} className="gap-1">See all <ArrowRight className="h-4 w-4" /></Link>
+            </Button>
+          </div>
+
+          {loading ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="rounded-xl border bg-card overflow-hidden animate-pulse">
+                  <div className="aspect-square bg-muted" />
+                  <div className="p-3 space-y-2">
+                    <div className="h-3 bg-muted rounded w-3/4" />
+                    <div className="h-3 bg-muted rounded w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : products.length === 0 ? (
+            <div className="text-center py-12 border rounded-xl bg-card">
+              <Package className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
+              <p className="text-muted-foreground">No products listed yet in this category.</p>
+              <Button asChild className="mt-4 gradient-accent">
+                <Link to="/post-requirement">Post Your Requirement</Link>
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+              {products.map((product) => (
+                <Card key={product.id} className="card-hover overflow-hidden border-2 hover:border-primary/20 relative">
+                  <Link to={`/product/${product.slug || product.id}`} className="block">
+                    <div className="aspect-square bg-muted flex items-center justify-center overflow-hidden relative">
+                      {product.images && (product.images as string[])[0] ? (
+                        <img src={(product.images as string[])[0]} alt={product.name} className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" loading="lazy" />
+                      ) : (
+                        <Package className="h-12 w-12 text-muted-foreground" />
+                      )}
+                      <div className="absolute top-2 left-2">
+                        <UrgencyBadgeStack product={product} count={1} size="xs" />
+                      </div>
+                    </div>
+                  </Link>
+                  <CardContent className="p-3 space-y-1.5">
+                    <Link to={`/product/${product.slug || product.id}`} className="font-semibold text-sm hover:text-primary transition-colors line-clamp-2 block min-h-[2.25rem]">
+                      {product.name}
+                    </Link>
+                    {product.price_min && (
+                      <div className="font-bold text-primary text-sm flex items-center">
+                        <IndianRupee className="h-3 w-3" />
+                        {product.price_min.toLocaleString()}
+                        {product.price_max ? ` - ${product.price_max.toLocaleString()}` : ""}
+                      </div>
+                    )}
+                    {product.seller_profiles && (
+                      <div className="text-[11px] text-muted-foreground flex items-center gap-1 pt-1 border-t">
+                        {product.seller_profiles.verification_status === "verified" ? (
+                          <ShieldCheck className="h-3 w-3 shrink-0 text-trust" />
+                        ) : (
+                          <Building2 className="h-3 w-3 shrink-0" />
+                        )}
+                        <span className="truncate">{product.seller_profiles.business_name}</span>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </MarketplaceLayout>
+  );
+}

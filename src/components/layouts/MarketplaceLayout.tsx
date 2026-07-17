@@ -206,16 +206,7 @@ export function MarketplaceLayout({ children, showSearch = true, hideMobileCta =
       </header>
 
       {/* Main */}
-      <main className="pb-20 md:pb-0 flex-1">{children}</main>
-
-      {/* Sticky mobile CTA */}
-      {!hideMobileCta && (
-        <div className="fixed bottom-0 inset-x-0 z-40 border-t bg-background/95 backdrop-blur p-3 md:hidden">
-          <Button asChild className="w-full h-12 gradient-accent font-semibold">
-            <Link to="/search">Enquire Now</Link>
-          </Button>
-        </div>
-      )}
+      <main className="flex-1">{children}</main>
 
       {/* Footer */}
       <footer className="border-t bg-card mt-12">

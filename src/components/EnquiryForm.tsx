@@ -56,7 +56,7 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", city: "" });
-  const [receipt, setReceipt] = useState<{ id: string; status: string; createdAt: string } | null>(null);
+  const [receipt, setReceipt] = useState<{ name: string; phone: string; city: string } | null>(null);
 
   const submitEnquiry = useMutation({
     mutationFn: async () => {
@@ -126,15 +126,16 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
         created_at: new Date().toISOString(),
       };
     },
-    onSuccess: (data) => {
-      setReceipt({ id: data.id, status: data.status || "new", createdAt: data.created_at });
+    onSuccess: () => {
+      const submitted = { name: form.name.trim(), phone: form.phone.trim(), city: form.city.trim() };
+      setReceipt(submitted);
       playSuccessTone();
       toast({
         title: "Enquiry received",
         description: "The seller will contact you shortly.",
       });
       if (product.seller_profiles?.id) {
-        onSuccess?.({ name: form.name.trim(), phone: form.phone.trim(), city: form.city.trim(), sellerId: product.seller_profiles.id });
+        onSuccess?.({ ...submitted, sellerId: product.seller_profiles.id });
       }
       setForm({ name: "", phone: "", city: "" });
     },
@@ -172,6 +173,12 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
               <div>
                 <h3 className="text-xl font-bold text-foreground">Enquiry sent successfully</h3>
                 <p className="mt-1 text-sm text-muted-foreground">The seller will contact you shortly.</p>
+              </div>
+              <div className="text-left rounded-lg border bg-muted/40 p-3 space-y-1.5 text-sm">
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Product</span><span className="font-medium text-right line-clamp-1">{product.name}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Name</span><span className="font-medium">{receipt.name}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Mobile</span><span className="font-medium">{receipt.phone}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">City</span><span className="font-medium">{receipt.city}</span></div>
               </div>
               <Button type="button" className="w-full" onClick={() => setOpen(false)}>Done</Button>
             </div>
