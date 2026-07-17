@@ -126,15 +126,16 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
         created_at: new Date().toISOString(),
       };
     },
-    onSuccess: (data) => {
-      setReceipt({ id: data.id, status: data.status || "new", createdAt: data.created_at });
+    onSuccess: () => {
+      const submitted = { name: form.name.trim(), phone: form.phone.trim(), city: form.city.trim() };
+      setReceipt(submitted);
       playSuccessTone();
       toast({
         title: "Enquiry received",
         description: "The seller will contact you shortly.",
       });
       if (product.seller_profiles?.id) {
-        onSuccess?.({ name: form.name.trim(), phone: form.phone.trim(), city: form.city.trim(), sellerId: product.seller_profiles.id });
+        onSuccess?.({ ...submitted, sellerId: product.seller_profiles.id });
       }
       setForm({ name: "", phone: "", city: "" });
     },
