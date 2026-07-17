@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { hasAnsweredDeviceConsent, setDeviceConsent } from "@/hooks/useDeviceId";
+import { shouldShowConsentPrompt, setDeviceConsent } from "@/hooks/useDeviceId";
 import { ShieldCheck } from "lucide-react";
 
 export function CookieConsentPrompt() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    setVisible(!hasAnsweredDeviceConsent());
+    setVisible(shouldShowConsentPrompt());
   }, []);
+
 
   if (!visible) return null;
 
