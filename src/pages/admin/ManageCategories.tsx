@@ -25,6 +25,7 @@ const ManageCategories = () => {
     description: "",
     icon: "",
     parent_id: "",
+    image_url: "",
   });
   const { toast } = useToast();
   const queryClient = useQueryClient();
