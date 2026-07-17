@@ -302,79 +302,46 @@ export default function Home() {
         </section>
       )}
 
-      {/* Categories Section */}
-      <section className="py-16 bg-background">
+      {/* Categories Section — compact square tiles */}
+      <section className="py-12 md:py-16 bg-background">
         <div className="container mx-auto px-4">
-          <div className="flex justify-between items-center mb-10">
+          <div className="flex justify-between items-end mb-6">
             <div>
-              <h2 className="text-2xl md:text-3xl font-bold mb-2">Browse Categories</h2>
-              <p className="text-muted-foreground">Find products from verified suppliers</p>
+              <h2 className="text-2xl md:text-3xl font-bold mb-1">Shop by Category</h2>
+              <p className="text-sm text-muted-foreground">Tap a category to explore subcategories & products</p>
             </div>
             <Button variant="outline" asChild className="hidden md:flex">
-              <Link to="/categories" className="gap-2">
-                View All <ArrowRight className="h-4 w-4" />
-              </Link>
+              <Link to="/categories" className="gap-2">View All <ArrowRight className="h-4 w-4" /></Link>
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 md:gap-4">
             {categories
               .filter((c) => c.level === 1)
-              .sort((a, b) => {
-                const ac = categories.filter((c) => c.parent_id === a.id).length;
-                const bc = categories.filter((c) => c.parent_id === b.id).length;
-                if ((bc > 0 ? 1 : 0) !== (ac > 0 ? 1 : 0)) return (bc > 0 ? 1 : 0) - (ac > 0 ? 1 : 0);
-                return (a.display_order ?? 999) - (b.display_order ?? 999);
-              })
-              .slice(0, 8)
-              .map((cat) => {
-                const subs = categories.filter((c) => c.parent_id === cat.id);
-                return (
-                  <Card key={cat.id} className="card-hover h-full border-2 hover:border-primary/30">
-                    <CardContent className="p-4">
-                      <Link to={`/category/${cat.slug}`} className="flex items-start gap-3 mb-3">
-                        <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                          <Package className="h-6 w-6 text-primary" />
-                        </div>
-                        <div className="min-w-0">
-                          <h3 className="font-semibold leading-tight hover:text-primary line-clamp-2">{cat.name}</h3>
-                          <p className="text-xs text-muted-foreground mt-1">{subs.length} subcategories</p>
-                        </div>
-                      </Link>
-                      {subs.length > 0 && (
-                        <ul className="space-y-1">
-                          {subs.slice(0, 5).map((sub) => (
-                            <li key={sub.id}>
-                              <Link to={`/category/${sub.slug}`} className="text-sm text-muted-foreground hover:text-primary flex items-center py-0.5">
-                                <ArrowRight className="h-3 w-3 mr-1 shrink-0" />
-                                <span className="truncate">{sub.name}</span>
-                              </Link>
-                            </li>
-                          ))}
-                          {subs.length > 5 && (
-                            <li>
-                              <Link to={`/category/${cat.slug}`} className="text-xs text-primary font-medium">
-                                +{subs.length - 5} more
-                              </Link>
-                            </li>
-                          )}
-                        </ul>
-                      )}
-                    </CardContent>
-                  </Card>
-                );
-              })}
+              .sort((a, b) => (a.display_order ?? 999) - (b.display_order ?? 999))
+              .slice(0, 16)
+              .map((cat) => (
+                <Link key={cat.id} to={`/category/${cat.slug}`} className="group text-center">
+                  <div className="aspect-square rounded-xl overflow-hidden border-2 bg-card group-hover:border-primary/40 group-hover:shadow-md transition-all flex items-center justify-center">
+                    {cat.image_url ? (
+                      <img src={cat.image_url} alt={cat.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                    ) : (
+                      <Package className="h-8 w-8 md:h-10 md:w-10 text-primary/60" />
+                    )}
+                  </div>
+                  <p className="text-xs md:text-sm font-medium mt-2 line-clamp-2 group-hover:text-primary">{cat.name}</p>
+                </Link>
+              ))}
           </div>
 
           <div className="text-center mt-8 md:hidden">
             <Button variant="outline" asChild>
-              <Link to="/categories" className="gap-2">
-                View All Categories <ArrowRight className="h-4 w-4" />
-              </Link>
+              <Link to="/categories" className="gap-2">View All Categories <ArrowRight className="h-4 w-4" /></Link>
             </Button>
           </div>
         </div>
       </section>
+
 
       {/* Featured Products */}
       {featuredProducts.length > 0 && (
