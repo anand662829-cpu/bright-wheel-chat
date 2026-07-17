@@ -11,7 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Check, X, Eye } from "lucide-react";
+import { Search, Check, X, Eye, ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const ManageSellers = () => {
   const [search, setSearch] = useState("");
@@ -26,18 +27,25 @@ const ManageSellers = () => {
     queryFn: async () => {
       let query = supabase
         .from("seller_profiles")
-        .select("*, profiles!seller_profiles_user_id_fkey(full_name, email, phone), subscription_plans(name)")
+        .select("*, subscription_plans(name)")
         .order("created_at", { ascending: false });
       
       if (search) {
-        query = query.ilike("business_name", `%${search}%`);
+        query = query.or(`business_name.ilike.%${search}%,company_name.ilike.%${search}%,email.ilike.%${search}%`);
       }
       if (statusFilter !== "all") {
         query = query.eq("status", statusFilter as "pending" | "approved" | "rejected" | "suspended");
       }
       
-      const { data } = await query.limit(50);
-      return data || [];
+      const { data } = await query.limit(200);
+      // Enrich with profile info separately (avoids broken join causing empty results)
+      const userIds = (data || []).map((s: any) => s.user_id).filter(Boolean);
+      let profilesMap: Record<string, any> = {};
+      if (userIds.length) {
+        const { data: profs } = await supabase.from("profiles").select("id,full_name,email,phone").in("id", userIds);
+        profilesMap = Object.fromEntries((profs || []).map((p: any) => [p.id, p]));
+      }
+      return (data || []).map((s: any) => ({ ...s, profiles: profilesMap[s.user_id] || null }));
     },
   });
 
@@ -139,9 +147,14 @@ const ManageSellers = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-2">
+                          <Button size="sm" variant="outline" asChild>
+                            <Link to={`/admin/sellers/${seller.id}`}>
+                              <ExternalLink className="h-4 w-4 mr-1" /> Open
+                            </Link>
+                          </Button>
                           <Dialog>
                             <DialogTrigger asChild>
-                              <Button size="sm" variant="outline" onClick={() => setSelectedSeller(seller)}>
+                              <Button size="sm" variant="ghost" onClick={() => setSelectedSeller(seller)}>
                                 <Eye className="h-4 w-4" />
                               </Button>
                             </DialogTrigger>

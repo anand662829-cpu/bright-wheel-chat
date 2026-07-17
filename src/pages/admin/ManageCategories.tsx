@@ -162,15 +162,15 @@ const ManageCategories = () => {
                   onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
                 />
                 <Select
-                  value={formData.parent_id}
-                  onValueChange={(value) => setFormData({ ...formData, parent_id: value })}
+                  value={formData.parent_id || "none"}
+                  onValueChange={(value) => setFormData({ ...formData, parent_id: value === "none" ? "" : value })}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Parent Category (optional)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">None (Top Level Category)</SelectItem>
-                    {parentCategories.map((cat) => (
+                    <SelectItem value="none">None (Top Level Category)</SelectItem>
+                    {parentCategories.filter(c => !editingCategory || c.id !== editingCategory.id).map((cat) => (
                       <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                     ))}
                   </SelectContent>
