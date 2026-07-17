@@ -52,6 +52,7 @@ const ManageCategories = () => {
         description: data.description || null,
         icon: data.icon || null,
         parent_id: data.parent_id || null,
+        image_url: data.image_url || null,
         level: data.parent_id ? 2 : 1,
       });
       if (error) throw error;
@@ -72,6 +73,7 @@ const ManageCategories = () => {
         description: data.description || null,
         icon: data.icon || null,
         parent_id: data.parent_id || null,
+        image_url: data.image_url || null,
       }).eq("id", id);
       if (error) throw error;
     },
@@ -106,7 +108,7 @@ const ManageCategories = () => {
   });
 
   const resetForm = () => {
-    setFormData({ name: "", slug: "", description: "", icon: "", parent_id: "" });
+    setFormData({ name: "", slug: "", description: "", icon: "", parent_id: "", image_url: "" });
   };
 
   const openEditDialog = (category: any) => {
@@ -117,6 +119,7 @@ const ManageCategories = () => {
       description: category.description || "",
       icon: category.icon || "",
       parent_id: category.parent_id || "",
+      image_url: category.image_url || "",
     });
     setOpen(true);
   };
