@@ -24,7 +24,7 @@ export default function SellerDetail() {
   const { id } = useParams<{ id: string }>();
   const [tab, setTab] = useState<Tab>("overview");
 
-  const { data: seller, isLoading } = useQuery({
+  const { data: seller, isLoading } = useQuery<any>({
     queryKey: ["admin-seller-detail", id],
     enabled: !!id,
     queryFn: async () => {
