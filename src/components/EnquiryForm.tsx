@@ -174,6 +174,12 @@ export function EnquiryForm({ product, trigger, onSuccess }: EnquiryFormProps) {
                 <h3 className="text-xl font-bold text-foreground">Enquiry sent successfully</h3>
                 <p className="mt-1 text-sm text-muted-foreground">The seller will contact you shortly.</p>
               </div>
+              <div className="text-left rounded-lg border bg-muted/40 p-3 space-y-1.5 text-sm">
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Product</span><span className="font-medium text-right line-clamp-1">{product.name}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Name</span><span className="font-medium">{receipt.name}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Mobile</span><span className="font-medium">{receipt.phone}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">City</span><span className="font-medium">{receipt.city}</span></div>
+              </div>
               <Button type="button" className="w-full" onClick={() => setOpen(false)}>Done</Button>
             </div>
           ) : (
