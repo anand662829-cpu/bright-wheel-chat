@@ -5,6 +5,8 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
 import { UrgencyBadgeStack } from "@/lib/urgencyBadges";
+import { LeadPersuasionLayer } from "@/components/LeadPersuasionLayer";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -1164,6 +1166,13 @@ export default function ProductDetail() {
           </Button>
         </div>
       </div>
+      <LeadPersuasionLayer
+        productId={product.id}
+        avgResponseHours={seller?.avg_response_time || undefined}
+        submitted={!!enquiryReceipt}
+        onCta={() => setEnquiryOpen(true)}
+      />
     </MarketplaceLayout>
+
   );
 }
