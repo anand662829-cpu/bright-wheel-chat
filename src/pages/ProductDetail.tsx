@@ -874,7 +874,7 @@ export default function ProductDetail() {
                   <div className="space-y-4 mt-4">
                     {enquiryReceipt ? (
                       <div className="py-6 text-center space-y-4">
-                        <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-trust/10 text-trust">
+                        <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-trust/10 text-trust animate-pulse-slow">
                           <svg viewBox="0 0 96 96" className="h-20 w-20" fill="none" aria-hidden="true">
                             <circle cx="48" cy="48" r="40" stroke="currentColor" strokeWidth="6" opacity="0.22" />
                             <path d="M30 49.5 42.5 62 68 34" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
@@ -883,6 +883,12 @@ export default function ProductDetail() {
                         <div>
                           <h3 className="text-xl font-bold text-foreground">Enquiry sent successfully</h3>
                           <p className="mt-1 text-sm text-muted-foreground">The seller will contact you shortly.</p>
+                        </div>
+                        <div className="text-left rounded-lg border bg-muted/40 p-3 space-y-1.5 text-sm">
+                          <div className="flex justify-between gap-3"><span className="text-muted-foreground">Product</span><span className="font-medium text-right line-clamp-1">{product.name}</span></div>
+                          <div className="flex justify-between gap-3"><span className="text-muted-foreground">Name</span><span className="font-medium">{enquiryReceipt.name}</span></div>
+                          <div className="flex justify-between gap-3"><span className="text-muted-foreground">Mobile</span><span className="font-medium">{enquiryReceipt.phone}</span></div>
+                          <div className="flex justify-between gap-3"><span className="text-muted-foreground">City</span><span className="font-medium">{enquiryReceipt.city}</span></div>
                         </div>
                         <Button type="button" className="w-full" onClick={() => setEnquiryOpen(false)}>Done</Button>
                       </div>
