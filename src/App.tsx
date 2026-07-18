@@ -40,9 +40,11 @@ import PlatformSettings from "./pages/admin/PlatformSettings";
 import AdminAnalytics from "./pages/admin/Analytics";
 import LeadPricing from "./pages/admin/LeadPricing";
 import AutoLeads from "./pages/admin/AutoLeads";
+import TodayAnalysis from "./pages/admin/TodayAnalysis";
 import ScrollToTop from "./components/ScrollToTop";
 import { ExitIntentDialog } from "./components/ExitIntentDialog";
 import { CookieConsentPrompt } from "./components/CookieConsentPrompt";
+import { LaunchSpecialBanner } from "./components/LaunchSpecialBanner";
 
 import About from "./pages/About";
 import Contact from "./pages/Contact";
@@ -63,6 +65,7 @@ const App = () => (
         <ScrollToTop />
         <ExitIntentDialog />
         <CookieConsentPrompt />
+        <LaunchSpecialBanner />
         <Routes>
           {/* Public Routes (anonymous buyers) */}
           <Route path="/" element={<Home />} />
@@ -105,6 +108,7 @@ const App = () => (
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/settings" element={<PlatformSettings />} />
           <Route path="/admin/auto-leads" element={<AutoLeads />} />
+          <Route path="/admin/today" element={<TodayAnalysis />} />
 
           {/* Catch-all */}
           <Route path="*" element={<NotFound />} />

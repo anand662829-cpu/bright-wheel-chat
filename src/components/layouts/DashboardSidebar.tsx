@@ -4,10 +4,8 @@ import {
   LayoutDashboard,
   Package,
   FileText,
-  Heart,
   BarChart3,
   CreditCard,
-  Users,
   Settings,
   Building2,
   Tag,
@@ -31,8 +29,6 @@ interface DashboardSidebarProps {
   role: "seller" | "admin" | "sales_agent";
 }
 
-
-
 const sellerLinks: SidebarLink[] = [
   { label: "Dashboard", href: "/seller", icon: LayoutDashboard },
   { label: "My Products", href: "/seller/products", icon: Package },
@@ -44,6 +40,7 @@ const sellerLinks: SidebarLink[] = [
 
 const adminLinks: SidebarLink[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "Today's Analysis", href: "/admin/today", icon: Clock },
   { label: "Manage Sellers", href: "/admin/sellers", icon: Briefcase },
   { label: "Categories", href: "/admin/categories", icon: Tag },
   { label: "Requirements", href: "/admin/requirements", icon: FileText },
@@ -57,7 +54,6 @@ const adminLinks: SidebarLink[] = [
 
 export function DashboardSidebar({ role }: DashboardSidebarProps) {
   const location = useLocation();
-
   const links = role === "admin" || role === "sales_agent" ? adminLinks : sellerLinks;
 
   const roleLabels = {
@@ -66,17 +62,31 @@ export function DashboardSidebar({ role }: DashboardSidebarProps) {
     sales_agent: "Sales Agent",
   } as const;
 
+  // Dark navy palette for seller portal (matches the reference dashboard look)
+  const isDark = role === "seller";
 
   return (
-    <aside className="w-64 border-r bg-card min-h-[calc(100vh-4rem)] hidden lg:block">
-      <div className="p-4 border-b">
+    <aside
+      className={cn(
+        "w-64 min-h-[calc(100vh-4rem)] hidden lg:block border-r",
+        isDark
+          ? "bg-[#0f1f3d] text-slate-100 border-[#0b1730]"
+          : "bg-card"
+      )}
+    >
+      <div className={cn("p-4 border-b", isDark ? "border-white/10" : "")}>
         <div className="flex items-center gap-2">
-          <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
-            <Shield className="h-5 w-5 text-accent-foreground" />
+          <div
+            className={cn(
+              "h-10 w-10 rounded-lg flex items-center justify-center",
+              isDark ? "bg-accent text-accent-foreground" : "bg-accent text-accent-foreground"
+            )}
+          >
+            <Shield className="h-5 w-5" />
           </div>
           <div>
-            <p className="font-semibold">{roleLabels[role]} Portal</p>
-            <p className="text-xs text-muted-foreground">Manage your account</p>
+            <p className={cn("font-semibold", isDark ? "text-white" : "")}>{roleLabels[role]} Portal</p>
+            <p className={cn("text-xs", isDark ? "text-slate-400" : "text-muted-foreground")}>Manage your account</p>
           </div>
         </div>
       </div>
@@ -91,8 +101,12 @@ export function DashboardSidebar({ role }: DashboardSidebarProps) {
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
                 isActive
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  ? isDark
+                    ? "bg-white text-[#0f1f3d] shadow"
+                    : "bg-accent text-accent-foreground"
+                  : isDark
+                    ? "text-slate-300 hover:text-white hover:bg-white/10"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
               )}
             >
               <link.icon className="h-4 w-4" />
@@ -105,7 +119,10 @@ export function DashboardSidebar({ role }: DashboardSidebarProps) {
       <div className="absolute bottom-4 left-4 right-4">
         <Link
           to="/"
-          className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          className={cn(
+            "flex items-center gap-2 px-3 py-2 text-sm transition-colors",
+            isDark ? "text-slate-400 hover:text-white" : "text-muted-foreground hover:text-foreground"
+          )}
         >
           <Building2 className="h-4 w-4" />
           Back to Marketplace
