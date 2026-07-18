@@ -285,6 +285,12 @@ export default function Home() {
                     >
                       {product.name}
                     </Link>
+                    {product.seller_profiles?.city && (
+                      <div className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Building2 className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{product.seller_profiles.city}</span>
+                      </div>
+                    )}
                     {product.price_min && (
                       <div className="font-bold text-primary flex items-center">
                         <IndianRupee className="h-3.5 w-3.5" />
@@ -389,10 +395,16 @@ export default function Home() {
                   </Link>
                   <CardContent className="p-4">
                     <Link to={`/product/${product.slug || product.id}`} className="block">
-                      <h3 className="font-semibold text-foreground line-clamp-2 mb-2 group-hover:text-primary transition-colors">
+                      <h3 className="font-semibold text-foreground line-clamp-2 mb-1 group-hover:text-primary transition-colors">
                         {product.name}
                       </h3>
                     </Link>
+                    {product.seller_profiles?.city && (
+                      <div className="text-xs text-muted-foreground flex items-center gap-1 mb-2">
+                        <Building2 className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{product.seller_profiles.city}</span>
+                      </div>
+                    )}
                       {(product.price_min || product.price_max) && (
                         <div className="flex items-center gap-1 text-lg font-bold text-primary mb-2">
                           <IndianRupee className="h-4 w-4" />

@@ -539,6 +539,10 @@ export type Database = {
           created_at: string
           device_id: string | null
           expected_conversion: number | null
+          follow_up_at: string | null
+          follow_up_completed_at: string | null
+          follow_up_done: boolean
+          follow_up_notes: string | null
           guest_email: string | null
           guest_name: string | null
           guest_phone: string | null
@@ -567,6 +571,10 @@ export type Database = {
           created_at?: string
           device_id?: string | null
           expected_conversion?: number | null
+          follow_up_at?: string | null
+          follow_up_completed_at?: string | null
+          follow_up_done?: boolean
+          follow_up_notes?: string | null
           guest_email?: string | null
           guest_name?: string | null
           guest_phone?: string | null
@@ -595,6 +603,10 @@ export type Database = {
           created_at?: string
           device_id?: string | null
           expected_conversion?: number | null
+          follow_up_at?: string | null
+          follow_up_completed_at?: string | null
+          follow_up_done?: boolean
+          follow_up_notes?: string | null
           guest_email?: string | null
           guest_name?: string | null
           guest_phone?: string | null
