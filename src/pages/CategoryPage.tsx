@@ -176,6 +176,12 @@ export default function CategoryPage() {
                     <Link to={`/product/${product.slug || product.id}`} className="font-semibold text-sm hover:text-primary transition-colors line-clamp-2 block min-h-[2.25rem]">
                       {product.name}
                     </Link>
+                    {product.seller_profiles?.city && (
+                      <div className="text-[11px] text-muted-foreground flex items-center gap-1">
+                        <Building2 className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{product.seller_profiles.city}</span>
+                      </div>
+                    )}
                     {product.price_min && (
                       <div className="font-bold text-primary text-sm flex items-center">
                         <IndianRupee className="h-3 w-3" />
