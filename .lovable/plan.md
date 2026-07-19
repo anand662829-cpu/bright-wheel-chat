@@ -1,59 +1,75 @@
-## 1. Fix consent persistence + device_id capture
+## Scope
 
-**Current bug:** `setDeviceConsent(false)` still writes `"declined"` to localStorage, and `hasAnsweredDeviceConsent()` treats any non-null value as answered — so a decline suppresses the prompt forever. Also, `getDeviceId()` returns `""` until consent is granted, so the first enquiry (submitted before the prompt is answered) has no `device_id`, and `visitor_devices` upsert silently fails because `device_id` is empty.
+Three shipping tracks. Each is independent so you can approve all or a subset.
 
-Changes in `src/hooks/useDeviceId.ts` + `src/components/CookieConsentPrompt.tsx`:
-- On **Decline**: do NOT persist `"declined"`. Just hide the prompt for the current tab (in-memory / sessionStorage). Next visit (new session) → prompt shows again.
-- On **Accept**: persist `"accepted"` permanently and never show again.
-- Rename `hasAnsweredDeviceConsent()` → `shouldShowConsentPrompt()` returning `true` unless accepted is stored.
-- Fire `DEVICE_CONSENT_EVENT` on accept so `useAutoLeadCapture` picks it up immediately.
+---
 
-Changes in `src/components/EnquiryForm.tsx`:
-- Always mint a device_id at submit time when consent is accepted OR auto-accept tracking implicitly when the user submits an enquiry (they've given us their contact info — that's a stronger signal than a cookie banner). Add a small "By submitting, you agree we remember this device to match future visits" line to the form footer to keep it transparent.
-- Persist the enquiry in `visitor_devices` via upsert with the real `device_id`, `name`, `phone`, `city`, `email` (add email field capture is out of scope — keep null).
-- Verify the upsert actually runs (currently fire-and-forget with swallowed errors). Await it and toast on failure so we can see problems.
+### Track A — Semantic product matching (embeddings)
 
-Verify with a Playwright run: submit enquiry as anonymous visitor → check `visitor_devices` and `leads.device_id` rows via `supabase--read_query`.
+Goal: buyer types "white office chair" and also gets ergonomic / mesh / executive chairs.
 
-## 2. Smarter lead-capture tactics on Product Detail page
+**Database (one migration)**
+- `create extension if not exists vector`
+- Add `search_embedding halfvec(3072)` column on `public.products`, plus `embedding_updated_at timestamptz`
+- HNSW index on the halfvec cast, cosine ops
+- `match_products(query_embedding halfvec, match_count int, p_city text)` RPC — returns product rows ranked by cosine similarity, with a soft geo boost when `p_city` matches `seller_profiles.city`
+- Grants: `execute` to `anon` + `authenticated`
 
-Add a lightweight `LeadPersuasionLayer` component mounted on `ProductDetail.tsx`. All triggers gated so only ONE prompt shows per session and never after an enquiry is submitted. Uses deterministic per-product variation (hash of product id) so different products feel different, not spammy.
+**Edge functions**
+- `embed-product` — trigger-callable + on-demand; takes `product_id[]`, embeds `name + short_description + category + brand + material + tags` via Lovable AI Gateway (`google/gemini-embedding-001`), writes `search_embedding`. Called from `MyProducts` save flow and a one-off backfill.
+- `semantic-search` — takes `{ q, city? }`, embeds the query, calls `match_products`, returns products. Public (no JWT).
+- Backfill script wired as an admin button in `PlatformSettings` → "Re-index products" (calls `embed-product` in batches of 50).
 
-Tactics (rotated, not all shown together):
+**Frontend**
+- `Search.tsx` — when query string has ≥3 words OR user toggles "AI search", call `semantic-search` instead of the current ILIKE path; keep keyword search as fallback if edge function errors.
+- New home hero component `AiDiscoveryBar` — big "What are you looking for?" input above categories; submits to `/search?q=...&ai=1`.
+- Auto-reindex a product when its name/description/category changes (call edge function after `MyProducts` save).
 
-**a. Live social proof toasts (bottom-left, dismissible)**
-- "3 buyers from Chennai enquired in the last hour"
-- "Rahul from Mumbai just requested a quote"
-- Values are deterministic pseudo-random from product id + hour bucket so they're stable within a session but vary across products/time. Not fabricated user data — framed as aggregate signals ("recent activity in your area").
+---
 
-**b. Scarcity / urgency ribbon inside the price card**
-- "Seller responds to only 5 enquiries/day — 2 left today" (derived from actual daily lead count for this seller, capped visually).
-- "Price valid till <end of day>" countdown when product has no explicit expiry.
+### Track B — Programmatic city × category SEO
 
-**c. Sticky "Get best price" pulse CTA on scroll**
-- After user scrolls past the image gallery, a slim sticky bar slides in from bottom with an animated pulse: "Get instant quote — sellers reply in ~12 min" (uses seller `avg_response_time` when available).
-- Dismissible; hidden after enquiry submitted.
+Goal: `/suppliers/pvc-pipe/chennai` style pages, and every combo shipped in `sitemap.xml`.
 
-**d. Reveal-gated seller contact**
-- Phone/WhatsApp show masked ("+91 98xxx xx210") with a "Tap to reveal" button that opens the enquiry form. Once submitted, unmask + remember via existing 30-min localStorage cache.
+**Route**
+- New route `/suppliers/:categorySlug/:citySlug` → new page `SuppliersByCityCategory.tsx`
+  - Resolves category by slug, city by slug (title-cased match against `seller_profiles.city`)
+  - Lists approved sellers with active products in that category × city, ordered by trust score
+  - SEO block: dynamic title `"{Category} Manufacturers & Suppliers in {City} | BharatTrade"`, meta description, canonical, `ItemList` + `LocalBusiness` JSON-LD per seller, single H1, breadcrumbs
+  - Empty-state still renders a valid page (so Google keeps the URL) with "No verified suppliers yet — post a requirement" CTA and links to nearby cities
+- Add a "Suppliers in your city" strip on the category page linking to the top 6 city pages for that category.
 
-**e. Exit-intent + 15s inactivity nudge**
-- Extend existing `ExitIntentDialog` to also fire on 15s of no scroll/click activity while on a product page (once per session, product-detail only). Copy: "Not sure? Get 3 similar quotes free — takes 20 seconds."
+**Sitemap**
+- Replace static `public/sitemap.xml` with `scripts/generate-sitemap.ts` wired to `predev` / `prebuild`
+- Entries: static routes + every active category slug + every `(category, city)` pair that has ≥1 active seller (pulled from Supabase at build time with the service key from `.env` locally — falls back to categories-only if unreachable)
+- `public/robots.txt` gets a `Sitemap:` directive pointing at the published URL
 
-**f. Micro-commitment two-step form**
-- Optional A/B: enquiry dialog opens directly on Quantity picker step first (single field), then reveals Name/Phone/City after they've committed one interaction. Higher completion vs 3 fields up front.
+---
 
-**g. Progress + "you're 1 step away" framing**
-- Add a 3-dot progress indicator inside enquiry dialog header: "Details → Match sellers → Get quotes". Reduces perceived effort.
+### Track C — Product page action bar (4 buttons)
 
-All copy stored in a small `src/lib/persuasionCopy.ts` so tone can be tuned. Nothing invents fake user data — we only rephrase real platform metrics or aggregate signals.
+Replace the current CTA area on `ProductDetail.tsx` with a single sticky action bar (desktop: right column; mobile: bottom sheet, replacing the current "Enquire Now" sticky):
+
+1. **WhatsApp Supplier** — `https://wa.me/91<digits>?text=<prefilled product URL + name>`. Hidden when `seller.whatsapp` is empty. Uses new `whatsapp` seller field already present in `EditProfile`.
+2. **Call Supplier** — `tel:+91...`. **Hidden when `seller.phone` is empty** (per your choice).
+3. **Request Quote** — opens the existing `EnquiryForm` dialog.
+4. **Send Requirement** — navigates to `/post-requirement?category=<id>&product=<id>` prefilled.
+
+Each click fires the existing `useIntentTracking` signal (`whatsapp_click`, `call_click`, `enquiry`, `rfq_edit`) so seller analytics attributes them correctly.
+
+---
 
 ## Technical notes
-- No DB migration required. Grants and RLS are already correct.
-- Files touched: `useDeviceId.ts`, `CookieConsentPrompt.tsx`, `EnquiryForm.tsx`, `ProductDetail.tsx`, new `LeadPersuasionLayer.tsx`, new `persuasionCopy.ts`, small extension to `ExitIntentDialog.tsx`.
-- Verify device_id flow end-to-end with Playwright + a `supabase--read_query` on `leads` and `visitor_devices` after submit.
 
-## Suggested order
-1. Fix consent + device_id persistence (unblocks auto-capture engine).
-2. Verify capture via Playwright.
-3. Ship persuasion layer on product detail.
+- Embeddings use `halfvec(3072)` because the Lovable AI Gateway default (`google/gemini-embedding-001`) returns 3072-dim vectors and pgvector's HNSW needs the halfvec cast above 2000 dims.
+- Search RPC's geo boost: `similarity + (case when lower(sp.city)=lower(p_city) then 0.05 else 0 end)` — nearby suppliers rank first without hard-filtering by city.
+- Sitemap generator will use the Supabase JS client with `VITE_SUPABASE_URL` + publishable key (public reads only — safe at build time).
+- No changes to admin/seller sidebar in this plan; if you still see the seller navy sidebar not applying, that's a separate hard-refresh / cache issue — say the word and I'll investigate in a follow-up turn.
+
+---
+
+## Out of scope (call out for a later turn)
+
+- "AI Buyer Discovery" conversational agent (LLM chat that suggests products/suppliers) — the semantic search bar covers the search-friction part; a full chat agent is a larger build.
+- Cross-sell "Buyers also enquired" recommender — noted, not in this batch.
+- Smart multi-facet search index (brand/material/color/size/usage/synonyms) — semantic embeddings partly solve this; a structured facet index is a separate track.
