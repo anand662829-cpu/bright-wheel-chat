@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
-import { Building2, Menu, X, LogOut, User as UserIcon, LayoutDashboard, Package, FileText, Heart, BarChart3, CreditCard, Users, Settings, Tag, MessageSquare, Shield, Briefcase, UserCog, Sparkles } from "lucide-react";
+import { Building2, Menu, X, LogOut, User as UserIcon, LayoutDashboard, Package, FileText, Heart, BarChart3, CreditCard, Users, Settings, Tag, MessageSquare, Shield, Briefcase, UserCog, Sparkles, MapPin, CalendarDays, DollarSign, ClipboardList } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,11 +42,16 @@ const sellerLinks: SidebarLink[] = [
 
 const adminLinks: SidebarLink[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "Today Analysis", href: "/admin/today", icon: CalendarDays },
+  { label: "Analytics", href: "/admin/analytics", icon: BarChart3 },
   { label: "Manage Sellers", href: "/admin/sellers", icon: Briefcase },
   { label: "Categories", href: "/admin/categories", icon: Tag },
+  { label: "Local Landing Pages", href: "/admin/local-pages", icon: MapPin },
   { label: "Subscription Plans", href: "/admin/plans", icon: CreditCard },
+  { label: "Lead Pricing", href: "/admin/pricing", icon: DollarSign },
   { label: "All Leads", href: "/admin/leads", icon: MessageSquare },
   { label: "Auto Leads", href: "/admin/auto-leads", icon: Sparkles },
+  { label: "Requirements", href: "/admin/requirements", icon: ClipboardList },
   { label: "Platform Settings", href: "/admin/settings", icon: Settings },
 ];
 

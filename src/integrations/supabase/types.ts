@@ -666,6 +666,119 @@ export type Database = {
           },
         ]
       }
+      local_landing_page_sellers: {
+        Row: {
+          created_at: string
+          id: string
+          is_featured: boolean
+          page_id: string
+          position: number
+          seller_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_featured?: boolean
+          page_id: string
+          position?: number
+          seller_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_featured?: boolean
+          page_id?: string
+          position?: number
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "local_landing_page_sellers_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "local_landing_pages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "local_landing_page_sellers_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      local_landing_pages: {
+        Row: {
+          category_id: string | null
+          city: string
+          created_at: string
+          created_by: string | null
+          faq: Json | null
+          footer_html: string | null
+          h1: string
+          hero_content: string | null
+          id: string
+          intro_html: string | null
+          is_published: boolean
+          meta_description: string | null
+          page_type: string
+          published_at: string | null
+          slug: string
+          state: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category_id?: string | null
+          city: string
+          created_at?: string
+          created_by?: string | null
+          faq?: Json | null
+          footer_html?: string | null
+          h1: string
+          hero_content?: string | null
+          id?: string
+          intro_html?: string | null
+          is_published?: boolean
+          meta_description?: string | null
+          page_type?: string
+          published_at?: string | null
+          slug: string
+          state?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category_id?: string | null
+          city?: string
+          created_at?: string
+          created_by?: string | null
+          faq?: Json | null
+          footer_html?: string | null
+          h1?: string
+          hero_content?: string | null
+          id?: string
+          intro_html?: string | null
+          is_published?: boolean
+          meta_description?: string | null
+          page_type?: string
+          published_at?: string | null
+          slug?: string
+          state?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "local_landing_pages_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string
@@ -1566,6 +1679,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      seo_snapshots: {
+        Row: {
+          expires_at: string
+          html: string
+          path: string
+          rendered_at: string
+        }
+        Insert: {
+          expires_at?: string
+          html: string
+          path: string
+          rendered_at?: string
+        }
+        Update: {
+          expires_at?: string
+          html?: string
+          path?: string
+          rendered_at?: string
+        }
+        Relationships: []
       }
       subscription_plans: {
         Row: {
