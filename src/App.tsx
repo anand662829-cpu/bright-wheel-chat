@@ -14,6 +14,7 @@ import ProductDetail from "./pages/ProductDetail";
 import SellerProfile from "./pages/SellerProfile";
 import Categories from "./pages/Categories";
 import CategoryPage from "./pages/CategoryPage";
+import SuppliersByCityCategory from "./pages/SuppliersByCityCategory";
 import PostRequirement from "./pages/PostRequirement";
 import MatchedLeads from "./pages/seller/MatchedLeads";
 
