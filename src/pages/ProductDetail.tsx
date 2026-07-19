@@ -165,7 +165,7 @@ export default function ProductDetail() {
           *,
           seller_profiles(
             id, business_name, city, state, logo_url, banner_url,
-            verification_status, trust_score, response_rate, 
+            verification_status, trust_score, response_rate, phone, whatsapp, email,
             avg_response_time, description, established_year,
             business_type, employee_count, annual_turnover, address, website, user_id, slug
           ),
