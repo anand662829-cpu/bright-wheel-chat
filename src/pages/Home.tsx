@@ -244,6 +244,9 @@ export default function Home() {
         </div>
       </section>
 
+      {/* AI Buyer Discovery */}
+      <AiDiscoveryBar />
+
       {/* Recently Listed Products */}
       {recentProducts.length > 0 && (
         <section className="py-16 bg-background border-b">
