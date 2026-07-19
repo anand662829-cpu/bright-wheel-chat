@@ -68,7 +68,7 @@ export default function Search() {
 
   useEffect(() => {
     fetchProducts();
-  }, [query, selectedCategory, priceRange, verifiedOnly, sortBy, selectedLocations, categories.length]);
+  }, [query, aiMode, selectedCategory, priceRange, verifiedOnly, sortBy, selectedLocations, categories.length]);
 
   const fetchCategories = async () => {
     const { data } = await supabase.from("categories").select("*").eq("is_active", true).order("name");
