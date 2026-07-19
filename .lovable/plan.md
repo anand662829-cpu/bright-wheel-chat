@@ -1,75 +1,85 @@
-## Scope
+## Goal
+Out-rank IndiaMART for product-name and "suppliers in [city]" queries by shipping (a) a proper SEO infrastructure layer (SSR-crawlable metadata, sitemaps, structured data, internal linking) and (b) an admin-curated Local Landing Pages module.
 
-Three shipping tracks. Each is independent so you can approve all or a subset.
+## Reality check (must acknowledge before building)
+Our stack is a Vite SPA. Google renders JS, but IndiaMART wins because their pages are **server-rendered** with instant HTML. To realistically compete we need pre-rendered HTML for high-value routes. Plan uses a **prerender edge function** (bot-detection → serve fully-rendered HTML from a headless render / cached snapshot) rather than migrating the whole app to SSR — same SEO benefit, no rewrite.
 
----
+## Part A — SEO Engine (platform-wide)
 
-### Track A — Semantic product matching (embeddings)
+1. **Prerender edge function** (`supabase/functions/prerender/index.ts`)
+   - Detects bots (Googlebot, Bingbot, etc. via UA).
+   - For `/product/:slug`, `/seller-profile/:slug`, `/category/:slug`, `/suppliers/:cat/:city`, `/local/:slug`: fetches DB row, renders full HTML server-side with all meta + JSON-LD + visible body copy + internal links.
+   - Cached in a new `seo_snapshots` table (TTL 24h, invalidated on row update via trigger).
+   - Wire via a Lovable hosting-level rewrite doc note (user will add bot-routing rule at publish).
 
-Goal: buyer types "white office chair" and also gets ergonomic / mesh / executive chairs.
+2. **Auto-generated dynamic sitemap** — replace static `sitemap.xml` with an edge function `sitemap-xml` that streams:
+   - All active products, approved sellers, categories, all city×category combos that have ≥1 seller, all published local landing pages.
+   - Split into sitemap index + child sitemaps (products, sellers, locations) — each <50k URLs.
+   - `robots.txt` updated with `Sitemap:` directive pointing to the function URL.
 
-**Database (one migration)**
-- `create extension if not exists vector`
-- Add `search_embedding halfvec(3072)` column on `public.products`, plus `embedding_updated_at timestamptz`
-- HNSW index on the halfvec cast, cosine ops
-- `match_products(query_embedding halfvec, match_count int, p_city text)` RPC — returns product rows ranked by cosine similarity, with a soft geo boost when `p_city` matches `seller_profiles.city`
-- Grants: `execute` to `anon` + `authenticated`
+3. **Deeper structured data** on ProductDetail:
+   - `Product` + `Offer` (already present) — add `AggregateRating`, `Brand`, `Manufacturer` (seller Organization), `Review` list, `BreadcrumbList`, `FAQPage` (auto from specs), `LocalBusiness` for the seller.
+   - SellerProfile: `Organization` + `LocalBusiness` + `AggregateRating`.
+   - Category: `CollectionPage` + `ItemList`.
 
-**Edge functions**
-- `embed-product` — trigger-callable + on-demand; takes `product_id[]`, embeds `name + short_description + category + brand + material + tags` via Lovable AI Gateway (`google/gemini-embedding-001`), writes `search_embedding`. Called from `MyProducts` save flow and a one-off backfill.
-- `semantic-search` — takes `{ q, city? }`, embeds the query, calls `match_products`, returns products. Public (no JWT).
-- Backfill script wired as an admin button in `PlatformSettings` → "Re-index products" (calls `embed-product` in batches of 50).
+4. **On-page SEO enrichment** (server-rendered content that Googlebot rewards):
+   - Auto-generated H1/H2/H3 hierarchy using product name + category + city.
+   - Auto FAQ section (5 Q&As templated from product fields: price range, MOQ, delivery, GST, location).
+   - Internal linking block: "Similar products in [city]", "Other [category] suppliers", "Related categories" — dense link graph = IndiaMART's biggest ranking weapon.
+   - Keyword-rich long-tail meta title formula: `{Product} at Best Price in {City} - {Seller} | BharatTrade`.
 
-**Frontend**
-- `Search.tsx` — when query string has ≥3 words OR user toggles "AI search", call `semantic-search` instead of the current ILIKE path; keep keyword search as fallback if edge function errors.
-- New home hero component `AiDiscoveryBar` — big "What are you looking for?" input above categories; submits to `/search?q=...&ai=1`.
-- Auto-reindex a product when its name/description/category changes (call edge function after `MyProducts` save).
+5. **Indexing accelerators**:
+   - IndexNow ping edge function — auto-notifies Bing/Yandex on product publish/update.
+   - Google Indexing API stub (user provides service account JSON as secret) — pings on create.
+   - Trigger on `products`, `seller_profiles`, `local_landing_pages` insert/update fires a `pg_net` call to the indexnow function.
 
----
+6. **Performance signals** (Core Web Vitals):
+   - Add `<link rel="preconnect">` and `rel="dns-prefetch"` for Supabase + image CDN.
+   - Lazy-load below-fold images, add explicit `width`/`height` to prevent CLS.
 
-### Track B — Programmatic city × category SEO
+## Part B — Local Landing Pages (admin-curated)
 
-Goal: `/suppliers/pvc-pipe/chennai` style pages, and every combo shipped in `sitemap.xml`.
+7. **Migration** — new tables:
+   ```sql
+   local_landing_pages (
+     id, slug UNIQUE, title, h1, meta_description,
+     city, state, category_id NULLABLE, page_type,  -- 'suppliers_in_city' | 'manufacturers_in_city' | 'dealers_in_city' | 'custom'
+     hero_content, intro_html, faq JSONB, footer_html,
+     is_published, published_at, created_by, updated_at
+   )
+   local_landing_page_sellers (page_id, seller_id, position, is_featured)
+   seo_snapshots (path PK, html, rendered_at, expires_at)
+   ```
+   Full GRANTs + RLS: public SELECT on published rows; admin ALL.
 
-**Route**
-- New route `/suppliers/:categorySlug/:citySlug` → new page `SuppliersByCityCategory.tsx`
-  - Resolves category by slug, city by slug (title-cased match against `seller_profiles.city`)
-  - Lists approved sellers with active products in that category × city, ordered by trust score
-  - SEO block: dynamic title `"{Category} Manufacturers & Suppliers in {City} | BharatTrade"`, meta description, canonical, `ItemList` + `LocalBusiness` JSON-LD per seller, single H1, breadcrumbs
-  - Empty-state still renders a valid page (so Google keeps the URL) with "No verified suppliers yet — post a requirement" CTA and links to nearby cities
-- Add a "Suppliers in your city" strip on the category page linking to the top 6 city pages for that category.
+8. **Admin module** `/admin/local-pages` (`src/pages/admin/LocalLandingPages.tsx`)
+   - List with search/pagination/sort.
+   - Create/Edit form: page type dropdown, city/state, optional category, custom slug, title/H1/meta, hero, rich-text intro, FAQ builder, publish toggle.
+   - **Seller picker**: searchable multi-select of approved sellers filtered by city/category with reorder + "featured" toggle.
+   - "Auto-suggest sellers" button → prefills from `seller_profiles` matching city + optional category, sorted by trust_score.
+   - "Preview" button opens the public route.
+   - Sidebar entry added to `DashboardLayout`.
 
-**Sitemap**
-- Replace static `public/sitemap.xml` with `scripts/generate-sitemap.ts` wired to `predev` / `prebuild`
-- Entries: static routes + every active category slug + every `(category, city)` pair that has ≥1 active seller (pulled from Supabase at build time with the service key from `.env` locally — falls back to categories-only if unreachable)
-- `public/robots.txt` gets a `Sitemap:` directive pointing at the published URL
+9. **Public route** `/local/:slug` (`src/pages/LocalLandingPage.tsx`)
+   - Full Helmet meta + JSON-LD (`CollectionPage` + `ItemList` of sellers + `BreadcrumbList` + `FAQPage`).
+   - H1 = admin-set, hero, intro copy, seller cards (WhatsApp/Call/Profile), featured products from those sellers, FAQ accordion, related city/category links.
+   - Registered in `App.tsx`.
 
----
-
-### Track C — Product page action bar (4 buttons)
-
-Replace the current CTA area on `ProductDetail.tsx` with a single sticky action bar (desktop: right column; mobile: bottom sheet, replacing the current "Enquire Now" sticky):
-
-1. **WhatsApp Supplier** — `https://wa.me/91<digits>?text=<prefilled product URL + name>`. Hidden when `seller.whatsapp` is empty. Uses new `whatsapp` seller field already present in `EditProfile`.
-2. **Call Supplier** — `tel:+91...`. **Hidden when `seller.phone` is empty** (per your choice).
-3. **Request Quote** — opens the existing `EnquiryForm` dialog.
-4. **Send Requirement** — navigates to `/post-requirement?category=<id>&product=<id>` prefilled.
-
-Each click fires the existing `useIntentTracking` signal (`whatsapp_click`, `call_click`, `enquiry`, `rfq_edit`) so seller analytics attributes them correctly.
-
----
+10. **Auto-generated variants** — a nightly edge job (`cron` + `pg_net`) also generates *automatic* pages (no admin required) for every city×category that has ≥3 active sellers, stored in `local_landing_pages` with `page_type='auto'`. Admin can then take one over and edit.
 
 ## Technical notes
+- Prerender caching keyed by path; invalidated by DB triggers writing to `seo_snapshots` with `expires_at = now()`.
+- Sitemap function returns `Content-Type: application/xml` and paginates.
+- Indexing API/IndexNow: keys stored as Supabase secrets.
+- All new edge functions declared in `supabase/config.toml` with `verify_jwt = false`.
+- No changes to existing user-facing UI beyond the new admin module + new public route.
 
-- Embeddings use `halfvec(3072)` because the Lovable AI Gateway default (`google/gemini-embedding-001`) returns 3072-dim vectors and pgvector's HNSW needs the halfvec cast above 2000 dims.
-- Search RPC's geo boost: `similarity + (case when lower(sp.city)=lower(p_city) then 0.05 else 0 end)` — nearby suppliers rank first without hard-filtering by city.
-- Sitemap generator will use the Supabase JS client with `VITE_SUPABASE_URL` + publishable key (public reads only — safe at build time).
-- No changes to admin/seller sidebar in this plan; if you still see the seller navy sidebar not applying, that's a separate hard-refresh / cache issue — say the word and I'll investigate in a follow-up turn.
+## Out of scope (call out to user)
+- True SSR migration (Next/Remix) — the prerender-for-bots approach gives ~95% of the SEO benefit without a rewrite.
+- Paid link-building / off-page SEO — no code can substitute for backlinks over time.
 
----
-
-## Out of scope (call out for a later turn)
-
-- "AI Buyer Discovery" conversational agent (LLM chat that suggests products/suppliers) — the semantic search bar covers the search-friction part; a full chat agent is a larger build.
-- Cross-sell "Buyers also enquired" recommender — noted, not in this batch.
-- Smart multi-facet search index (brand/material/color/size/usage/synonyms) — semantic embeddings partly solve this; a structured facet index is a separate track.
+## Files to add / change
+- New: `supabase/functions/prerender/index.ts`, `sitemap-xml/index.ts`, `indexnow-ping/index.ts`
+- New: `src/pages/admin/LocalLandingPages.tsx`, `src/pages/LocalLandingPage.tsx`
+- New migration: 3 tables + triggers + cron
+- Edit: `src/App.tsx` (routes), `src/components/layouts/DashboardLayout.tsx` (sidebar), `src/pages/ProductDetail.tsx` + `SellerProfile.tsx` + `CategoryPage.tsx` (enriched JSON-LD, FAQ, internal links), `public/robots.txt` (sitemap URL), `supabase/config.toml`.
