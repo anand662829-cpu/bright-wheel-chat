@@ -35,7 +35,7 @@ export default function Categories() {
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-sm text-accent mb-3">
-                <TrendingUp className="h-4 w-4" /> IndiaMART-style supplier categories
+                <TrendingUp className="h-4 w-4" /> Verified supplier categories across India
               </div>
               <h1 className="text-3xl md:text-4xl font-bold mb-2">Browse Products by Category</h1>
               <p className="text-muted-foreground max-w-2xl">Explore verified suppliers, manufacturers and wholesalers across industrial, construction, textile, food, healthcare and more categories.</p>
