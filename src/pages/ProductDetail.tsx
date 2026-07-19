@@ -165,7 +165,7 @@ export default function ProductDetail() {
           *,
           seller_profiles(
             id, business_name, city, state, logo_url, banner_url,
-            verification_status, trust_score, response_rate, 
+            verification_status, trust_score, response_rate, phone, whatsapp, email,
             avg_response_time, description, established_year,
             business_type, employee_count, annual_turnover, address, website, user_id, slug
           ),
@@ -182,7 +182,7 @@ export default function ProductDetail() {
             *,
             seller_profiles(
               id, business_name, city, state, logo_url, banner_url,
-              verification_status, trust_score, response_rate, 
+              verification_status, trust_score, response_rate, phone, whatsapp, email,
               avg_response_time, description, established_year,
               business_type, employee_count, annual_turnover, address, website, user_id, slug
             ),
@@ -864,8 +864,45 @@ export default function ProductDetail() {
               </div>
             )}
 
+            {/* Quick-contact action bar (WhatsApp / Call / Quote / Requirement) */}
+            {seller && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-4">
+                {seller.whatsapp || seller.phone ? (
+                  <a
+                    href={`https://wa.me/${(seller.whatsapp || seller.phone || "").replace(/[^0-9]/g, "")}?text=${encodeURIComponent(`Hi, I'm interested in ${product.name} listed on BharatTrade.`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-2 rounded-xl border-2 border-[#25D366] bg-[#25D366]/10 text-[#128C7E] hover:bg-[#25D366] hover:text-white px-3 py-3 text-sm font-semibold transition-colors"
+                  >
+                    <MessageSquare className="h-4 w-4" /> WhatsApp
+                  </a>
+                ) : null}
+                {seller.phone ? (
+                  <a
+                    href={`tel:${seller.phone}`}
+                    className="flex items-center justify-center gap-2 rounded-xl border-2 border-primary bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground px-3 py-3 text-sm font-semibold transition-colors"
+                  >
+                    <Phone className="h-4 w-4" /> Call Supplier
+                  </a>
+                ) : null}
+                <button
+                  onClick={() => setEnquiryOpen(true)}
+                  className="flex items-center justify-center gap-2 rounded-xl border-2 border-accent bg-accent/10 text-accent hover:bg-accent hover:text-accent-foreground px-3 py-3 text-sm font-semibold transition-colors"
+                >
+                  <IndianRupee className="h-4 w-4" /> Request Quote
+                </button>
+                <Link
+                  to={`/post-requirement?product=${encodeURIComponent(product.name)}${product.category_id ? `&category=${product.category_id}` : ""}`}
+                  className="flex items-center justify-center gap-2 rounded-xl border-2 bg-card hover:bg-muted px-3 py-3 text-sm font-semibold transition-colors"
+                >
+                  <Package className="h-4 w-4" /> Send Requirement
+                </Link>
+              </div>
+            )}
+
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 pt-4">
+
               <Dialog open={enquiryOpen} onOpenChange={(next) => { setEnquiryOpen(next); if (!next) setEnquiryReceipt(null); }}>
                 <DialogTrigger asChild>
                   <Button size="lg" className="flex-1 gradient-accent hover:opacity-90 text-lg h-14">

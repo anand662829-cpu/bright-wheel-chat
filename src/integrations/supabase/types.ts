@@ -829,6 +829,7 @@ export type Database = {
           created_at: string
           currency: string | null
           description: string | null
+          embedding_updated_at: string | null
           enquiry_count: number | null
           features: string[] | null
           hsn_code: string | null
@@ -848,6 +849,7 @@ export type Database = {
           price_unit: string | null
           primary_image_url: string | null
           rank_score: number | null
+          search_embedding: unknown
           seller_id: string
           short_description: string | null
           sku: string | null
@@ -867,6 +869,7 @@ export type Database = {
           created_at?: string
           currency?: string | null
           description?: string | null
+          embedding_updated_at?: string | null
           enquiry_count?: number | null
           features?: string[] | null
           hsn_code?: string | null
@@ -886,6 +889,7 @@ export type Database = {
           price_unit?: string | null
           primary_image_url?: string | null
           rank_score?: number | null
+          search_embedding?: unknown
           seller_id: string
           short_description?: string | null
           sku?: string | null
@@ -905,6 +909,7 @@ export type Database = {
           created_at?: string
           currency?: string | null
           description?: string | null
+          embedding_updated_at?: string | null
           enquiry_count?: number | null
           features?: string[] | null
           hsn_code?: string | null
@@ -924,6 +929,7 @@ export type Database = {
           price_unit?: string | null
           primary_image_url?: string | null
           rank_score?: number | null
+          search_embedding?: unknown
           seller_id?: string
           short_description?: string | null
           sku?: string | null
@@ -1817,6 +1823,29 @@ export type Database = {
       is_seller_profile_owner: {
         Args: { _seller_id: string; _user_id: string }
         Returns: boolean
+      }
+      match_products: {
+        Args: {
+          match_count?: number
+          p_city?: string
+          query_embedding: unknown
+        }
+        Returns: {
+          category_id: string
+          currency: string
+          id: string
+          name: string
+          price: number
+          primary_image_url: string
+          seller_business_name: string
+          seller_city: string
+          seller_id: string
+          seller_slug: string
+          short_description: string
+          similarity: number
+          slug: string
+          unit: string
+        }[]
       }
       match_sellers_for_requirement: {
         Args: { p_requirement_id: string }

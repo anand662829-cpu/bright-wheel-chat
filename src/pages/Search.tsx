@@ -15,9 +15,10 @@ import { useIntentTracking } from "@/hooks/useIntentTracking";
 import { EnquiryForm } from "@/components/EnquiryForm";
 
 export default function Search() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { slug } = useParams<{ slug: string }>();
   const query = searchParams.get("q") || "";
+  const aiMode = searchParams.get("ai") === "1" || (query.trim().split(/\s+/).length >= 3);
   const { trackSearch } = useIntentTracking();
   
   const [products, setProducts] = useState<any[]>([]);
@@ -67,7 +68,7 @@ export default function Search() {
 
   useEffect(() => {
     fetchProducts();
-  }, [query, selectedCategory, priceRange, verifiedOnly, sortBy, selectedLocations, categories.length]);
+  }, [query, aiMode, selectedCategory, priceRange, verifiedOnly, sortBy, selectedLocations, categories.length]);
 
   const fetchCategories = async () => {
     const { data } = await supabase.from("categories").select("*").eq("is_active", true).order("name");
@@ -76,6 +77,46 @@ export default function Search() {
 
   const fetchProducts = async () => {
     setLoading(true);
+
+    // AI semantic search branch — used when ?ai=1 or query has 3+ words
+    if (aiMode && query.trim()) {
+      try {
+        const { data: sem, error: semErr } = await supabase.functions.invoke("semantic-search", {
+          body: { q: query, limit: 48 },
+        });
+        if (!semErr && sem?.results?.length) {
+          const mapped = sem.results.map((r: any) => ({
+            id: r.id,
+            name: r.name,
+            slug: r.slug,
+            short_description: r.short_description,
+            price: r.price,
+            price_min: r.price,
+            price_max: r.price,
+            currency: r.currency,
+            unit: r.unit,
+            primary_image_url: r.primary_image_url,
+            category_id: r.category_id,
+            seller_id: r.seller_id,
+            _similarity: r.similarity,
+            seller_profiles: {
+              id: r.seller_id,
+              business_name: r.seller_business_name,
+              city: r.seller_city,
+              slug: r.seller_slug,
+            },
+          }));
+          setProducts(mapped);
+          const uniq = [...new Set(mapped.map((p: any) => p.seller_profiles?.city).filter(Boolean))];
+          setLocations(uniq as string[]);
+          setLoading(false);
+          return;
+        }
+      } catch (e) {
+        console.warn("semantic-search failed, falling back to keyword", e);
+      }
+    }
+
     let q = supabase
       .from("products")
       .select(`*, seller_profiles(*), categories(*)`)
@@ -95,40 +136,26 @@ export default function Search() {
     if (priceRange[1] < 100000) q = q.lte("price_max", priceRange[1]);
     if (verifiedOnly) q = q.eq("seller_profiles.verification_status", "verified");
 
-    // Sort
-    if (sortBy === "newest") {
-      q = q.order("created_at", { ascending: false });
-    } else if (sortBy === "price_low") {
-      q = q.order("price_min", { ascending: true });
-    } else if (sortBy === "price_high") {
-      q = q.order("price_min", { ascending: false });
-    } else if (sortBy === "popular") {
-      q = q.order("view_count", { ascending: false });
-    }
+    if (sortBy === "newest") q = q.order("created_at", { ascending: false });
+    else if (sortBy === "price_low") q = q.order("price_min", { ascending: true });
+    else if (sortBy === "price_high") q = q.order("price_min", { ascending: false });
+    else if (sortBy === "popular") q = q.order("view_count", { ascending: false });
 
     const { data } = await q.limit(50);
     let filteredData = data || [];
 
-    // Filter by location if selected
     if (selectedLocations.length > 0) {
       filteredData = filteredData.filter((p) =>
         selectedLocations.includes(p.seller_profiles?.city || "")
       );
     }
-
-    // Filter by verified only (post-fetch since it's a join)
     if (verifiedOnly) {
-      filteredData = filteredData.filter(
-        (p) => p.seller_profiles?.verification_status === "verified"
-      );
+      filteredData = filteredData.filter((p) => p.seller_profiles?.verification_status === "verified");
     }
 
     setProducts(filteredData);
-
-    // Extract unique locations
     const uniqueLocations = [...new Set(data?.map((p) => p.seller_profiles?.city).filter(Boolean))];
     setLocations(uniqueLocations as string[]);
-
     setLoading(false);
   };
 

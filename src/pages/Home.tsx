@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
+import { AiDiscoveryBar } from "@/components/AiDiscoveryBar";
 import { UrgencyBadgeStack } from "@/lib/urgencyBadges";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -242,6 +243,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* AI Buyer Discovery */}
+      <AiDiscoveryBar />
 
       {/* Recently Listed Products */}
       {recentProducts.length > 0 && (

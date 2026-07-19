@@ -1,1 +1,7 @@
 project_id = "wjtxyoaqtxsfbtrzsimb"
+
+[functions.semantic-search]
+verify_jwt = false
+
+[functions.embed-product]
+verify_jwt = false
