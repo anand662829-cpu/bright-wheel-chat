@@ -126,7 +126,7 @@ const Auth = () => {
           <div className="text-center">
             <div className="inline-flex items-center gap-2 mb-4 lg:hidden">
               <Building2 className="h-8 w-8 text-primary" />
-              <h1 className="text-2xl font-bold">B2B Market</h1>
+              <h1 className="text-2xl font-bold">BharatTrade</h1>
             </div>
             <div className="inline-flex items-center gap-2 px-4 py-2 mb-4 rounded-full bg-accent/10 border border-accent/20">
               <Store className="h-4 w-4 text-accent" />
