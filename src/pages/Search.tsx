@@ -15,9 +15,10 @@ import { useIntentTracking } from "@/hooks/useIntentTracking";
 import { EnquiryForm } from "@/components/EnquiryForm";
 
 export default function Search() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { slug } = useParams<{ slug: string }>();
   const query = searchParams.get("q") || "";
+  const aiMode = searchParams.get("ai") === "1" || (query.trim().split(/\s+/).length >= 3);
   const { trackSearch } = useIntentTracking();
   
   const [products, setProducts] = useState<any[]>([]);
