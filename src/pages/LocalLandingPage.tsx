@@ -1,0 +1,193 @@
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import { supabase } from "@/integrations/supabase/client";
+import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Building2, MapPin, ShieldCheck, Phone, MessageSquare, Package } from "lucide-react";
+
+const BASE = "https://bright-wheel-chat.lovable.app";
+
+export default function LocalLandingPage() {
+  const { slug = "" } = useParams();
+  const [page, setPage] = useState<any>(null);
+  const [sellers, setSellers] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
+  const [category, setCategory] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      setLoading(true);
+      const { data: p } = await supabase.from("local_landing_pages").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
+      setPage(p);
+      if (p) {
+        if (p.category_id) {
+          const { data: c } = await supabase.from("categories").select("id, name, slug").eq("id", p.category_id).maybeSingle();
+          setCategory(c);
+        }
+        const { data: sRows } = await supabase.from("local_landing_page_sellers").select("seller_id, position, is_featured, seller_profiles:seller_id(id, business_name, company_name, city, slug, trust_score, verification_status, phone, whatsapp, logo_url, about, description)").eq("page_id", p.id).order("position");
+        const list = (sRows || []).map((r: any) => ({ ...r.seller_profiles, is_featured: r.is_featured })).filter(Boolean);
+        setSellers(list);
+        if (list.length) {
+          const ids = list.map((s: any) => s.id);
+          let pq = supabase.from("products").select("id, name, slug, primary_image_url, price, currency, seller_id").in("seller_id", ids).eq("is_active", true).limit(24);
+          if (p.category_id) pq = pq.eq("category_id", p.category_id);
+          const { data: prods } = await pq;
+          setProducts(prods || []);
+        }
+      }
+      setLoading(false);
+    })();
+  }, [slug]);
+
+  if (loading) {
+    return <MarketplaceLayout><div className="container mx-auto p-8 text-center text-muted-foreground">Loading…</div></MarketplaceLayout>;
+  }
+  if (!page) {
+    return <MarketplaceLayout><div className="container mx-auto p-8 text-center">Page not found</div></MarketplaceLayout>;
+  }
+
+  const url = `${BASE}/local/${page.slug}`;
+  const faqItems: Array<{ q: string; a: string }> = Array.isArray(page.faq) ? page.faq : [];
+
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: page.title,
+      description: page.meta_description,
+      url,
+      mainEntity: {
+        "@type": "ItemList",
+        itemListElement: sellers.slice(0, 20).map((s, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          item: {
+            "@type": "LocalBusiness",
+            name: s.business_name || s.company_name,
+            address: { "@type": "PostalAddress", addressLocality: s.city, addressRegion: page.state, addressCountry: "IN" },
+            telephone: s.phone,
+            url: `${BASE}/seller-profile/${s.slug || s.id}`,
+          },
+        })),
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: BASE },
+        { "@type": "ListItem", position: 2, name: page.city, item: url },
+      ],
+    },
+    ...(faqItems.length ? [{
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqItems.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    }] : []),
+  ];
+
+  return (
+    <MarketplaceLayout>
+      <Helmet>
+        <title>{page.title}</title>
+        <meta name="description" content={page.meta_description || ""} />
+        <link rel="canonical" href={url} />
+        <meta property="og:title" content={page.title} />
+        <meta property="og:description" content={page.meta_description || ""} />
+        <meta property="og:url" content={url} />
+        <meta property="og:type" content="website" />
+        <meta name="robots" content="index,follow,max-image-preview:large" />
+        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      </Helmet>
+
+      <div className="bg-gradient-to-br from-primary/10 via-background to-accent/10 border-b">
+        <div className="container mx-auto px-4 py-8 md:py-12">
+          <nav className="text-xs text-muted-foreground mb-3">
+            <Link to="/" className="hover:text-primary">Home</Link> ›{" "}
+            {category && <><Link to={`/category/${category.slug}`} className="hover:text-primary">{category.name}</Link> › </>}
+            {page.city}
+          </nav>
+          <h1 className="text-2xl md:text-4xl font-bold">{page.h1}</h1>
+          {page.hero_content && <p className="mt-2 text-sm md:text-base text-muted-foreground max-w-2xl">{page.hero_content}</p>}
+          <p className="mt-2 text-xs text-muted-foreground">{sellers.length} verified {sellers.length === 1 ? "supplier" : "suppliers"} · {products.length} products</p>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-6 md:py-10 space-y-10">
+        {page.intro_html && <section className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: page.intro_html }} />}
+
+        <section>
+          <h2 className="text-xl font-semibold mb-4">Top Suppliers</h2>
+          {sellers.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No suppliers listed yet.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {sellers.map((s) => (
+                <Card key={s.id} className={s.is_featured ? "ring-2 ring-primary" : ""}>
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="h-12 w-12 rounded-lg bg-muted overflow-hidden flex items-center justify-center shrink-0">
+                        {s.logo_url ? <img src={s.logo_url} alt={s.business_name} className="w-full h-full object-cover" /> : <Building2 className="h-6 w-6 text-muted-foreground" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <Link to={`/seller-profile/${s.slug || s.id}`} className="font-semibold hover:text-primary line-clamp-1">{s.business_name || s.company_name}</Link>
+                        <div className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" />{s.city}</div>
+                        <div className="flex gap-1 mt-1">
+                          {s.verification_status === "verified" && <Badge variant="outline" className="text-[10px] gap-1 border-trust/40 text-trust"><ShieldCheck className="h-3 w-3" /> Verified</Badge>}
+                          {s.is_featured && <Badge className="text-[10px] bg-primary">Featured</Badge>}
+                        </div>
+                      </div>
+                    </div>
+                    {(s.about || s.description) && <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{s.about || s.description}</p>}
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {(s.whatsapp || s.phone) && <a href={`https://wa.me/${(s.whatsapp || s.phone).replace(/[^0-9]/g, "")}`} target="_blank" rel="noopener noreferrer" className="text-xs inline-flex items-center justify-center gap-1 rounded-md border border-[#25D366] text-[#128C7E] py-1.5 font-medium"><MessageSquare className="h-3 w-3" /> WhatsApp</a>}
+                      {s.phone && <a href={`tel:${s.phone}`} className="text-xs inline-flex items-center justify-center gap-1 rounded-md border border-primary text-primary py-1.5 font-medium"><Phone className="h-3 w-3" /> Call</a>}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {products.length > 0 && (
+          <section>
+            <h2 className="text-xl font-semibold mb-4">Products from {page.city}</h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {products.map((p: any) => (
+                <Link key={p.id} to={`/product/${p.slug || p.id}`} className="group">
+                  <Card className="overflow-hidden hover:shadow-md transition h-full">
+                    <div className="aspect-square bg-muted flex items-center justify-center">
+                      {p.primary_image_url ? <img src={p.primary_image_url} alt={p.name} className="w-full h-full object-cover" /> : <Package className="h-8 w-8 text-muted-foreground" />}
+                    </div>
+                    <CardContent className="p-2">
+                      <p className="text-xs font-medium line-clamp-2 group-hover:text-primary">{p.name}</p>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {faqItems.length > 0 && (
+          <section>
+            <h2 className="text-xl font-semibold mb-4">Frequently Asked Questions</h2>
+            <Accordion type="single" collapsible>
+              {faqItems.map((f, i) => (
+                <AccordionItem key={i} value={`f${i}`}>
+                  <AccordionTrigger>{f.q}</AccordionTrigger>
+                  <AccordionContent>{f.a}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </section>
+        )}
+      </div>
+    </MarketplaceLayout>
+  );
+}

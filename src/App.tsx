@@ -15,6 +15,8 @@ import SellerProfile from "./pages/SellerProfile";
 import Categories from "./pages/Categories";
 import CategoryPage from "./pages/CategoryPage";
 import SuppliersByCityCategory from "./pages/SuppliersByCityCategory";
+import LocalLandingPage from "./pages/LocalLandingPage";
+import LocalLandingPages from "./pages/admin/LocalLandingPages";
 import PostRequirement from "./pages/PostRequirement";
 import MatchedLeads from "./pages/seller/MatchedLeads";
 
@@ -77,6 +79,7 @@ const App = () => (
           <Route path="/categories" element={<Categories />} />
           <Route path="/category/:slug" element={<CategoryPage />} />
           <Route path="/suppliers/:categorySlug/:citySlug" element={<SuppliersByCityCategory />} />
+          <Route path="/local/:slug" element={<LocalLandingPage />} />
           <Route path="/post-requirement" element={<PostRequirement />} />
           <Route path="/requirements" element={<PostRequirement />} />
           <Route path="/about" element={<About />} />
@@ -111,6 +114,7 @@ const App = () => (
           <Route path="/admin/settings" element={<PlatformSettings />} />
           <Route path="/admin/auto-leads" element={<AutoLeads />} />
           <Route path="/admin/today" element={<TodayAnalysis />} />
+          <Route path="/admin/local-pages" element={<LocalLandingPages />} />
 
           {/* Catch-all */}
           <Route path="*" element={<NotFound />} />
