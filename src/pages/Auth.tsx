@@ -99,7 +99,7 @@ const Auth = () => {
               <Building2 className="h-12 w-12 text-white" />
             </div>
           </div>
-          <h1 className="text-5xl font-bold text-white tracking-tight">Sell on B2B Market</h1>
+          <h1 className="text-5xl font-bold text-white tracking-tight">Sell on BharatTrade</h1>
           <p className="text-xl text-white/70 font-medium leading-relaxed">
             Connect with large-volume buyers across India. Get verified, get leads, grow your business.
           </p>
