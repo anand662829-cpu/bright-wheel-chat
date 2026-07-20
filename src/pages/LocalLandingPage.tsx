@@ -6,9 +6,14 @@ import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Building2, MapPin, ShieldCheck, Phone, MessageSquare, Package } from "lucide-react";
+import { Building2, MapPin, ShieldCheck, Phone, MessageSquare, Package, ArrowRight } from "lucide-react";
+import { getDeviceId } from "@/hooks/useDeviceId";
 
 const BASE = "https://bright-wheel-chat.lovable.app";
+
+function slugifyCity(s: string) {
+  return (s || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
 
 export default function LocalLandingPage() {
   const { slug = "" } = useParams();
@@ -16,6 +21,8 @@ export default function LocalLandingPage() {
   const [sellers, setSellers] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [category, setCategory] = useState<any>(null);
+  const [relatedPages, setRelatedPages] = useState<any[]>([]);
+  const [relatedCategories, setRelatedCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -24,6 +31,18 @@ export default function LocalLandingPage() {
       const { data: p } = await supabase.from("local_landing_pages").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
       setPage(p);
       if (p) {
+        // Fire-and-forget view tracking
+        try {
+          await supabase.rpc("record_local_page_view", {
+            p_page_id: p.id,
+            p_device_id: getDeviceId(),
+            p_session_id: sessionStorage.getItem("bt_ephemeral_session_id") || null,
+            p_referrer: document.referrer || null,
+            p_path: window.location.pathname,
+            p_user_agent: navigator.userAgent,
+          });
+        } catch {}
+
         if (p.category_id) {
           const { data: c } = await supabase.from("categories").select("id, name, slug").eq("id", p.category_id).maybeSingle();
           setCategory(c);
@@ -33,25 +52,30 @@ export default function LocalLandingPage() {
         setSellers(list);
         if (list.length) {
           const ids = list.map((s: any) => s.id);
-          let pq = supabase.from("products").select("id, name, slug, primary_image_url, price, currency, seller_id").in("seller_id", ids).eq("is_active", true).limit(24);
+          let pq = supabase.from("products").select("id, name, slug, primary_image_url, price, currency, seller_id, category_id").in("seller_id", ids).eq("is_active", true).limit(24);
           if (p.category_id) pq = pq.eq("category_id", p.category_id);
           const { data: prods } = await pq;
           setProducts(prods || []);
         }
+
+        // Internal linking: other local pages in same city or same category
+        const [{ data: same }, { data: cats }] = await Promise.all([
+          supabase.from("local_landing_pages").select("slug, title, city, category_id").eq("is_published", true).neq("id", p.id).or(`city.ilike.${p.city},category_id.eq.${p.category_id || "00000000-0000-0000-0000-000000000000"}`).limit(12),
+          supabase.from("categories").select("id, name, slug").eq("is_active", true).limit(20),
+        ]);
+        setRelatedPages(same || []);
+        setRelatedCategories(cats || []);
       }
       setLoading(false);
     })();
   }, [slug]);
 
-  if (loading) {
-    return <MarketplaceLayout><div className="container mx-auto p-8 text-center text-muted-foreground">Loading…</div></MarketplaceLayout>;
-  }
-  if (!page) {
-    return <MarketplaceLayout><div className="container mx-auto p-8 text-center">Page not found</div></MarketplaceLayout>;
-  }
+  if (loading) return <MarketplaceLayout><div className="container mx-auto p-8 text-center text-muted-foreground">Loading…</div></MarketplaceLayout>;
+  if (!page) return <MarketplaceLayout><div className="container mx-auto p-8 text-center">Page not found</div></MarketplaceLayout>;
 
   const url = `${BASE}/local/${page.slug}`;
   const faqItems: Array<{ q: string; a: string }> = Array.isArray(page.faq) ? page.faq : [];
+  const citySlug = slugifyCity(page.city);
 
   const jsonLd = [
     {
@@ -63,8 +87,7 @@ export default function LocalLandingPage() {
       mainEntity: {
         "@type": "ItemList",
         itemListElement: sellers.slice(0, 20).map((s, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
+          "@type": "ListItem", position: i + 1,
           item: {
             "@type": "LocalBusiness",
             name: s.business_name || s.company_name,
@@ -75,19 +98,13 @@ export default function LocalLandingPage() {
         })),
       },
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
+    { "@context": "https://schema.org", "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: BASE },
         { "@type": "ListItem", position: 2, name: page.city, item: url },
-      ],
-    },
-    ...(faqItems.length ? [{
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faqItems.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-    }] : []),
+      ] },
+    ...(faqItems.length ? [{ "@context": "https://schema.org", "@type": "FAQPage",
+      mainEntity: faqItems.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }] : []),
   ];
 
   return (
@@ -162,7 +179,7 @@ export default function LocalLandingPage() {
                 <Link key={p.id} to={`/product/${p.slug || p.id}`} className="group">
                   <Card className="overflow-hidden hover:shadow-md transition h-full">
                     <div className="aspect-square bg-muted flex items-center justify-center">
-                      {p.primary_image_url ? <img src={p.primary_image_url} alt={p.name} className="w-full h-full object-cover" /> : <Package className="h-8 w-8 text-muted-foreground" />}
+                      {p.primary_image_url ? <img src={p.primary_image_url} alt={p.name} className="w-full h-full object-cover" loading="lazy" /> : <Package className="h-8 w-8 text-muted-foreground" />}
                     </div>
                     <CardContent className="p-2">
                       <p className="text-xs font-medium line-clamp-2 group-hover:text-primary">{p.name}</p>
@@ -173,6 +190,44 @@ export default function LocalLandingPage() {
             </div>
           </section>
         )}
+
+        {/* Internal linking hub */}
+        <section className="border-t pt-8">
+          <h2 className="text-xl font-semibold mb-4">Explore more</h2>
+          <div className="grid md:grid-cols-2 gap-6">
+            {relatedPages.length > 0 && (
+              <div>
+                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-2">Related local pages</h3>
+                <ul className="space-y-1">
+                  {relatedPages.map((rp) => (
+                    <li key={rp.slug}>
+                      <Link to={`/local/${rp.slug}`} className="text-sm text-primary hover:underline inline-flex items-center gap-1">
+                        <ArrowRight className="h-3 w-3" /> {rp.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div>
+              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-2">Browse categories in {page.city}</h3>
+              <div className="flex flex-wrap gap-2">
+                {relatedCategories.slice(0, 12).map((c) => (
+                  <Link key={c.id} to={`/suppliers/${c.slug}/${citySlug}`} className="text-xs px-2 py-1 rounded-full border hover:bg-primary/10 hover:border-primary/40">
+                    {c.name} in {page.city}
+                  </Link>
+                ))}
+              </div>
+              {category && (
+                <div className="mt-3">
+                  <Link to={`/category/${category.slug}`} className="text-sm text-primary hover:underline">
+                    See all {category.name} suppliers →
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
 
         {faqItems.length > 0 && (
           <section>
