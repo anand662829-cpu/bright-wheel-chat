@@ -6,6 +6,7 @@ import { AiDiscoveryBar } from "@/components/AiDiscoveryBar";
 import { UrgencyBadgeStack } from "@/lib/urgencyBadges";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Helmet } from "react-helmet-async";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -116,6 +117,72 @@ export default function Home() {
   };
 
   return (
+
+    <>
+  <Helmet>
+
+    <title>
+      BharatTrade | India's Trusted B2B Marketplace for Manufacturers & Suppliers
+    </title>
+
+    <meta
+      name="description"
+      content="Connect with verified manufacturers, suppliers, wholesalers and exporters across India. Discover products, post RFQs, receive competitive quotes and grow your business with BharatTrade."
+    />
+
+    <meta
+      name="keywords"
+      content="B2B Marketplace India, Manufacturers, Suppliers, Wholesalers, Exporters, Industrial Products, RFQ, BharatTrade"
+    />
+
+    <link
+      rel="canonical"
+      href="https://bharattrade.upcurv.in/"
+    />
+
+    <meta
+      property="og:title"
+      content="BharatTrade | India's Trusted B2B Marketplace"
+    />
+
+    <meta
+      property="og:description"
+      content="Connect with verified manufacturers and suppliers across India."
+    />
+
+    <meta
+      property="og:url"
+      content="https://bharattrade.upcurv.in/"
+    />
+
+    <meta
+      property="og:image"
+      content="https://bharattrade.upcurv.in/og-image.png"
+    />
+
+    <meta
+      name="twitter:card"
+      content="summary_large_image"
+    />
+
+    <meta
+      name="twitter:title"
+      content="BharatTrade | India's Trusted B2B Marketplace"
+    />
+
+    <meta
+      name="twitter:description"
+      content="India's Trusted B2B Marketplace connecting buyers and suppliers."
+    />
+
+    <meta
+      name="twitter:image"
+      content="https://bharattrade.upcurv.in/og-image.png"
+    />
+
+  </Helmet>
+
+
     <MarketplaceLayout showSearch={false}>
       {/* Hero Section */}
       <section className="relative gradient-hero text-primary-foreground overflow-hidden">
@@ -126,17 +193,27 @@ export default function Home() {
         <div className="container mx-auto px-4 py-16 md:py-24 relative z-10">
           <div className="max-w-4xl mx-auto text-center">
             <Badge className="mb-6 bg-accent text-accent-foreground px-4 py-2 text-sm font-semibold animate-fade-in">
-              🎉 India's #1 B2B Marketplace
+              Trusted by Growing Businesses Across India
             </Badge>
             
-            <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight animate-fade-in" style={{ animationDelay: "0.1s" }}>
-              Connect with <span className="text-gradient">Verified Suppliers</span>
-              <br />Across India
-            </h1>
+            <h1
+  className="text-4xl md:text-6xl font-bold mb-6 leading-tight animate-fade-in"
+  style={{ animationDelay: "0.1s" }}
+>
+  India's Trusted
+  <span className="text-gradient"> B2B Marketplace</span>
+  <br />
+  for Manufacturers & Suppliers
+</h1>
             
-            <p className="text-lg md:text-xl opacity-90 mb-8 max-w-2xl mx-auto animate-fade-in" style={{ animationDelay: "0.2s" }}>
-              Join 10,000+ businesses finding quality manufacturers, wholesalers, and suppliers. Get best prices, guaranteed.
-            </p>
+            <p
+  className="text-lg md:text-xl opacity-90 mb-8 max-w-3xl mx-auto animate-fade-in"
+  style={{ animationDelay: "0.2s" }}
+>
+  Discover verified manufacturers, wholesalers, exporters and suppliers across
+  India. Compare products, post RFQs, receive competitive quotes and grow your
+  business with BharatTrade.
+</p>
 
             {/* Search Bar */}
             <form className="max-w-3xl mx-auto mb-8 animate-fade-in" style={{ animationDelay: "0.3s" }}>
@@ -145,7 +222,7 @@ export default function Home() {
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                   <Input
                     type="search"
-                    placeholder="Search for products, services, or suppliers..."
+                    placeholder="Search products, manufacturers, suppliers or businesses..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-12 h-14 border-0 bg-transparent text-foreground text-lg focus-visible:ring-0"
@@ -179,7 +256,7 @@ export default function Home() {
               <Button size="lg" variant="secondary" asChild className="shadow-lg hover:shadow-xl transition-all">
                 <Link to="/seller/onboarding" className="gap-2">
                   <Building2 className="h-5 w-5" />
-                  Become a Seller - It's Free
+                  Register Your Business Free
                 </Link>
               </Button>
               <Button
@@ -321,7 +398,7 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-end mb-6">
             <div>
-              <h2 className="text-2xl md:text-3xl font-bold mb-1">Shop by Category</h2>
+              <h2 className="text-2xl md:text-3xl font-bold mb-1">Explore Products by Category</h2>
               <p className="text-sm text-muted-foreground">Tap a category to explore subcategories & products</p>
             </div>
             <Button variant="outline" asChild className="hidden md:flex">
@@ -623,7 +700,7 @@ export default function Home() {
         <div className="container mx-auto px-4 relative z-10">
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="text-3xl md:text-4xl font-bold mb-6">
-              Ready to Grow Your Business?
+              Start Buying & Selling Across India
             </h2>
             <p className="text-xl opacity-90 mb-8">
               Join thousands of businesses already trading on India's fastest growing B2B marketplace
@@ -651,5 +728,6 @@ export default function Home() {
         </div>
       </section>
     </MarketplaceLayout>
+    </>
   );
 }
