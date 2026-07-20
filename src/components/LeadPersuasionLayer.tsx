@@ -120,7 +120,7 @@ export function LeadPersuasionLayer({ productId, avgResponseHours, submitted, on
       <div className="fixed right-3 top-24 z-40 hidden max-w-[220px] md:block">
         <div className="rounded-xl border border-warning/40 bg-warning/10 p-2.5 text-xs shadow-md">
           <div className="mb-1 flex items-center gap-1.5 font-semibold text-warning-foreground">
-            <Clock className="h-3.5 w-3.5" /> {PERSUASION_COPY.slotScarcity(slots.left)}
+            <Clock className="h-3.5 w-3.5" /> {PERSUASION_COPY.slotScarcity(slots.left, slots.variant)}
           </div>
           <p className="text-muted-foreground">{PERSUASION_COPY.priceValid(countdown)}</p>
         </div>

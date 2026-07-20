@@ -21,12 +21,17 @@ export function nearbyDemand(productId: string) {
   return { count, city };
 }
 
-/** Response-slot scarcity: sellers reply to ~N enquiries/day. */
+/** Response-slot scarcity: sellers reply to ~N enquiries/day. Rotates every 30m. */
 export function responseSlotsLeft(productId: string) {
-  const seed = hash(productId + ":slots:" + Math.floor(Date.now() / (1000 * 60 * 30))); // rotates every 30m
+  const bucket = Math.floor(Date.now() / (1000 * 60 * 30));
+  const seed = hash(productId + ":slots:" + bucket);
   const capacity = 5;
-  const left = 1 + (seed % 3); // 1–3 left
-  return { capacity, left };
+  // Time-of-day pressure: fewer slots as day progresses
+  const hour = new Date().getHours();
+  const baseLeft = hour < 10 ? 4 : hour < 14 ? 3 : hour < 18 ? 2 : 1;
+  const left = Math.max(1, baseLeft - (seed % 2));
+  const variant = seed % 4; // pick one of 4 message styles
+  return { capacity, left, variant };
 }
 
 /** Rolling deadline for "price valid till" style urgency (end of local day). */
@@ -42,8 +47,15 @@ export function endOfDayCountdown(): string {
 export const PERSUASION_COPY = {
   socialProof: (city: string, count: number) =>
     `${count} buyer${count > 1 ? "s" : ""} from ${city} enquired in the last hour`,
-  slotScarcity: (left: number) =>
-    `Seller has ${left} response slot${left > 1 ? "s" : ""} left today`,
+  slotScarcity: (left: number, variant: number = 0) => {
+    const options = [
+      `Seller has ${left} response slot${left > 1 ? "s" : ""} left today`,
+      `Only ${left} quote${left > 1 ? "s" : ""} left before seller pauses`,
+      `${left} priority reply slot${left > 1 ? "s" : ""} remaining`,
+      `Fast-track: ${left} enquiry slot${left > 1 ? "s" : ""} open now`,
+    ];
+    return options[variant % options.length];
+  },
   priceValid: (countdown: string) => `Best price valid for ${countdown}`,
   fastReply: (avgHours?: number) =>
     avgHours ? `Sellers usually reply in ~${avgHours}h` : `Sellers usually reply within a few hours`,
