@@ -779,6 +779,53 @@ export type Database = {
           },
         ]
       }
+      local_page_views: {
+        Row: {
+          city: string | null
+          country: string | null
+          created_at: string
+          device_id: string | null
+          id: string
+          page_id: string
+          path: string | null
+          referrer: string | null
+          session_id: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          device_id?: string | null
+          id?: string
+          page_id: string
+          path?: string | null
+          referrer?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          device_id?: string | null
+          id?: string
+          page_id?: string
+          path?: string | null
+          referrer?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "local_page_views_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "local_landing_pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string
@@ -1992,6 +2039,17 @@ export type Database = {
           slug: string
           trust_score: number
         }[]
+      }
+      record_local_page_view: {
+        Args: {
+          p_device_id: string
+          p_page_id: string
+          p_path: string
+          p_referrer: string
+          p_session_id: string
+          p_user_agent: string
+        }
+        Returns: undefined
       }
       record_product_view: {
         Args: {
