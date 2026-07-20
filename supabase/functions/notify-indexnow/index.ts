@@ -2,8 +2,8 @@
 // POST { urls: string[] }   OR   { page_id: string }   OR   { all_local: true }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-const BASE = "https://bright-wheel-chat.lovable.app";
-const HOST = "bright-wheel-chat.lovable.app";
+const BASE = "https://bharattrade.upcurv.in";
+const HOST = "bharattrade.upcurv.in";
 const SITEMAP = `${BASE}/functions/v1/sitemap-xml`;
 
 const corsHeaders = {

@@ -58,7 +58,7 @@ export default function SuppliersByCityCategory() {
   const description = category
     ? `Find verified ${category.name.toLowerCase()} suppliers, manufacturers and wholesalers in ${cityDisplay}. Compare prices, get quotes and connect on WhatsApp — all on BharatTrade.`
     : `Verified B2B suppliers in ${cityDisplay} on BharatTrade.`;
-  const url = `https://bright-wheel-chat.lovable.app/suppliers/${categorySlug}/${citySlug}`;
+  const url = `https://bharattrade.upcurv.in/suppliers/${categorySlug}/${citySlug}`;
 
   const jsonLd = category
     ? {
@@ -76,7 +76,7 @@ export default function SuppliersByCityCategory() {
               "@type": "Organization",
               name: s.business_name,
               address: { "@type": "PostalAddress", addressLocality: s.city },
-              url: `https://bright-wheel-chat.lovable.app/seller-profile/${s.slug || s.id}`,
+              url: `https://bharattrade.upcurv.in/seller-profile/${s.slug || s.id}`,
             },
           })),
         },
