@@ -57,14 +57,62 @@ export default function CategoryPage() {
     return () => { active = false; };
   }, [slug]);
 
+  const BASE = "https://bharattrade.upcurv.in";
   const title = category ? `${category.name} — Suppliers, Manufacturers & Products | BharatTrade` : "Category | BharatTrade";
-  const desc = category ? `Browse verified suppliers and products under ${category.name}. Compare prices, view catalogs and send enquiries.` : "";
+  const desc = category
+    ? `Browse ${products.length}+ verified ${category.name.toLowerCase()} suppliers on BharatTrade. Compare prices, view catalogs, request quotes and connect via WhatsApp or phone.`
+    : "";
+  const url = category ? `${BASE}/category/${category.slug}` : BASE;
+  const ogImage = category?.image_url || `${BASE}/placeholder.svg`;
+
+  const categoryJsonLd = category ? [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: category.name,
+      description: desc,
+      url,
+      breadcrumb: {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: BASE },
+          { "@type": "ListItem", position: 2, name: "Categories", item: `${BASE}/categories` },
+          ...(parent ? [{ "@type": "ListItem", position: 3, name: parent.name, item: `${BASE}/category/${parent.slug}` }] : []),
+          { "@type": "ListItem", position: parent ? 4 : 3, name: category.name, item: url },
+        ],
+      },
+      mainEntity: {
+        "@type": "ItemList",
+        numberOfItems: products.length,
+        itemListElement: products.slice(0, 20).map((p: any, i: number) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          url: `${BASE}/product/${p.slug || p.id}`,
+          name: p.name,
+        })),
+      },
+    },
+  ] : [];
 
   return (
     <MarketplaceLayout>
       <Helmet>
         <title>{title}</title>
         <meta name="description" content={desc} />
+        <link rel="canonical" href={url} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={desc} />
+        <meta property="og:url" content={url} />
+        <meta property="og:type" content="website" />
+        <meta property="og:image" content={ogImage} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={desc} />
+        <meta name="twitter:image" content={ogImage} />
+        <meta name="robots" content="index,follow,max-image-preview:large" />
+        {categoryJsonLd.length > 0 && (
+          <script type="application/ld+json">{JSON.stringify(categoryJsonLd)}</script>
+        )}
       </Helmet>
 
       {/* Header */}

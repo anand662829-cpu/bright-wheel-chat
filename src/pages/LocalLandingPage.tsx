@@ -143,30 +143,49 @@ export default function LocalLandingPage() {
             <p className="text-sm text-muted-foreground">No suppliers listed yet.</p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {sellers.map((s) => (
-                <Card key={s.id} className={s.is_featured ? "ring-2 ring-primary" : ""}>
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-3">
-                      <div className="h-12 w-12 rounded-lg bg-muted overflow-hidden flex items-center justify-center shrink-0">
-                        {s.logo_url ? <img src={s.logo_url} alt={s.business_name} className="w-full h-full object-cover" /> : <Building2 className="h-6 w-6 text-muted-foreground" />}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <Link to={`/seller-profile/${s.slug || s.id}`} className="font-semibold hover:text-primary line-clamp-1">{s.business_name || s.company_name}</Link>
-                        <div className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" />{s.city}</div>
-                        <div className="flex gap-1 mt-1">
-                          {s.verification_status === "verified" && <Badge variant="outline" className="text-[10px] gap-1 border-trust/40 text-trust"><ShieldCheck className="h-3 w-3" /> Verified</Badge>}
-                          {s.is_featured && <Badge className="text-[10px] bg-primary">Featured</Badge>}
+              {sellers.map((s) => {
+                const name = s.business_name || s.company_name;
+                const initials = (name || "S").split(" ").slice(0, 2).map((x: string) => x[0]).join("").toUpperCase();
+                const wa = (s.whatsapp || s.phone || "").replace(/[^0-9]/g, "");
+                return (
+                  <Card key={s.id} className={`group overflow-hidden hover:shadow-lg hover:border-primary/40 transition ${s.is_featured ? "ring-2 ring-primary" : ""}`}>
+                    <div className="h-1.5 bg-gradient-to-r from-primary via-accent to-primary" />
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="h-14 w-14 rounded-xl bg-gradient-to-br from-primary/15 to-accent/15 border overflow-hidden flex items-center justify-center shrink-0 font-bold text-primary">
+                          {s.logo_url ? <img src={s.logo_url} alt={name} className="w-full h-full object-cover" /> : initials}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <Link to={`/seller-profile/${s.slug || s.id}`} className="font-semibold hover:text-primary line-clamp-1">{name}</Link>
+                          <div className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" />{s.city}</div>
+                          <div className="flex flex-wrap gap-1 mt-1.5">
+                            {s.verification_status === "verified" && (
+                              <Badge variant="outline" className="text-[10px] gap-1 border-trust/40 text-trust"><ShieldCheck className="h-3 w-3" /> Verified</Badge>
+                            )}
+                            {typeof s.trust_score === "number" && s.trust_score > 0 && (
+                              <Badge variant="outline" className="text-[10px]">Trust {s.trust_score}%</Badge>
+                            )}
+                            {s.is_featured && <Badge className="text-[10px] bg-primary">Featured</Badge>}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    {(s.about || s.description) && <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{s.about || s.description}</p>}
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      {(s.whatsapp || s.phone) && <a href={`https://wa.me/${(s.whatsapp || s.phone).replace(/[^0-9]/g, "")}`} target="_blank" rel="noopener noreferrer" className="text-xs inline-flex items-center justify-center gap-1 rounded-md border border-[#25D366] text-[#128C7E] py-1.5 font-medium"><MessageSquare className="h-3 w-3" /> WhatsApp</a>}
-                      {s.phone && <a href={`tel:${s.phone}`} className="text-xs inline-flex items-center justify-center gap-1 rounded-md border border-primary text-primary py-1.5 font-medium"><Phone className="h-3 w-3" /> Call</a>}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                      {(s.about || s.description) && <p className="mt-3 text-xs text-muted-foreground line-clamp-2">{s.about || s.description}</p>}
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        {wa && (
+                          <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="text-xs inline-flex items-center justify-center gap-1 rounded-md border border-[#25D366] text-[#128C7E] py-2 font-medium hover:bg-[#25D366]/10">
+                            <MessageSquare className="h-3.5 w-3.5" /> WhatsApp
+                          </a>
+                        )}
+                        {s.phone && (
+                          <a href={`tel:${s.phone}`} className="text-xs inline-flex items-center justify-center gap-1 rounded-md border border-primary text-primary py-2 font-medium hover:bg-primary/10">
+                            <Phone className="h-3.5 w-3.5" /> Call
+                          </a>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </section>

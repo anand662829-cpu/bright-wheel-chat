@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceLayout } from "@/components/layouts/MarketplaceLayout";
@@ -259,8 +260,76 @@ export default function SellerProfile() {
     );
   }
 
+  const BASE = "https://bharattrade.upcurv.in";
+  const sellerUrl = `${BASE}/seller-profile/${seller.slug || seller.id}`;
+  const sellerName = seller.business_name || seller.company_name || "Supplier";
+  const locationBits = [seller.city, seller.state].filter(Boolean).join(", ");
+  const metaTitle = `${sellerName}${locationBits ? ` — ${locationBits}` : ""} | ${seller.business_type || "Verified Supplier"} on BharatTrade`;
+  const metaDesc =
+    (seller.about || seller.description || `${sellerName} is a ${seller.verification_status === "verified" ? "verified " : ""}${(seller.business_type || "supplier").toLowerCase()}${locationBits ? ` in ${locationBits}` : ""} on BharatTrade offering ${products?.length || 0}+ products. Contact directly via WhatsApp, phone or request a quote.`).slice(0, 300);
+  const sellerImage = seller.logo_url || seller.banner_url || `${BASE}/placeholder.svg`;
+
+  const sellerJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": ["Organization", "LocalBusiness"],
+      "@id": sellerUrl,
+      name: sellerName,
+      url: sellerUrl,
+      image: sellerImage,
+      logo: seller.logo_url || undefined,
+      description: seller.about || seller.description || undefined,
+      telephone: seller.phone || undefined,
+      email: seller.email || undefined,
+      foundingDate: seller.established_year ? String(seller.established_year) : undefined,
+      address: (seller.city || seller.state || seller.address) ? {
+        "@type": "PostalAddress",
+        streetAddress: seller.address || undefined,
+        addressLocality: seller.city || undefined,
+        addressRegion: seller.state || undefined,
+        postalCode: seller.pincode || undefined,
+        addressCountry: seller.country || "IN",
+      } : undefined,
+      aggregateRating: avgRating && reviews && reviews.length > 0 ? {
+        "@type": "AggregateRating",
+        ratingValue: avgRating,
+        reviewCount: reviews.length,
+      } : undefined,
+      makesOffer: (products || []).slice(0, 20).map((p: any) => ({
+        "@type": "Offer",
+        itemOffered: { "@type": "Product", name: p.name, url: `${BASE}/product/${p.slug || p.id}` },
+      })),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: BASE },
+        { "@type": "ListItem", position: 2, name: "Suppliers", item: `${BASE}/search` },
+        { "@type": "ListItem", position: 3, name: sellerName, item: sellerUrl },
+      ],
+    },
+  ];
+
   return (
     <MarketplaceLayout>
+      <Helmet>
+        <title>{metaTitle}</title>
+        <meta name="description" content={metaDesc} />
+        <link rel="canonical" href={sellerUrl} />
+        <meta property="og:title" content={metaTitle} />
+        <meta property="og:description" content={metaDesc} />
+        <meta property="og:url" content={sellerUrl} />
+        <meta property="og:type" content="profile" />
+        <meta property="og:image" content={sellerImage} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={metaTitle} />
+        <meta name="twitter:description" content={metaDesc} />
+        <meta name="twitter:image" content={sellerImage} />
+        <meta name="robots" content="index,follow,max-image-preview:large" />
+        <script type="application/ld+json">{JSON.stringify(sellerJsonLd)}</script>
+      </Helmet>
+
       {/* Banner */}
       <div className="relative h-48 md:h-64 bg-gradient-to-r from-primary to-primary/70">
         {seller.banner_url && (
