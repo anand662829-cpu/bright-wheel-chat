@@ -227,6 +227,7 @@ export function MarketplaceLayout({ children, showSearch = true, hideMobileCta =
             <div>
               <h4 className="font-semibold mb-4">For Buyers</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
+                <li><Link to="/find-businesses" className="hover:text-foreground">Find Businesses</Link></li>
                 <li><Link to="/search" className="hover:text-foreground">Find Products</Link></li>
                 <li><Link to="/categories" className="hover:text-foreground">Browse Categories</Link></li>
                 <li><Link to="/post-requirement" className="hover:text-foreground">Post Requirement</Link></li>
