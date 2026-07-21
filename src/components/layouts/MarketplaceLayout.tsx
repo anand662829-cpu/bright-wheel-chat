@@ -250,6 +250,7 @@ export function MarketplaceLayout({ children, showSearch = true, hideMobileCta =
                 <li><Link to="/privacy-policy" className="hover:text-foreground">Privacy Policy</Link></li>
                 <li><Link to="/terms-of-service" className="hover:text-foreground">Terms of Service</Link></li>
                 <li><Link to="/refund-policy" className="hover:text-foreground">Refund Policy</Link></li>
+                <li><a href="https://wjtxyoaqtxsfbtrzsimb.supabase.co/functions/v1/rss-products" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">RSS Feed</a></li>
               </ul>
             </div>
           </div>
