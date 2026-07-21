@@ -164,7 +164,7 @@ const MyProducts = () => {
       const slug = data.name.toLowerCase().replace(/\s+/g, "-") + "-" + Date.now();
       const tags = data.tags ? data.tags.split(",").map(t => t.trim()).filter(Boolean) : null;
       
-      const { error } = await supabase.from("products").insert({
+      const { data: inserted, error } = await supabase.from("products").insert({
         seller_id: sellerProfile.id,
         name: data.name,
         slug,
@@ -179,8 +179,10 @@ const MyProducts = () => {
         tags,
         video_url: data.video_url || null,
         specifications: Object.keys(data.specifications).length > 0 ? data.specifications : null,
-      });
+      }).select("id").maybeSingle();
       if (error) throw error;
+      const { notifyIndex } = await import("@/lib/notifyIndex");
+      if (inserted?.id) notifyIndex({ product_id: inserted.id });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-products"] });
@@ -214,6 +216,8 @@ const MyProducts = () => {
         specifications: Object.keys(data.specifications).length > 0 ? data.specifications : null,
       }).eq("id", editingProduct.id);
       if (error) throw error;
+      const { notifyIndex } = await import("@/lib/notifyIndex");
+      notifyIndex({ product_id: editingProduct.id });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-products"] });
