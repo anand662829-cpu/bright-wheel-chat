@@ -46,7 +46,7 @@ const ManageCategories = () => {
 
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      const { error } = await supabase.from("categories").insert({
+      const { data: inserted, error } = await supabase.from("categories").insert({
         name: data.name,
         slug: data.slug || data.name.toLowerCase().replace(/\s+/g, "-"),
         description: data.description || null,
@@ -54,8 +54,10 @@ const ManageCategories = () => {
         parent_id: data.parent_id || null,
         image_url: data.image_url || null,
         level: data.parent_id ? 2 : 1,
-      });
+      }).select("id").maybeSingle();
       if (error) throw error;
+      const { notifyIndex } = await import("@/lib/notifyIndex");
+      if (inserted?.id) notifyIndex({ category_id: inserted.id });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
@@ -76,6 +78,8 @@ const ManageCategories = () => {
         image_url: data.image_url || null,
       }).eq("id", id);
       if (error) throw error;
+      const { notifyIndex } = await import("@/lib/notifyIndex");
+      notifyIndex({ category_id: id });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
