@@ -540,7 +540,7 @@ export default function ProductDetail() {
   const priceLabel = product.price_min
     ? `₹${product.price_min.toLocaleString()}${product.price_max ? ` - ₹${product.price_max.toLocaleString()}` : ""}/${product.moq_unit || "unit"}`
     : "";
-  const seoTitle = `${product.name}${priceLabel ? ` at ${priceLabel}` : ""}${seller?.city ? ` in ${seller.city}` : ""} | BharatTrade`.slice(0, 60);
+  const seoTitle = `${product.name}${priceLabel ? ` at ${priceLabel}` : ""}${seller?.city ? ` in ${seller.city}` : ""} | Upcurv Trade`.slice(0, 60);
   const specSnippet = Object.entries(specifications).slice(0, 3).map(([k, v]) => `${k}: ${v}`).join(", ");
   const seoDescription = (
     `Buy ${product.name}${product.categories?.name ? ` (${product.categories.name})` : ""} from ${seller?.business_name || "verified suppliers"}${seller?.city ? `, ${seller.city}` : ""}${priceLabel ? ` at ${priceLabel}` : ""}. ${specSnippet ? specSnippet + ". " : ""}MOQ ${product.min_order_quantity || 1} ${product.moq_unit || "unit"}. Enquire now for price, specs and delivery.`
@@ -553,7 +553,7 @@ export default function ProductDetail() {
     seller?.business_name,
     "wholesale",
     "B2B",
-    "BharatTrade",
+    "Upcurv Trade",
     `${product.name} price`,
     `${product.name} supplier`,
     `${product.name} manufacturer`,
@@ -562,8 +562,8 @@ export default function ProductDetail() {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://bharattrade.lovable.app/" },
-      ...(product.categories ? [{ "@type": "ListItem", "position": 2, "name": product.categories.name, "item": `https://bharattrade.lovable.app/category/${product.categories.slug}` }] : []),
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://upcurvtrade.lovable.app/" },
+      ...(product.categories ? [{ "@type": "ListItem", "position": 2, "name": product.categories.name, "item": `https://upcurvtrade.lovable.app/category/${product.categories.slug}` }] : []),
       { "@type": "ListItem", "position": product.categories ? 3 : 2, "name": product.name, "item": productUrl },
     ],
   };
@@ -575,7 +575,7 @@ export default function ProductDetail() {
     "image": images,
     "sku": product.id,
     "category": product.categories?.name,
-    "brand": { "@type": "Brand", "name": seller?.business_name || "BharatTrade" },
+    "brand": { "@type": "Brand", "name": seller?.business_name || "Upcurv Trade" },
     "url": productUrl,
     "additionalProperty": Object.entries(specifications).map(([name, value]) => ({ "@type": "PropertyValue", name, value })),
     ...((seller as any)?.avg_rating && (seller as any)?.total_reviews ? {
@@ -594,7 +594,7 @@ export default function ProductDetail() {
           ? { "lowPrice": product.price_min, "highPrice": product.price_max }
           : { "price": product.price_min }),
         "availability": "https://schema.org/InStock",
-        "seller": { "@type": "Organization", "name": seller?.business_name || "BharatTrade" }
+        "seller": { "@type": "Organization", "name": seller?.business_name || "Upcurv Trade" }
       }
     })
   };
@@ -622,7 +622,7 @@ export default function ProductDetail() {
     "name": seoTitle,
     "url": productUrl,
     "description": seoDescription,
-    "isPartOf": { "@type": "WebSite", "name": "BharatTrade", "url": "https://carwash-chatter.lovable.app/" },
+    "isPartOf": { "@type": "WebSite", "name": "Upcurv Trade", "url": "https://carwash-chatter.lovable.app/" },
     "about": { "@type": "Product", "name": product.name },
     "primaryImageOfPage": images[0] ? { "@type": "ImageObject", "url": images[0] } : undefined
   };
@@ -634,12 +634,12 @@ export default function ProductDetail() {
         <meta name="description" content={seoDescription} />
         <meta name="keywords" content={seoKeywords} />
         <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
-        <meta name="author" content={seller?.business_name || "BharatTrade"} />
+        <meta name="author" content={seller?.business_name || "Upcurv Trade"} />
         <link rel="canonical" href={productUrl} />
         <meta property="og:title" content={seoTitle} />
         <meta property="og:description" content={seoDescription} />
         <meta property="og:type" content="product" />
-        <meta property="og:site_name" content="BharatTrade" />
+        <meta property="og:site_name" content="Upcurv Trade" />
         <meta property="og:url" content={productUrl} />
         {images[0] && <meta property="og:image" content={images[0]} />}
         {images[0] && <meta name="twitter:image" content={images[0]} />}
@@ -869,7 +869,7 @@ export default function ProductDetail() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-4">
                 {seller.whatsapp || seller.phone ? (
                   <a
-                    href={`https://wa.me/${(seller.whatsapp || seller.phone || "").replace(/[^0-9]/g, "")}?text=${encodeURIComponent(`Hi, I'm interested in ${product.name} listed on BharatTrade.`)}`}
+                    href={`https://wa.me/${(seller.whatsapp || seller.phone || "").replace(/[^0-9]/g, "")}?text=${encodeURIComponent(`Hi, I'm interested in ${product.name} listed on Upcurv Trade.`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 rounded-xl border-2 border-[#25D366] bg-[#25D366]/10 text-[#128C7E] hover:bg-[#25D366] hover:text-white px-3 py-3 text-sm font-semibold transition-colors"

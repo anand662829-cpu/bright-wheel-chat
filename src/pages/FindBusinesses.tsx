@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Search as SearchIcon, MapPin, Building2, ShieldCheck, Phone, MessageSquare, ArrowRight, Package } from "lucide-react";
 
-const BASE = "https://bharattrade.upcurv.in";
+const BASE = "https://upcurvtrade.upcurv.in";
 
 function slugifyCity(s: string) {
   return (s || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -67,10 +67,10 @@ export default function FindBusinesses() {
   return (
     <MarketplaceLayout>
       <Helmet>
-        <title>Find Businesses — Suppliers, Manufacturers & Dealers Near You | BharatTrade</title>
-        <meta name="description" content="Find verified Indian businesses, suppliers, manufacturers and dealers by name, city or category. Instant search across BharatTrade's supplier directory." />
+        <title>Find Businesses — Suppliers, Manufacturers & Dealers Near You | Upcurv Trade</title>
+        <meta name="description" content="Find verified Indian businesses, suppliers, manufacturers and dealers by name, city or category. Instant search across Upcurv Trade's supplier directory." />
         <link rel="canonical" href={`${BASE}/find-businesses`} />
-        <meta property="og:title" content="Find Businesses on BharatTrade" />
+        <meta property="og:title" content="Find Businesses on Upcurv Trade" />
         <meta property="og:description" content="Search verified Indian suppliers, manufacturers and dealers by name, city or category." />
         <meta property="og:url" content={`${BASE}/find-businesses`} />
         <meta property="og:type" content="website" />

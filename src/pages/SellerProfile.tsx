@@ -260,13 +260,13 @@ export default function SellerProfile() {
     );
   }
 
-  const BASE = "https://bharattrade.upcurv.in";
+  const BASE = "https://upcurvtrade.upcurv.in";
   const sellerUrl = `${BASE}/seller-profile/${seller.slug || seller.id}`;
   const sellerName = seller.business_name || seller.company_name || "Supplier";
   const locationBits = [seller.city, seller.state].filter(Boolean).join(", ");
-  const metaTitle = `${sellerName}${locationBits ? ` — ${locationBits}` : ""} | ${seller.business_type || "Verified Supplier"} on BharatTrade`;
+  const metaTitle = `${sellerName}${locationBits ? ` — ${locationBits}` : ""} | ${seller.business_type || "Verified Supplier"} on Upcurv Trade`;
   const metaDesc =
-    (seller.about || seller.description || `${sellerName} is a ${seller.verification_status === "verified" ? "verified " : ""}${(seller.business_type || "supplier").toLowerCase()}${locationBits ? ` in ${locationBits}` : ""} on BharatTrade offering ${products?.length || 0}+ products. Contact directly via WhatsApp, phone or request a quote.`).slice(0, 300);
+    (seller.about || seller.description || `${sellerName} is a ${seller.verification_status === "verified" ? "verified " : ""}${(seller.business_type || "supplier").toLowerCase()}${locationBits ? ` in ${locationBits}` : ""} on Upcurv Trade offering ${products?.length || 0}+ products. Contact directly via WhatsApp, phone or request a quote.`).slice(0, 300);
   const sellerImage = seller.logo_url || seller.banner_url || `${BASE}/placeholder.svg`;
 
   const sellerJsonLd = [

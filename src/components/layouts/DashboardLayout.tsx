@@ -132,7 +132,7 @@ export function DashboardLayout({ children, role, title }: DashboardLayoutProps)
             </Button>
             <Link to="/" className="flex items-center gap-2">
               <Building2 className="h-6 w-6 text-accent" />
-              <span className="font-bold hidden sm:block">BharatTrade</span>
+              <span className="font-bold hidden sm:block">Upcurv Trade</span>
             </Link>
           </div>
 

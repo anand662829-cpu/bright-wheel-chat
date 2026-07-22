@@ -53,12 +53,12 @@ export default function SuppliersByCityCategory() {
   }, [categorySlug, citySlug, cityDisplay]);
 
   const title = category
-    ? `${category.name} Suppliers in ${cityDisplay} — Verified Manufacturers & Wholesalers | BharatTrade`
-    : `Suppliers in ${cityDisplay} | BharatTrade`;
+    ? `${category.name} Suppliers in ${cityDisplay} — Verified Manufacturers & Wholesalers | Upcurv Trade`
+    : `Suppliers in ${cityDisplay} | Upcurv Trade`;
   const description = category
-    ? `Find verified ${category.name.toLowerCase()} suppliers, manufacturers and wholesalers in ${cityDisplay}. Compare prices, get quotes and connect on WhatsApp — all on BharatTrade.`
-    : `Verified B2B suppliers in ${cityDisplay} on BharatTrade.`;
-  const url = `https://bharattrade.upcurv.in/suppliers/${categorySlug}/${citySlug}`;
+    ? `Find verified ${category.name.toLowerCase()} suppliers, manufacturers and wholesalers in ${cityDisplay}. Compare prices, get quotes and connect on WhatsApp — all on Upcurv Trade.`
+    : `Verified B2B suppliers in ${cityDisplay} on Upcurv Trade.`;
+  const url = `https://upcurvtrade.upcurv.in/suppliers/${categorySlug}/${citySlug}`;
 
   const jsonLd = category
     ? {
@@ -76,7 +76,7 @@ export default function SuppliersByCityCategory() {
               "@type": "Organization",
               name: s.business_name,
               address: { "@type": "PostalAddress", addressLocality: s.city },
-              url: `https://bharattrade.upcurv.in/seller-profile/${s.slug || s.id}`,
+              url: `https://upcurvtrade.upcurv.in/seller-profile/${s.slug || s.id}`,
             },
           })),
         },
@@ -186,7 +186,7 @@ export default function SuppliersByCityCategory() {
             <section className="prose prose-sm max-w-none">
               <h2 className="text-xl font-semibold">Buying {category?.name?.toLowerCase() || "products"} in {cityDisplay}</h2>
               <p className="text-muted-foreground">
-                BharatTrade helps you discover trusted {category?.name?.toLowerCase() || "B2B"} suppliers in {cityDisplay} with
+                Upcurv Trade helps you discover trusted {category?.name?.toLowerCase() || "B2B"} suppliers in {cityDisplay} with
                 verified GST, response-rate scores and real trade references. Every quote is free — start with WhatsApp or
                 post a detailed requirement to invite multiple sellers.
               </p>

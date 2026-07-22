@@ -2,8 +2,8 @@
 // Accepts { urls?: string[], product_id?, seller_id?, category_id?, page_id?, all_local? }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-const BASE = "https://bharattrade.upcurv.in";
-const HOST = "bharattrade.upcurv.in";
+const BASE = "https://upcurvtrade.upcurv.in";
+const HOST = "upcurvtrade.upcurv.in";
 const SITEMAP = `${BASE}/sitemap.xml`;
 
 const corsHeaders = {

@@ -6,8 +6,8 @@ export default function Contact() {
   return (
     <MarketplaceLayout>
       <Helmet>
-        <title>Contact BharatTrade — Get in Touch</title>
-        <meta name="description" content="Contact BharatTrade support. Call 6380715292, email upcurvinnovations@gmail.com, or visit us in Coimbatore, Tamil Nadu." />
+        <title>Contact Upcurv Trade — Get in Touch</title>
+        <meta name="description" content="Contact Upcurv Trade support. Call 6380715292, email upcurvinnovations@gmail.com, or visit us in Coimbatore, Tamil Nadu." />
         <link rel="canonical" href="https://sparkle-drive-buddy.lovable.app/contact" />
       </Helmet>
       <div className="container mx-auto px-4 py-12 max-w-3xl">
@@ -50,7 +50,7 @@ export default function Contact() {
 
         <div className="mt-10 p-6 rounded-xl bg-muted">
           <p className="text-sm text-muted-foreground">
-            BharatTrade is a unit of <strong>Upcurv Innovations Pvt Ltd</strong>. For business partnership or
+            Upcurv Trade is a unit of <strong>Upcurv Innovations Pvt Ltd</strong>. For business partnership or
             press queries, please email us with a brief note and we will respond within 1–2 working days.
           </p>
         </div>

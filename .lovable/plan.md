@@ -1,85 +1,116 @@
-## Goal
-Out-rank IndiaMART for product-name and "suppliers in [city]" queries by shipping (a) a proper SEO infrastructure layer (SSR-crawlable metadata, sitemaps, structured data, internal linking) and (b) an admin-curated Local Landing Pages module.
+# Rebrand to Upcurv Trade + SEO Generation Engine
 
-## Reality check (must acknowledge before building)
-Our stack is a Vite SPA. Google renders JS, but IndiaMART wins because their pages are **server-rendered** with instant HTML. To realistically compete we need pre-rendered HTML for high-value routes. Plan uses a **prerender edge function** (bot-detection → serve fully-rendered HTML from a headless render / cached snapshot) rather than migrating the whole app to SSR — same SEO benefit, no rewrite.
+Two workstreams. Ship #1 first (fast, unblocks everything), then #2 in phased milestones.
 
-## Part A — SEO Engine (platform-wide)
+---
 
-1. **Prerender edge function** (`supabase/functions/prerender/index.ts`)
-   - Detects bots (Googlebot, Bingbot, etc. via UA).
-   - For `/product/:slug`, `/seller-profile/:slug`, `/category/:slug`, `/suppliers/:cat/:city`, `/local/:slug`: fetches DB row, renders full HTML server-side with all meta + JSON-LD + visible body copy + internal links.
-   - Cached in a new `seo_snapshots` table (TTL 24h, invalidated on row update via trigger).
-   - Wire via a Lovable hosting-level rewrite doc note (user will add bot-routing rule at publish).
+## Workstream 1 — Rebrand to Upcurv Trade
 
-2. **Auto-generated dynamic sitemap** — replace static `sitemap.xml` with an edge function `sitemap-xml` that streams:
-   - All active products, approved sellers, categories, all city×category combos that have ≥1 seller, all published local landing pages.
-   - Split into sitemap index + child sitemaps (products, sellers, locations) — each <50k URLs.
-   - `robots.txt` updated with `Sitemap:` directive pointing to the function URL.
+**Scope:** replace every user-visible "BharatTrade" / "bharattrade.upcurv.in" reference with **Upcurv Trade** / **upcurvtrade.upcurv.in**. Purely find-and-replace + metadata; no logic changes.
 
-3. **Deeper structured data** on ProductDetail:
-   - `Product` + `Offer` (already present) — add `AggregateRating`, `Brand`, `Manufacturer` (seller Organization), `Review` list, `BreadcrumbList`, `FAQPage` (auto from specs), `LocalBusiness` for the seller.
-   - SellerProfile: `Organization` + `LocalBusiness` + `AggregateRating`.
-   - Category: `CollectionPage` + `ItemList`.
+**Files to update:**
+- `index.html` — title, description, keywords, OG, Twitter, canonical, JSON-LD (Organization, WebSite), lang
+- `public/robots.txt` — sitemap URL host stays on Supabase functions (unchanged); no BharatTrade string there
+- `public/sitemap.xml` — no brand string
+- `public/rss.xml` — brand strings
+- `supabase/functions/sitemap-xml/index.ts` — `BASE` constant
+- `supabase/functions/rss-products/index.ts` — brand + BASE
+- `supabase/functions/notify-indexnow/index.ts` — host
+- All `src/pages/**` with hardcoded `bharattrade.upcurv.in` (CategoryPage, ProductDetail, SellerProfile, LocalLandingPage, FindBusinesses, SuppliersByCityCategory, Home, About, Contact, etc.)
+- `src/components/layouts/MarketplaceLayout.tsx` (footer brand)
+- `src/components/layouts/DashboardLayout.tsx` (topbar brand)
+- `src/pages/Auth.tsx` (brand)
+- Any email templates in `supabase/functions/send-email`
 
-4. **On-page SEO enrichment** (server-rendered content that Googlebot rewards):
-   - Auto-generated H1/H2/H3 hierarchy using product name + category + city.
-   - Auto FAQ section (5 Q&As templated from product fields: price range, MOQ, delivery, GST, location).
-   - Internal linking block: "Similar products in [city]", "Other [category] suppliers", "Related categories" — dense link graph = IndiaMART's biggest ranking weapon.
-   - Keyword-rich long-tail meta title formula: `{Product} at Best Price in {City} - {Seller} | BharatTrade`.
+**Approach:** single sweep — ripgrep for `BharatTrade` and `bharattrade.upcurv.in`, replace all. Add a `src/lib/site.ts` exporting `SITE_NAME`, `SITE_URL`, `SITE_TAGLINE` and switch all future references to it so the next rebrand is one line.
 
-5. **Indexing accelerators**:
-   - IndexNow ping edge function — auto-notifies Bing/Yandex on product publish/update.
-   - Google Indexing API stub (user provides service account JSON as secret) — pings on create.
-   - Trigger on `products`, `seller_profiles`, `local_landing_pages` insert/update fires a `pg_net` call to the indexnow function.
+---
 
-6. **Performance signals** (Core Web Vitals):
-   - Add `<link rel="preconnect">` and `rel="dns-prefetch"` for Supabase + image CDN.
-   - Lazy-load below-fold images, add explicit `width`/`height` to prevent CLS.
+## Workstream 2 — SEO Generation Engine (TradeIndia-style scale)
 
-## Part B — Local Landing Pages (admin-curated)
+Goal: every supplier action auto-generates dozens of ranked pages. Built in **4 phases** so we ship value continuously instead of a 3-week silent build.
 
-7. **Migration** — new tables:
-   ```sql
-   local_landing_pages (
-     id, slug UNIQUE, title, h1, meta_description,
-     city, state, category_id NULLABLE, page_type,  -- 'suppliers_in_city' | 'manufacturers_in_city' | 'dealers_in_city' | 'custom'
-     hero_content, intro_html, faq JSONB, footer_html,
-     is_published, published_at, created_by, updated_at
-   )
-   local_landing_page_sellers (page_id, seller_id, position, is_featured)
-   seo_snapshots (path PK, html, rendered_at, expires_at)
-   ```
-   Full GRANTs + RLS: public SELECT on published rows; admin ALL.
+### Phase A — Foundation (data model + slug/meta engine)
 
-8. **Admin module** `/admin/local-pages` (`src/pages/admin/LocalLandingPages.tsx`)
-   - List with search/pagination/sort.
-   - Create/Edit form: page type dropdown, city/state, optional category, custom slug, title/H1/meta, hero, rich-text intro, FAQ builder, publish toggle.
-   - **Seller picker**: searchable multi-select of approved sellers filtered by city/category with reorder + "featured" toggle.
-   - "Auto-suggest sellers" button → prefills from `seller_profiles` matching city + optional category, sorted by trust_score.
-   - "Preview" button opens the public route.
-   - Sidebar entry added to `DashboardLayout`.
+**New tables (single migration):**
+- `seo_metadata` — polymorphic `(entity_type, entity_id)` → `title, description, keywords, og_image, canonical, json_ld, generated_at`. Cached, regenerated on entity update.
+- `slugs` — global slug registry `(entity_type, entity_id, slug UNIQUE)` to prevent collisions across products/categories/cities/brands.
+- `redirects` — old slug → new slug (301) when suppliers edit product names.
+- `brands` — `id, name, slug, description, logo_url`.
+- `product_brands` — join table.
+- `product_faqs` — `product_id, question, answer, position` (AI-generated, editable).
+- `internal_links` — `(from_entity, to_entity, anchor, weight)` for the linking engine.
+- `buying_guides` — `slug, category_id, title, body_md, faq_json`.
 
-9. **Public route** `/local/:slug` (`src/pages/LocalLandingPage.tsx`)
-   - Full Helmet meta + JSON-LD (`CollectionPage` + `ItemList` of sellers + `BreadcrumbList` + `FAQPage`).
-   - H1 = admin-set, hero, intro copy, seller cards (WhatsApp/Call/Profile), featured products from those sellers, FAQ accordion, related city/category links.
-   - Registered in `App.tsx`.
+All with GRANTs + RLS.
 
-10. **Auto-generated variants** — a nightly edge job (`cron` + `pg_net`) also generates *automatic* pages (no admin required) for every city×category that has ≥3 active sellers, stored in `local_landing_pages` with `page_type='auto'`. Admin can then take one over and edit.
+**Slug engine:** `src/lib/seo/slugs.ts` — deterministic slugify + collision-suffix; called on product/category/seller/brand insert via edge function trigger.
 
-## Technical notes
-- Prerender caching keyed by path; invalidated by DB triggers writing to `seo_snapshots` with `expires_at = now()`.
-- Sitemap function returns `Content-Type: application/xml` and paginates.
-- Indexing API/IndexNow: keys stored as Supabase secrets.
-- All new edge functions declared in `supabase/config.toml` with `verify_jwt = false`.
-- No changes to existing user-facing UI beyond the new admin module + new public route.
+**Meta generator:** edge function `generate-seo-metadata` — takes an entity, produces title/description/keywords using the templates you described (`"{Product} Manufacturer in {City} | {Brand} {Product}"` etc.), writes to `seo_metadata`. Triggered on insert/update via Postgres trigger → `pg_net` HTTP call, or client-side after mutation.
 
-## Out of scope (call out to user)
-- True SSR migration (Next/Remix) — the prerender-for-bots approach gives ~95% of the SEO benefit without a rewrite.
-- Paid link-building / off-page SEO — no code can substitute for backlinks over time.
+### Phase B — Page-type expansion (the "millions of URLs" part)
 
-## Files to add / change
-- New: `supabase/functions/prerender/index.ts`, `sitemap-xml/index.ts`, `indexnow-ping/index.ts`
-- New: `src/pages/admin/LocalLandingPages.tsx`, `src/pages/LocalLandingPage.tsx`
-- New migration: 3 tables + triggers + cron
-- Edit: `src/App.tsx` (routes), `src/components/layouts/DashboardLayout.tsx` (sidebar), `src/pages/ProductDetail.tsx` + `SellerProfile.tsx` + `CategoryPage.tsx` (enriched JSON-LD, FAQ, internal links), `public/robots.txt` (sitemap URL), `supabase/config.toml`.
+**New public routes** (all read from generated metadata, use `<Helmet>`):
+- `/manufacturers/:categorySlug` — category-scoped manufacturer directory
+- `/manufacturers/:categorySlug/:citySlug` — city + category manufacturers
+- `/exporters/:categorySlug`, `/exporters/:categorySlug/:citySlug`
+- `/suppliers/:categorySlug` (already have city variant)
+- `/brand/:brandSlug` and `/brand/:brandSlug/:categorySlug`
+- `/city/:citySlug` — city hub listing categories + suppliers
+- `/city/:citySlug/:categorySlug` — canonical location page
+- `/company/:sellerSlug/:productSlug` — deep supplier-product URL (301 alias of product page for extra long-tail)
+- `/guides/:categorySlug` — buying guide (from `buying_guides`)
+
+Each renders from Supabase queries + `seo_metadata` cache. Add all to sitemap edge function.
+
+### Phase C — Auto-content on publish (the differentiator)
+
+Edge function `on-product-publish` triggered after `products` insert/update:
+1. Generate slug via `slugs` table
+2. Call Lovable AI Gateway (google/gemini-2.5-flash) to produce: unique 150–250 word description, 6–8 FAQs, 5 keywords, meta title/desc
+3. Write to `seo_metadata` + `product_faqs`
+4. Resolve related products (same category + same brand + same city) → write to `internal_links`
+5. Ping IndexNow (already have `notify-indexnow`) for the product URL + affected category/city/brand/supplier URLs
+6. Bump `updated_at` on category/city/brand pages so sitemap `lastmod` refreshes
+
+Image optimization: on upload, run edge function that renames to `{product-slug}-{n}.webp`, sets alt text from product name+city, stores in `products` bucket. (Compression via `sharp` in edge function or client-side.)
+
+### Phase D — On-page rendering
+
+Update `ProductDetail.tsx`, `CategoryPage.tsx`, `SellerProfile.tsx`, `LocalLandingPage.tsx` to:
+- Pull cached `seo_metadata` (JSON-LD, meta) instead of computing inline
+- Render **FAQ section** from `product_faqs` with FAQPage schema
+- Render **Related products** (from `internal_links` + fallback query)
+- Render **Breadcrumb** with schema (Home › Industry › Category › Subcategory › Product)
+- Render **"People also searched"** block linking to sibling city/brand/manufacturer pages
+- Render **"Top suppliers"**, **"Popular brands"**, **"Cities"** on category pages
+- Add `<link rel="canonical">` from `seo_metadata`
+
+### Phase E — Sitemap expansion
+
+Extend `sitemap-xml` edge function with sections: `brands`, `cities`, `manufacturers`, `exporters`, `guides`, `company-products`, `images` (image sitemap). Split products sitemap into 5k-row pages (already stubbed).
+
+---
+
+## Ship order (concrete milestones)
+
+1. **This turn:** Workstream 1 rebrand — every string, canonical, and BASE constant flipped to Upcurv Trade / upcurvtrade.upcurv.in. Ship.
+2. **Next:** Phase A migration (seo_metadata, slugs, redirects, brands, product_faqs, internal_links, buying_guides) + slug engine.
+3. **Then:** Phase B routes (manufacturers/exporters/city/brand/guides pages, wired into sitemap).
+4. **Then:** Phase C `on-product-publish` edge function (AI description + FAQs + IndexNow fanout).
+5. **Then:** Phase D on-page renders + Phase E sitemap.
+
+---
+
+## Technical section
+
+- **AI:** Lovable AI Gateway, `google/gemini-2.5-flash` for description/FAQ generation (fast + cheap; use `pro` for buying guides only). Prompts kept in `supabase/functions/_shared/prompts.ts`.
+- **Slug collision:** `slugs` table `UNIQUE(slug)`; on collision append `-2`, `-3`, …
+- **Canonical strategy:** each entity has exactly one canonical URL in `seo_metadata.canonical`. Alias routes (`/company/:sellerSlug/:productSlug`) render the same content but emit the canonical.
+- **Sitemap `lastmod`:** trigger updates `entity.updated_at` on any dependent change (new product → touch category + city + brand + supplier rows).
+- **Trigger vs client-side:** use client-side `notifyIndex()` + Supabase edge invoke after mutations (already the pattern here) rather than Postgres HTTP triggers — simpler, no `pg_net` dep.
+- **SSR limitation:** still a Vite SPA — Google/Bing execute JS so Helmet works, but LinkedIn/Slack previews will lag. Static `index.html` OG stays as fallback (updated in Workstream 1).
+- **RLS:** `seo_metadata`, `internal_links`, `product_faqs`, `buying_guides`, `brands`, `slugs`, `redirects` → public `SELECT` (they're for crawlers), write restricted to service_role + admin.
+
+Approve to start with Workstream 1 rebrand, or say "plan only phase A" / "skip guides" / etc. to adjust before I build.
+

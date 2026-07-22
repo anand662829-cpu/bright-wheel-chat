@@ -6,21 +6,21 @@ export default function About() {
   return (
     <MarketplaceLayout>
       <Helmet>
-        <title>About BharatTrade — India's Trusted B2B Marketplace</title>
-        <meta name="description" content="BharatTrade is a unit of Upcurv Innovations Pvt Ltd, connecting Indian buyers with verified suppliers across every industry." />
+        <title>About Upcurv Trade — India's Trusted B2B Marketplace</title>
+        <meta name="description" content="Upcurv Trade is a unit of Upcurv Innovations Pvt Ltd, connecting Indian buyers with verified suppliers across every industry." />
         <link rel="canonical" href="https://sparkle-drive-buddy.lovable.app/about" />
       </Helmet>
       <div className="container mx-auto px-4 py-12 max-w-4xl">
         <div className="flex items-center gap-3 mb-6">
           <Building2 className="h-10 w-10 text-accent" />
-          <h1 className="text-3xl md:text-4xl font-bold">About BharatTrade</h1>
+          <h1 className="text-3xl md:text-4xl font-bold">About Upcurv Trade</h1>
         </div>
         <p className="text-lg text-muted-foreground mb-6">
-          BharatTrade is India's fast-growing B2B marketplace, built to connect genuine buyers with
+          Upcurv Trade is India's fast-growing B2B marketplace, built to connect genuine buyers with
           verified manufacturers, wholesalers and service providers across every category.
         </p>
         <p className="text-muted-foreground mb-8">
-          BharatTrade is a unit of <strong>Upcurv Innovations Pvt Ltd</strong>, a technology company
+          Upcurv Trade is a unit of <strong>Upcurv Innovations Pvt Ltd</strong>, a technology company
           headquartered in Coimbatore, Tamil Nadu. Our mission is to make B2B trade in India simple,
           transparent and trustworthy — powered by verified supplier profiles, admin-curated lead routing
           and intelligent buyer-intent matching.
@@ -48,7 +48,7 @@ export default function About() {
           <h2 className="font-semibold text-lg mb-3">Parent Company</h2>
           <p className="text-sm text-muted-foreground">
             <strong>Upcurv Innovations Pvt Ltd</strong> — Building thoughtful technology products for Indian
-            businesses. BharatTrade is one of the flagship products of Upcurv Innovations.
+            businesses. Upcurv Trade is one of the flagship products of Upcurv Innovations.
           </p>
         </div>
       </div>

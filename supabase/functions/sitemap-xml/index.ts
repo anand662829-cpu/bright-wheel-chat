@@ -8,7 +8,7 @@
 // GET /?s=citycategory  -> auto city x category permutations
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-const BASE = "https://bharattrade.upcurv.in";
+const BASE = "https://upcurvtrade.upcurv.in";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 

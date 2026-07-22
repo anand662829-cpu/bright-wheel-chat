@@ -5,8 +5,8 @@ export default function PrivacyPolicy() {
   return (
     <MarketplaceLayout>
       <Helmet>
-        <title>Privacy Policy — BharatTrade</title>
-        <meta name="description" content="Read the BharatTrade privacy policy. How we collect, use and safeguard your information on India's B2B marketplace." />
+        <title>Privacy Policy — Upcurv Trade</title>
+        <meta name="description" content="Read the Upcurv Trade privacy policy. How we collect, use and safeguard your information on India's B2B marketplace." />
         <link rel="canonical" href="https://sparkle-drive-buddy.lovable.app/privacy-policy" />
       </Helmet>
       <div className="container mx-auto px-4 py-12 max-w-3xl prose prose-slate">
@@ -14,7 +14,7 @@ export default function PrivacyPolicy() {
         <p className="text-sm text-muted-foreground mb-8">Last updated: July 2026</p>
 
         <section className="space-y-4 text-muted-foreground">
-          <p>BharatTrade ("we", "our", "us"), a unit of Upcurv Innovations Pvt Ltd, respects your privacy and is committed to protecting the personal information you share with us on this platform.</p>
+          <p>Upcurv Trade ("we", "our", "us"), a unit of Upcurv Innovations Pvt Ltd, respects your privacy and is committed to protecting the personal information you share with us on this platform.</p>
 
           <h2 className="text-xl font-semibold text-foreground mt-6">1. Information we collect</h2>
           <p>When you submit an enquiry, post a requirement, or register as a seller, we collect information such as your name, mobile number, city, email, business details and enquiry content.</p>
