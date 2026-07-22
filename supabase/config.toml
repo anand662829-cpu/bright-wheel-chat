@@ -11,3 +11,12 @@ verify_jwt = false
 
 [functions.notify-indexnow]
 verify_jwt = false
+
+[functions.on-product-publish]
+verify_jwt = false
+
+[functions.generate-buying-guide]
+verify_jwt = true
+
+[functions.rss-products]
+verify_jwt = false

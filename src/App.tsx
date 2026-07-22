@@ -55,6 +55,11 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import RefundPolicy from "./pages/RefundPolicy";
 import FindBusinesses from "./pages/FindBusinesses";
+import DirectoryPage from "./pages/directory/DirectoryPage";
+import BrandPage from "./pages/directory/BrandPage";
+import CityHubPage from "./pages/directory/CityHubPage";
+import BuyingGuide from "./pages/directory/BuyingGuide";
+import { RedirectHandler } from "./components/RedirectHandler";
 
 import NotFound from "./pages/NotFound";
 
@@ -67,6 +72,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <ScrollToTop />
+        <RedirectHandler />
         <ExitIntentDialog />
         <CookieConsentPrompt />
         <LaunchSpecialBanner />
@@ -80,6 +86,18 @@ const App = () => (
           <Route path="/categories" element={<Categories />} />
           <Route path="/category/:slug" element={<CategoryPage />} />
           <Route path="/suppliers/:categorySlug/:citySlug" element={<SuppliersByCityCategory />} />
+          <Route path="/manufacturers/:categorySlug" element={<DirectoryPage role="manufacturers" />} />
+          <Route path="/manufacturers/:categorySlug/:citySlug" element={<DirectoryPage role="manufacturers" />} />
+          <Route path="/suppliers/:categorySlug" element={<DirectoryPage role="suppliers" />} />
+          <Route path="/exporters/:categorySlug" element={<DirectoryPage role="exporters" />} />
+          <Route path="/exporters/:categorySlug/:citySlug" element={<DirectoryPage role="exporters" />} />
+          <Route path="/wholesalers/:categorySlug" element={<DirectoryPage role="wholesalers" />} />
+          <Route path="/wholesalers/:categorySlug/:citySlug" element={<DirectoryPage role="wholesalers" />} />
+          <Route path="/brand/:brandSlug" element={<BrandPage />} />
+          <Route path="/brand/:brandSlug/:categorySlug" element={<BrandPage />} />
+          <Route path="/city/:citySlug" element={<CityHubPage />} />
+          <Route path="/city/:citySlug/:categorySlug" element={<CityHubPage />} />
+          <Route path="/guides/:categorySlug" element={<BuyingGuide />} />
           <Route path="/local/:slug" element={<LocalLandingPage />} />
           <Route path="/post-requirement" element={<PostRequirement />} />
           <Route path="/requirements" element={<PostRequirement />} />
