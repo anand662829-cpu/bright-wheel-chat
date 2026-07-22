@@ -50,6 +50,42 @@ export type Database = {
         }
         Relationships: []
       }
+      brands: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          logo_url: string | null
+          name: string
+          slug: string
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          name: string
+          slug: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          name?: string
+          slug?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       buyer_intent_signals: {
         Row: {
           created_at: string
@@ -79,6 +115,53 @@ export type Database = {
           weight?: number | null
         }
         Relationships: []
+      }
+      buying_guides: {
+        Row: {
+          body_md: string
+          category_id: string | null
+          created_at: string
+          faq_json: Json
+          id: string
+          is_published: boolean
+          meta_description: string | null
+          slug: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body_md?: string
+          category_id?: string | null
+          created_at?: string
+          faq_json?: Json
+          id?: string
+          is_published?: boolean
+          meta_description?: string | null
+          slug: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body_md?: string
+          category_id?: string | null
+          created_at?: string
+          faq_json?: Json
+          id?: string
+          is_published?: boolean
+          meta_description?: string | null
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buying_guides_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       categories: {
         Row: {
@@ -382,6 +465,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      internal_links: {
+        Row: {
+          anchor: string | null
+          created_at: string
+          from_entity_id: string
+          from_entity_type: string
+          id: string
+          to_entity_id: string
+          to_entity_type: string
+          weight: number
+        }
+        Insert: {
+          anchor?: string | null
+          created_at?: string
+          from_entity_id: string
+          from_entity_type: string
+          id?: string
+          to_entity_id: string
+          to_entity_type: string
+          weight?: number
+        }
+        Update: {
+          anchor?: string | null
+          created_at?: string
+          from_entity_id?: string
+          from_entity_type?: string
+          id?: string
+          to_entity_id?: string
+          to_entity_type?: string
+          weight?: number
+        }
+        Relationships: []
       }
       lead_assignments: {
         Row: {
@@ -889,6 +1005,80 @@ export type Database = {
         }
         Relationships: []
       }
+      product_brands: {
+        Row: {
+          brand_id: string
+          created_at: string
+          product_id: string
+        }
+        Insert: {
+          brand_id: string
+          created_at?: string
+          product_id: string
+        }
+        Update: {
+          brand_id?: string
+          created_at?: string
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_brands_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_brands_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_faqs: {
+        Row: {
+          answer: string
+          created_at: string
+          id: string
+          position: number
+          product_id: string
+          question: string
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          answer: string
+          created_at?: string
+          id?: string
+          position?: number
+          product_id: string
+          question: string
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          answer?: string
+          created_at?: string
+          id?: string
+          position?: number
+          product_id?: string
+          question?: string
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_faqs_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_images: {
         Row: {
           alt_text: string | null
@@ -1164,6 +1354,36 @@ export type Database = {
           show_visitor_data?: boolean | null
           state?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      redirects: {
+        Row: {
+          created_at: string
+          entity_id: string | null
+          entity_type: string | null
+          from_path: string
+          id: string
+          status_code: number
+          to_path: string
+        }
+        Insert: {
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          from_path: string
+          id?: string
+          status_code?: number
+          to_path: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          from_path?: string
+          id?: string
+          status_code?: number
+          to_path?: string
         }
         Relationships: []
       }
@@ -1727,6 +1947,51 @@ export type Database = {
           },
         ]
       }
+      seo_metadata: {
+        Row: {
+          canonical: string | null
+          created_at: string
+          description: string | null
+          entity_id: string
+          entity_type: string
+          generated_at: string
+          id: string
+          json_ld: Json | null
+          keywords: string[] | null
+          og_image: string | null
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          canonical?: string | null
+          created_at?: string
+          description?: string | null
+          entity_id: string
+          entity_type: string
+          generated_at?: string
+          id?: string
+          json_ld?: Json | null
+          keywords?: string[] | null
+          og_image?: string | null
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          canonical?: string | null
+          created_at?: string
+          description?: string | null
+          entity_id?: string
+          entity_type?: string
+          generated_at?: string
+          id?: string
+          json_ld?: Json | null
+          keywords?: string[] | null
+          og_image?: string | null
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       seo_snapshots: {
         Row: {
           expires_at: string
@@ -1745,6 +2010,33 @@ export type Database = {
           html?: string
           path?: string
           rendered_at?: string
+        }
+        Relationships: []
+      }
+      slugs: {
+        Row: {
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          is_primary: boolean
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          is_primary?: boolean
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          is_primary?: boolean
+          slug?: string
         }
         Relationships: []
       }
