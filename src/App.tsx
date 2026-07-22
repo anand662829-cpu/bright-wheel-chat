@@ -72,6 +72,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <ScrollToTop />
+        <RedirectHandler />
         <ExitIntentDialog />
         <CookieConsentPrompt />
         <LaunchSpecialBanner />
