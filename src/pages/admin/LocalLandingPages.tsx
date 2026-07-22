@@ -115,8 +115,8 @@ export default function LocalLandingPages() {
     const typeLabel = type === "manufacturers_in_city" ? "Manufacturers" : type === "dealers_in_city" ? "Dealers" : "Suppliers";
     const city = editing.city || "";
     const h1 = `${catName} ${typeLabel} in ${city}`;
-    const title = `${h1} — Verified & Trusted | BharatTrade`;
-    const meta = `Discover verified ${catName.toLowerCase()} ${typeLabel.toLowerCase()} in ${city}. Compare prices, get instant quotes, chat on WhatsApp with trusted BharatTrade sellers.`;
+    const title = `${h1} — Verified & Trusted | Upcurv Trade`;
+    const meta = `Discover verified ${catName.toLowerCase()} ${typeLabel.toLowerCase()} in ${city}. Compare prices, get instant quotes, chat on WhatsApp with trusted Upcurv Trade sellers.`;
     const slug = slugify(`${typeLabel}-${catName}-in-${city}`);
     setEditing({ ...editing, h1, title, meta_description: meta, slug: editing.slug || slug });
   };

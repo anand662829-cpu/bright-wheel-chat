@@ -57,10 +57,10 @@ export default function CategoryPage() {
     return () => { active = false; };
   }, [slug]);
 
-  const BASE = "https://bharattrade.upcurv.in";
-  const title = category ? `${category.name} — Suppliers, Manufacturers & Products | BharatTrade` : "Category | BharatTrade";
+  const BASE = "https://upcurvtrade.upcurv.in";
+  const title = category ? `${category.name} — Suppliers, Manufacturers & Products | Upcurv Trade` : "Category | Upcurv Trade";
   const desc = category
-    ? `Browse ${products.length}+ verified ${category.name.toLowerCase()} suppliers on BharatTrade. Compare prices, view catalogs, request quotes and connect via WhatsApp or phone.`
+    ? `Browse ${products.length}+ verified ${category.name.toLowerCase()} suppliers on Upcurv Trade. Compare prices, view catalogs, request quotes and connect via WhatsApp or phone.`
     : "";
   const url = category ? `${BASE}/category/${category.slug}` : BASE;
   const ogImage = category?.image_url || `${BASE}/placeholder.svg`;

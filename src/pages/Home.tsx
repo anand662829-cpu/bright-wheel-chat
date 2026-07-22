@@ -122,27 +122,27 @@ export default function Home() {
   <Helmet>
 
     <title>
-      BharatTrade | India's Trusted B2B Marketplace for Manufacturers & Suppliers
+      Upcurv Trade | India's Trusted B2B Marketplace for Manufacturers & Suppliers
     </title>
 
     <meta
       name="description"
-      content="Connect with verified manufacturers, suppliers, wholesalers and exporters across India. Discover products, post RFQs, receive competitive quotes and grow your business with BharatTrade."
+      content="Connect with verified manufacturers, suppliers, wholesalers and exporters across India. Discover products, post RFQs, receive competitive quotes and grow your business with Upcurv Trade."
     />
 
     <meta
       name="keywords"
-      content="B2B Marketplace India, Manufacturers, Suppliers, Wholesalers, Exporters, Industrial Products, RFQ, BharatTrade"
+      content="B2B Marketplace India, Manufacturers, Suppliers, Wholesalers, Exporters, Industrial Products, RFQ, Upcurv Trade"
     />
 
     <link
       rel="canonical"
-      href="https://bharattrade.upcurv.in/"
+      href="https://upcurvtrade.upcurv.in/"
     />
 
     <meta
       property="og:title"
-      content="BharatTrade | India's Trusted B2B Marketplace"
+      content="Upcurv Trade | India's Trusted B2B Marketplace"
     />
 
     <meta
@@ -152,12 +152,12 @@ export default function Home() {
 
     <meta
       property="og:url"
-      content="https://bharattrade.upcurv.in/"
+      content="https://upcurvtrade.upcurv.in/"
     />
 
     <meta
       property="og:image"
-      content="https://bharattrade.upcurv.in/og-image.png"
+      content="https://upcurvtrade.upcurv.in/og-image.png"
     />
 
     <meta
@@ -167,7 +167,7 @@ export default function Home() {
 
     <meta
       name="twitter:title"
-      content="BharatTrade | India's Trusted B2B Marketplace"
+      content="Upcurv Trade | India's Trusted B2B Marketplace"
     />
 
     <meta
@@ -177,7 +177,7 @@ export default function Home() {
 
     <meta
       name="twitter:image"
-      content="https://bharattrade.upcurv.in/og-image.png"
+      content="https://upcurvtrade.upcurv.in/og-image.png"
     />
 
   </Helmet>
@@ -212,7 +212,7 @@ export default function Home() {
 >
   Discover verified manufacturers, wholesalers, exporters and suppliers across
   India. Compare products, post RFQs, receive competitive quotes and grow your
-  business with BharatTrade.
+  business with Upcurv Trade.
 </p>
 
             {/* Search Bar */}

@@ -95,7 +95,7 @@ export function MarketplaceLayout({ children, showSearch = true, hideMobileCta =
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2 shrink-0">
               <Building2 className="h-8 w-8 text-accent" />
-              <span className="text-xl font-bold hidden sm:block">BharatTrade</span>
+              <span className="text-xl font-bold hidden sm:block">Upcurv Trade</span>
             </Link>
 
             {/* Search Bar */}
@@ -215,7 +215,7 @@ export function MarketplaceLayout({ children, showSearch = true, hideMobileCta =
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <Building2 className="h-6 w-6 text-accent" />
-                <span className="font-bold">BharatTrade</span>
+                <span className="font-bold">Upcurv Trade</span>
               </div>
               <p className="text-sm text-muted-foreground mb-3">India's trusted B2B marketplace. A unit of Upcurv Innovations Pvt Ltd.</p>
               <ul className="space-y-2 text-sm text-muted-foreground">
@@ -237,7 +237,7 @@ export function MarketplaceLayout({ children, showSearch = true, hideMobileCta =
               <h4 className="font-semibold mb-4">For Sellers</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><Link to="/auth" className="hover:text-foreground">Seller Login</Link></li>
-                <li><Link to="/auth" className="hover:text-foreground">Sell on BharatTrade</Link></li>
+                <li><Link to="/auth" className="hover:text-foreground">Sell on Upcurv Trade</Link></li>
                 <li><Link to="/seller/subscription" className="hover:text-foreground">Pricing Plans</Link></li>
                 <li><Link to="/seller/onboarding" className="hover:text-foreground">Seller Onboarding</Link></li>
               </ul>
@@ -255,7 +255,7 @@ export function MarketplaceLayout({ children, showSearch = true, hideMobileCta =
             </div>
           </div>
           <div className="border-t mt-8 pt-6 text-center text-sm text-muted-foreground">
-            <p>© {new Date().getFullYear()} BharatTrade — a unit of Upcurv Innovations Pvt Ltd. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} Upcurv Trade — a unit of Upcurv Innovations Pvt Ltd. All rights reserved.</p>
           </div>
         </div>
       </footer>

@@ -9,7 +9,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Building2, MapPin, ShieldCheck, Phone, MessageSquare, Package, ArrowRight } from "lucide-react";
 import { getDeviceId } from "@/hooks/useDeviceId";
 
-const BASE = "https://bharattrade.upcurv.in";
+const BASE = "https://upcurvtrade.upcurv.in";
 
 function slugifyCity(s: string) {
   return (s || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
