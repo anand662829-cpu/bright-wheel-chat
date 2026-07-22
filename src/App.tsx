@@ -55,6 +55,11 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import RefundPolicy from "./pages/RefundPolicy";
 import FindBusinesses from "./pages/FindBusinesses";
+import DirectoryPage from "./pages/directory/DirectoryPage";
+import BrandPage from "./pages/directory/BrandPage";
+import CityHubPage from "./pages/directory/CityHubPage";
+import BuyingGuide from "./pages/directory/BuyingGuide";
+import { RedirectHandler } from "./components/RedirectHandler";
 
 import NotFound from "./pages/NotFound";
 
